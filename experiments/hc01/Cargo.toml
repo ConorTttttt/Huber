@@ -1,0 +1,6 @@
+[workspace]
+members = ["integrity", "coordinator"]
+resolver = "2"
+
+[profile.release]
+opt-level = "z"
