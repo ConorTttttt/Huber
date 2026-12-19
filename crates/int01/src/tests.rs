@@ -221,3 +221,99 @@ fn stale_presence_cannot_confirm_or_reappear_after_restart() {
     assert_eq!(discover(&mut db, 34)["trips"][0]["phase"], "Cancelled");
     assert_eq!(status(&mut db, 35)["available"], false);
 }
+
+// Native contract tests use disposable Ed25519 keys. The conductor test uses embedded Lair.
+mod signed {
+    use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
+    use int02_protocol::Terms;
+    fn signer(index: u8) -> SigningKey {
+        SigningKey::from_bytes(&[index; 32])
+    }
+    fn reserved() -> (Service, Terms) {
+        let registry = Registry {
+            keys: std::array::from_fn(|i| {
+                hex::encode(signer(i as u8 + 1).verifying_key().to_bytes())
+            }),
+            signer: signer(9),
+        };
+        let mut db = open_mode(":memory:", Some(Arc::new(registry))).unwrap();
+        for (actor, id, action, t) in [
+            (1, 0, "Available", 1),
+            (2, 20, "Request", 2),
+            (1, 20, "Accept", 3),
+        ] {
+            assert!(run(&mut db, actor, id, action, t).is_null());
+        }
+        let s = status(&mut db, 4);
+        let terms = Terms::parse(s["trips"][0]["agreement"]["terms"].as_str().unwrap()).unwrap();
+        (db, terms)
+    }
+    fn proof(db: &mut Service, actor: u64, text: String, now: u64, op: &str) -> Value {
+        let mut c = command(db, actor, 20, op, now);
+        c["signature"] = json!(hex::encode(
+            signer(actor as u8).sign(text.as_bytes()).to_bytes()
+        ));
+        submit(db, &c, now)
+    }
+    #[test]
+    fn reject_replay_and_mismatched_domains() {
+        let (mut db, t) = reserved();
+        for i in 0..6 {
+            let mut changed = t.clone();
+            match i {
+                0 => changed.market += 1,
+                1 => changed.request += 1,
+                2 => changed.version += 1,
+                3 => changed.quote = "00".repeat(32),
+                4 => changed.epoch += 1,
+                _ => changed.driver = changed.passenger.clone(),
+            }
+            assert_eq!(
+                proof(&mut db, 2, changed.consent("passenger"), 5 + i, "Sign")["error"],
+                "Invalid"
+            );
+        }
+        assert_eq!(
+            proof(&mut db, 1, t.consent("passenger"), 12, "Sign")["error"],
+            "Invalid"
+        );
+        assert_eq!(
+            status(&mut db, 13)["trips"][0]["phase"],
+            "ReservationPending"
+        );
+    }
+    #[test]
+    fn single_consent_expires_without_confirmation() {
+        let (mut db, t) = reserved();
+        assert!(proof(&mut db, 2, t.consent("passenger"), 4, "Sign")["error"].is_null());
+        for time in [20, 40, 60, 80] {
+            assert_eq!(
+                status(&mut db, time)["trips"][0]["phase"],
+                "ReservationPending"
+            )
+        }
+        assert_eq!(status(&mut db, t.expiry)["trips"][0]["phase"], "Expired");
+        assert!(!proof(&mut db, 1, t.consent("driver"), t.expiry, "Sign")["error"].is_null());
+    }
+    #[test]
+    fn require_both_durable_acknowledgements() {
+        let (mut db, t) = reserved();
+        let first = proof(&mut db, 2, t.consent("passenger"), 4, "Sign");
+        assert!(first["error"].is_null());
+        assert_eq!(proof(&mut db, 2, t.consent("passenger"), 4, "Sign"), first);
+        assert!(proof(&mut db, 2, t.consent("passenger"), 5, "Sign")["error"].is_null());
+        assert!(proof(&mut db, 1, t.consent("driver"), 6, "Sign")["error"].is_null());
+        assert_eq!(status(&mut db, 8)["trips"][0]["phase"], "Recording");
+        assert_eq!(run(&mut db, 3, 21, "Request", 9), "Busy");
+        assert_eq!(run(&mut db, 1, 20, "Approach", 10), "Invalid");
+        assert_eq!(
+            proof(&mut db, 2, t.consent("passenger"), 11, "Retain")["error"],
+            "Invalid"
+        );
+        assert!(proof(&mut db, 2, t.retained("passenger"), 12, "Retain")["error"].is_null());
+        assert_eq!(status(&mut db, 13)["trips"][0]["phase"], "Recording");
+        assert!(proof(&mut db, 1, t.retained("driver"), 14, "Retain")["error"].is_null());
+        assert_eq!(status(&mut db, 15)["trips"][0]["phase"], "Confirmed");
+    }
+}

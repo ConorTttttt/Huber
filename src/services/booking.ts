@@ -1,11 +1,13 @@
-export type Action = 'Available' | 'Away' | 'Request' | 'Cancel' | 'Accept' | 'Decline'
+export type Action = 'Sign' | 'Available' | 'Away' | 'Request' | 'Cancel' | 'Accept' | 'Decline'
   | 'Approach' | 'Arrive' | 'Verify' | 'Start' | 'Progress' | 'Report' | 'Acknowledge' | 'Dispute';
 type Quote = { fare: { total: number } };
 export interface Trip {
   terms: { request: number; passenger: number; driver: number; deadline: number; quote: Quote };
   route: [string, string];
   revision: number;
-  phase: 'Offered' | 'ReservationPending' | 'Confirmed' | 'DriverEnRoute' | 'DriverArrived'
+  agreement?: { signed: [boolean, boolean]; verified: boolean; established: boolean;
+    retained: boolean; revision: number; failure?: string };
+  phase: 'Recording' | 'Offered' | 'ReservationPending' | 'Confirmed' | 'DriverEnRoute' | 'DriverArrived'
     | 'PickupVerified' | 'InProgress' | 'Halfway' | 'Reported' | 'Completed'
     | 'Cancelled' | 'Expired' | 'Declined' | 'Disputed';
   steps: Action[][];
@@ -17,16 +19,16 @@ export interface Candidate {
   driver: number; metres: number; sampled: number; expires: number; lat: number; lng: number;
 }
 export interface Snapshot {
-  pickup?: string; candidates?: Candidate[];
+  agent?: string; pickup?: string; candidates?: Candidate[];
   version: 1; event: 'Snapshot'; market: number; epoch: number; available: boolean;
   now: number; expiry: number; quote: Quote; quote_digest: string; trips: Trip[];
 }
 export interface Command {
-  id: string; actor: number; market: number; epoch: number; request: number; revision: number;
+  digest?: string; id: string; actor: number; market: number; epoch: number; request: number; revision: number;
   expiry: number; action: Action; driver?: number; route?: Trip['route']; quote_digest: string;
 }
 type Outcome = {
-  version: 1; event: 'Outcome'; id: string; snapshot: Snapshot;
+  version: 1; event: 'Outcome'; id: string; snapshot?: Snapshot;
   error: null | 'Busy' | 'Invalid' | 'Unknown' | 'Unavailable' | 'Conflict' | 'Stale' | 'Offline';
 };
 export interface BookingPortV1 {
@@ -35,10 +37,12 @@ export interface BookingPortV1 {
   lookup(id: string): Promise<Outcome | {version: 1; event: 'Unknown'}>;
 }
 
-async function post(path: string, command?: Command) {
-  const response = await fetch('http://127.0.0.1:4317/v1/' + path, {
+async function post(path: string, command?: Command, session?: string) {
+  const response = await fetch('http://127.0.0.1:' + (session === undefined ? 4317 : 4318) + '/v1/' + path, {
+    headers: session === undefined ? {} : {Authorization: 'Bearer ' + session},
     method: 'POST', body: JSON.stringify(command), signal: AbortSignal.timeout(3000),
   });
+  if (response.status === 403) throw Error('Session rejected');
   if (!response.ok) throw Error('Market unavailable');
   const message = await response.json();
   if (message.version !== 1) throw Error('Unsupported Market version');
@@ -50,10 +54,18 @@ export const localMarket: BookingPortV1 = {
   lookup: id => post('outcome/' + encodeURIComponent(id)),
 };
 
-// Future private adapters. No public DHT writes or verification claims.
-export interface AgreementPort {
-  collectBilateralEvidence(booking: Trip & {phase: 'Confirmed'}, epoch: number, market: number):
-    Promise<{passengerIntent: Uint8Array; driverIntent: Uint8Array; authoritySeal: Uint8Array}>;
+// Signing and post-commit reconciliation run behind the authenticated bridge.
+export interface AgreementPort extends BookingPortV1 {
+  consent(command: Command): Promise<Outcome>;
+}
+export function holochainPort(session: string): AgreementPort {
+  const execute = (command: Command) => post('command', command, session);
+  return {
+    status: (actor, pickup) => post('status/' + actor + (pickup ? '/' + encodeURIComponent(pickup) : ''), undefined, session),
+    lookup: id => post('outcome/' + encodeURIComponent(id), undefined, session),
+    execute,
+    consent: command => execute(command),
+  };
 }
 export interface GeoPorts<Point, Candidate> {
   discover(near: Point): Promise<Candidate[]>;

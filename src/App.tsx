@@ -1,4 +1,4 @@
-import {geo, isDriver, integrated, useBooking} from './services/useBooking';
+import {hc, geo, isDriver, integrated, useBooking} from './services/useBooking';
 import {closed, MarketJourney} from './components/MarketJourney';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -64,6 +64,11 @@ function createDefaultSchedule(): RideScheduleConfig {
 }
 
 export default function App() {
+  if (hc && !integrated) return <main>Unknown Holochain actor. Choose a configured session.</main>;
+  return <Marketplace />;
+}
+
+function Marketplace() {
   const { adapter, mode, routing, discovery, pricing, wallet: walletPort } = getProvider();
 
   // Theme & desktop panel state
@@ -799,7 +804,7 @@ export default function App() {
         className="relative flex h-dvh w-full flex-col overflow-hidden bg-white dark:bg-[#0B0E11] lg:h-[844px] lg:w-[390px] lg:shrink-0 lg:rounded-[40px] lg:border-[7px] lg:border-slate-900 lg:shadow-[0_24px_70px_rgba(15,23,42,0.22)] dark:lg:border-[#1E242E] dark:lg:shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
       >
         <div className="shrink-0 bg-slate-900 py-1 text-center text-[11px] font-semibold text-white">
-          {integrated ? 'Local Rust booking · Wallet & maps simulated' : mode === 'simulation' && 'Simulation · Demo identities and trips · No real payments'}
+          {hc ? 'Holochain development · Synthetic trips · No payment' : integrated ? 'Local Rust booking · Wallet & maps simulated' : mode === 'simulation' && 'Simulation · Demo identities and trips · No real payments'}
         </div>
         {/* Resilient Zero-Arc Offline / Reconnecting Banner (never blocks UI) */}
         {!integrated && syncHealth.status === 'reconnecting' && (
@@ -1186,6 +1191,7 @@ export default function App() {
         >
           <button
             type="button"
+            disabled={hc && isDriver}
             onClick={() => isDriver ? location.assign(geo ? '?geo01=2' : '?int01=2') : setActiveTab('ride')}
             aria-current={activeTab === 'ride' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
@@ -1200,6 +1206,7 @@ export default function App() {
 
           <button
             type="button"
+            disabled={hc && !isDriver}
             onClick={() => integrated && !isDriver ? location.assign(geo ? '?geo01=1' : '?int01=1') : setActiveTab('driver')}
             aria-current={activeTab === 'driver' ? 'page' : undefined}
             className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
@@ -1217,6 +1224,7 @@ export default function App() {
 
           <button
             type="button"
+            disabled={hc}
             onClick={() => setActiveTab('wallet')}
             aria-current={activeTab === 'wallet' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${

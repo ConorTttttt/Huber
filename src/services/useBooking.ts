@@ -1,19 +1,28 @@
 import {useEffect, useState} from 'react';
-import {localMarket, type Action, type Command, type Snapshot, type Trip} from './booking';
+import {holochainPort, localMarket, type Action, type Command, type Snapshot, type Trip} from './booking';
 
 const params = new URLSearchParams(location.search);
-export const geo = params.has('geo01');
-export const actor = Number(params.get(geo ? 'geo01' : 'int01'));
+export const hc = params.has('int02');
+export const geo = hc || params.has('geo01');
+export const actor = Number(params.get(hc ? 'int02' : geo ? 'geo01' : 'int01'));
 export const integrated = (geo ? [1,2,3,4,5] : [1,2,3]).includes(actor);
 export const isDriver = integrated && [1,4,5].includes(actor);
-const key = 'int01.v1.' + actor;
+const key = (hc ? 'int02.v2.' : 'int01.v1.') + actor;
+const storage = hc ? sessionStorage : localStorage;
+const sessionKey = key + '.session';
 type Journal = {queue: Command[]; snapshot: Snapshot | null};
-const read = (): Journal => JSON.parse(localStorage.getItem(key) ?? 'null') ?? {queue: [], snapshot: null};
+const read = (): Journal => JSON.parse(storage.getItem(key) ?? 'null') ?? {queue: [], snapshot: null};
 function save(queue: Command[], snapshot: Snapshot) {
-  localStorage.setItem(key, JSON.stringify({queue, snapshot: {...snapshot, candidates: undefined, pickup: undefined}}));
+  storage.setItem(key, JSON.stringify({queue, snapshot: hc ? null : {...snapshot, candidates: undefined, pickup: undefined}}));
 }
 
 export function useBooking(pickup?: string) {
+  const [session, setSession] = useState(() => hc ? storage.getItem(sessionKey) ?? '' : '');
+  function bind(code: string) {
+    storage.setItem(sessionKey, code.trim());
+    setSession(code.trim());
+    setError('');
+  }
   const search = geo && !isDriver ? pickup : undefined;
   const [selected, choose] = useState<number>();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(() =>
@@ -23,7 +32,9 @@ export function useBooking(pickup?: string) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!integrated) return;
+    if (!integrated || (hc && !session)) return;
+    const gateway = hc ? holochainPort(session) : null;
+    const port = gateway ?? localMarket;
     let stopped = false;
     let timer: number;
     // Single flight. A historical outcome never replaces a current snapshot.
@@ -32,13 +43,14 @@ export function useBooking(pickup?: string) {
         const command = read().queue[0];
         let rejection = "";
         if (command) {
-          const previous = await localMarket.lookup(command.id);
+          const previous = await port.lookup(command.id);
           if (stopped) return;
-          const result = previous.event === 'Unknown' ? await localMarket.execute(command) : previous;
+          const result = previous.event !== 'Unknown' ? previous :
+            gateway && command.action === 'Sign' ? await gateway.consent(command) : await port.execute(command);
           if (stopped || result.id !== command.id) return;
           if (result.error) rejection = command.action + ' rejected · ' + result.error;
         }
-        const latest = await localMarket.status(actor, search);
+        const latest = await port.status(actor, search);
         if (stopped) return;
         let current = read().queue;
         if (command && current[0]?.id === command.id) {
@@ -50,7 +62,12 @@ export function useBooking(pickup?: string) {
         setSnapshot(latest);
         setConnected(true);
         setQueue(current);
-      } catch {
+      } catch (reason) {
+        if (!stopped && hc && reason instanceof Error && reason.message === 'Session rejected') {
+          storage.removeItem(sessionKey);
+          setSession('');
+          setError('Session rejected');
+        }
         if (!stopped) setConnected(false);
       } finally {
         if (!stopped) timer = window.setTimeout(poll, 500);
@@ -58,7 +75,7 @@ export function useBooking(pickup?: string) {
     }
     poll();
     return () => { stopped = true; clearTimeout(timer); };
-  }, [search]);
+  }, [search, session]);
 
   const searching = !!search && connected && snapshot?.pickup !== search;
   const candidates = connected && !searching ? snapshot?.candidates ?? [] : [];
@@ -71,6 +88,7 @@ export function useBooking(pickup?: string) {
     if (current.length !== queue.length || (current.length && (connected ||
       !trip?.offline || current[0].request !== trip.terms.request))) return;
     const command: Command = {
+      digest: action === 'Sign' ? trip?.agreement_digest : undefined,
       action, actor, driver: route ? choice?.driver : undefined, id: crypto.randomUUID(), epoch: snapshot.epoch, market: snapshot.market,
       request: trip?.terms.request ?? (route ? crypto.getRandomValues(new Uint32Array(1))[0] || 1 : 0),
       revision: (trip?.revision ?? 0) + current.length, expiry: snapshot.expiry,
@@ -81,5 +99,5 @@ export function useBooking(pickup?: string) {
     setQueue(next);
     setError('');
   }
-  return {snapshot, connected, queue, error, send, searching, candidates, choice, choose};
+  return {snapshot, connected, queue, error, send, bind, bound: !!session, searching, candidates, choice, choose};
 }

@@ -1,0 +1,8 @@
+{
+  "name": "int02",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@holochain/client": "0.21.2"
+  }
+}

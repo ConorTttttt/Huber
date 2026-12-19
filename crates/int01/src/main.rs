@@ -1,8 +1,11 @@
 //! Trusted synthetic actors only. Serialize the clock, Market and command outcomes together.
+mod agreement;
 mod authority;
+use agreement::Registry;
 use authority::{Command, State};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::{Value, json};
+use std::sync::Arc;
 use std::{
     error::Error,
     io::Read,
@@ -13,20 +16,39 @@ use tiny_http::{Header, Method, Response, Server};
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
 struct Service {
+    registry: Option<Arc<Registry>>,
     db: Connection,
     spatial: int01::Spatial,
 }
 fn open(path: &str) -> Result<Service> {
-    let db = Connection::open(path)?;
+    open_mode(path, None)
+}
+fn open_mode(path: &str, registry: Option<Arc<Registry>>) -> Result<Service> {
+    let mut db = Connection::open(path)?;
+    let pin = registry.as_ref().map(|r| r.pin()).unwrap_or_default();
     db.execute_batch("PRAGMA synchronous=FULL;
  CREATE TABLE IF NOT EXISTS head(singleton INTEGER PRIMARY KEY CHECK(singleton=1), state TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS outcomes(id TEXT PRIMARY KEY, command TEXT NOT NULL, result TEXT NOT NULL);")?;
     let epoch = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
-    db.execute(
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS binding(pin TEXT NOT NULL)")?;
+    let saved: Option<String> = tx
+        .query_row("SELECT pin FROM binding", [], |r| r.get(0))
+        .optional()?;
+    let existing: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM head)", [], |r| r.get(0))?;
+    if existing && saved.as_deref().unwrap_or("") != pin || !existing && saved.is_some() {
+        return Err("market binding mismatch".into());
+    }
+    if saved.is_none() {
+        tx.execute("INSERT INTO binding VALUES(?)", [pin])?;
+    }
+    tx.execute(
         "INSERT OR IGNORE INTO head VALUES(1,?)",
         [serde_json::to_string(&State::new(epoch))?],
     )?;
+    tx.commit()?;
     Ok(Service {
+        registry,
         db,
         spatial: Default::default(),
     })
@@ -38,6 +60,7 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
         .transaction_with_behavior(TransactionBehavior::Immediate)?;
     let original: String = tx.query_row("SELECT state FROM head", [], |r| r.get(0))?;
     let mut state: State = serde_json::from_str(&original)?;
+    state.registry = service.registry.clone();
     state.spatial = service.spatial.clone();
     let status = path
         .strip_prefix("/v1/status/")
@@ -80,6 +103,7 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
             None => {
                 // Discard *all* staged mutations on failure, including acceptance before Busy.
                 let mut staged: State = serde_json::from_value(serde_json::to_value(&state)?)?;
+                staged.registry = service.registry.clone();
                 staged.spatial = state.spatial.clone();
                 let error = match staged.apply(&c) {
                     Ok(()) => {
@@ -108,7 +132,31 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
     Ok(response)
 }
 
+// No HTTP listener in integrated mode. The local bridge owns this child and its pipes.
+fn worker() -> Result<()> {
+    use std::io::{BufRead, stdin};
+    let mut lines = stdin().lock().lines();
+    let (path, keys, seed): (String, [String; 5], String) =
+        serde_json::from_str(&lines.next().ok_or("missing binding")??)?;
+    let signer = ed25519_dalek::SigningKey::from_bytes(
+        &hex::decode(seed)?.try_into().map_err(|_| "invalid seed")?,
+    );
+    let mut service = open_mode(&path, Some(Arc::new(Registry { keys, signer })))?;
+    println!("true");
+    for line in lines {
+        let (path, body): (String, String) = serde_json::from_str(&line?)?;
+        let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
+        let result = handle(&mut service, &path, &body, now).unwrap_or(Value::Null);
+        println!("{result}");
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--int02") {
+        return worker();
+    }
+
     let server = Server::http("127.0.0.1:4317")?;
     let mut db = open(&std::env::var("INT01_DB").unwrap_or_else(|_| "int01.sqlite".into()))?;
     eprintln!("Local synthetic Market on 127.0.0.1:4317");

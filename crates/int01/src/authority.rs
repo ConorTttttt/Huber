@@ -1,3 +1,4 @@
+use crate::agreement::{Agreement, Registry};
 use huber_core::{
     fare::FareQuote,
     simulation::{Error, Market, Phase::*, RealtimePort, RideAgreement, Sample},
@@ -6,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use int01::{Candidate, Nearest, Point, Presence, PresenceStore, Search, Spatial, TTL};
 
@@ -45,6 +47,8 @@ pub struct Command {
     pub expiry: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub driver: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
     pub route: Option<[String; 2]>,
     pub quote_digest: Option<String>,
 }
@@ -55,10 +59,14 @@ struct Detail {
     confirm_at: u64,
     halfway: bool,
     reported: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    agreement: Option<Agreement>,
 }
 
 #[derive(Serialize, Deserialize)]
 pub struct State {
+    #[serde(skip)]
+    pub registry: Option<Arc<Registry>>,
     market: Market,
     now: u64,
     epoch: u64,
@@ -73,6 +81,7 @@ pub struct State {
 impl State {
     pub fn new(epoch: u64) -> Self {
         Self {
+            registry: None,
             market: Market::new(quote().sheet),
             epoch,
             now: 0,
@@ -193,11 +202,25 @@ impl State {
                 self.market.transition(id, revision, Cancelled).unwrap();
             } else if ride.phase == ReservationPending
                 && self.now >= self.trips[&id].confirm_at
+                && (self.registry.is_none()
+                    || self.trips[&id]
+                        .agreement
+                        .as_ref()
+                        .is_some_and(Agreement::ready))
                 && self.online(driver)
                 && !self.busy(driver, Some(id))
             {
                 self.publish_to_market(driver).unwrap();
                 self.market.transition(id, revision, Confirmed).unwrap();
+                if let Some(registry) = &self.registry {
+                    self.trips
+                        .get_mut(&id)
+                        .unwrap()
+                        .agreement
+                        .as_mut()
+                        .unwrap()
+                        .committed(registry);
+                }
             }
         }
     }
@@ -287,6 +310,7 @@ impl State {
                     confirm_at: 0,
                     halfway: false,
                     reported: false,
+                    agreement: None,
                 },
             );
             return Ok(());
@@ -300,6 +324,21 @@ impl State {
         }
         let rev = r.revision;
         let d = self.trips.get_mut(&id).unwrap();
+        if let Some(a) = &mut d.agreement {
+            if matches!(
+                (action, r.phase),
+                ("Sign", ReservationPending) | ("Retain", Confirmed)
+            ) {
+                return a.submit(
+                    driver,
+                    action == "Retain",
+                    c.signature.as_deref().ok_or(Error::Invalid)?,
+                );
+            }
+            if !a.established() && action != "Cancel" {
+                return Err(Error::Invalid);
+            }
+        }
         match (driver, action, r.phase) {
             (true, "Accept", Offered) => {
                 if self.busy(c.actor, None) {
@@ -308,7 +347,13 @@ impl State {
                 self.publish_to_market(c.actor)?;
                 self.market.transition(id, rev, Accepted)?;
                 self.market.transition(id, rev + 1, ReservationPending)?;
-                self.trips.get_mut(&id).unwrap().confirm_at = self.now + 5;
+                let pending = self.market.ride(id)?;
+                let detail = self.trips.get_mut(&id).unwrap();
+                detail.confirm_at = self.now + 5;
+                detail.agreement = self
+                    .registry
+                    .as_ref()
+                    .map(|reg| reg.prepare(pending.terms, self.epoch, pending.revision + 1));
                 Ok(())
             }
             (true, "Decline", Offered) => self.market.transition(id, rev, Declined),
@@ -361,12 +406,35 @@ impl State {
                 (false, "Reported") => &[&["Acknowledge", "Dispute"]],
                 _ => &[],
             };
-            trips.push(json!({
+            let mut trip = json!({
                 "terms":r.terms,"route":d.route,"phase":phase,"revision":self.revision(id),
                 "steps":steps,"offline":!matches!(r.phase,Offered|ReservationPending),
                 "agreement_digest":digest(("int01/v1",self.epoch,r.terms,&d.route)),
                 "quote_digest":digest(r.terms.quote)
-            }));
+            });
+            if let Some(a) = &d.agreement {
+                let index = usize::from(actor == r.terms.driver);
+                trip["agreement_digest"] = json!(int02_protocol::digest(&a.terms));
+                trip["agreement"] = json!({
+                   "terms":int02_protocol::encode(&a.terms),"evidence":a.evidence(),
+                   "signed":[a.consents[0].is_some(),a.consents[1].is_some()],
+                   "retained":a.acks[index].is_some(),"established":a.established(),
+                   "revision":a.terms.revision
+                });
+                if r.phase == ReservationPending && a.consents[index].is_none() {
+                    trip["steps"] = if index == 0 {
+                        json!([["Sign", "Cancel"]])
+                    } else {
+                        json!([["Sign"]])
+                    };
+                }
+                if r.phase == Confirmed && !a.established() {
+                    trip["phase"] = json!("Recording");
+                    trip["steps"] = json!([]);
+                    trip["offline"] = json!(false);
+                }
+            }
+            trips.push(trip);
         }
         let fare = quote();
         json!({
