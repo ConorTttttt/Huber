@@ -1,0 +1,61 @@
+export type Action = 'Available' | 'Away' | 'Request' | 'Cancel' | 'Accept' | 'Decline'
+  | 'Approach' | 'Arrive' | 'Verify' | 'Start' | 'Progress' | 'Report' | 'Acknowledge' | 'Dispute';
+type Quote = { fare: { total: number } };
+export interface Trip {
+  terms: { request: number; passenger: number; driver: number; deadline: number; quote: Quote };
+  route: [string, string];
+  revision: number;
+  phase: 'Offered' | 'ReservationPending' | 'Confirmed' | 'DriverEnRoute' | 'DriverArrived'
+    | 'PickupVerified' | 'InProgress' | 'Halfway' | 'Reported' | 'Completed'
+    | 'Cancelled' | 'Expired' | 'Declined' | 'Disputed';
+  steps: Action[][];
+  offline: boolean;
+  agreement_digest: string;
+  quote_digest: string;
+}
+export interface Snapshot {
+  version: 1; event: 'Snapshot'; market: number; epoch: number; available: boolean;
+  now: number; expiry: number; quote: Quote; quote_digest: string; trips: Trip[];
+}
+export interface Command {
+  id: string; actor: number; market: number; epoch: number; request: number; revision: number;
+  expiry: number; action: Action; route?: Trip['route']; quote_digest: string;
+}
+type Outcome = {
+  version: 1; event: 'Outcome'; id: string; snapshot: Snapshot;
+  error: null | 'Busy' | 'Invalid' | 'Unknown' | 'Unavailable' | 'Conflict' | 'Stale' | 'Offline';
+};
+export interface BookingPortV1 {
+  status(actor: number): Promise<Snapshot>;
+  execute(command: Command): Promise<Outcome>;
+  lookup(id: string): Promise<Outcome | {version: 1; event: 'Unknown'}>;
+}
+
+async function post(path: string, command?: Command) {
+  const response = await fetch('http://127.0.0.1:4317/v1/' + path, {
+    method: 'POST', body: JSON.stringify(command), signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw Error('Market unavailable');
+  const message = await response.json();
+  if (message.version !== 1) throw Error('Unsupported Market version');
+  return message;
+}
+export const localMarket: BookingPortV1 = {
+  status: actor => post('status/' + actor),
+  execute: command => post('command', command),
+  lookup: id => post('outcome/' + encodeURIComponent(id)),
+};
+
+// Future private adapters. No public DHT writes or verification claims.
+export interface AgreementPort {
+  collectBilateralEvidence(booking: Trip & {phase: 'Confirmed'}, epoch: number, market: number):
+    Promise<{passengerIntent: Uint8Array; driverIntent: Uint8Array; authoritySeal: Uint8Array}>;
+}
+export interface GeoPorts<Point, Candidate> {
+  discover(near: Point): Promise<Candidate[]>;
+  fresh(candidate: Candidate, now: number): boolean;
+  rank(candidates: Candidate[], pickup: Point): Candidate[];
+  route(from: Point, to: Point): Promise<Point[]>;
+  eta(route: Point[]): Promise<number>;
+  trackPrivate(request: number, receive: (position: Point) => void): () => void;
+}
