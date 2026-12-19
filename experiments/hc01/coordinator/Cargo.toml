@@ -1,0 +1,13 @@
+[package]
+name = "hc01_coordinator"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = "1"
+hdk = "=0.7.2"
+hc01_integrity = {path="../integrity"}
