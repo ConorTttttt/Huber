@@ -315,7 +315,7 @@ export function DriverDashboard({
             >
               <CheckCircle2 className="h-4 w-4" />
               {activeJob.stage === 'heading_to_pickup'
-                ? 'Verify PIN & start trip'
+                ? 'Simulate PIN check & start'
                 : 'Complete trip & issue RAVE'}
             </button>
           </div>

@@ -73,3 +73,18 @@ test('legacy local wallet data cannot restore signature or verification claims',
   const restored = await setup(t).wallet.getWalletSnapshot();
   assert.deepEqual(restored.receipts, wallet.receipts);
 });
+
+test('fast-forward keeps chosen driver and issues only one demo receipt', async t => {
+  const { adapter, discovery, routing, wallet } = setup(t);
+  const { id } = await adapter.getActiveAlliance();
+  const [pickup, dropoff] = await routing.searchLocations(id, '');
+  const preferredDriverId = (await discovery.getNearbyDrivers(id))[1].id;
+  const before = await wallet.getWalletSnapshot();
+  await adapter.requestRide({ pickup, dropoff, matchingMode: 'choose_driver', preferredDriverId });
+  assert.equal((await adapter.advanceTripPhaseForDemo())?.driver?.id, preferredDriverId);
+  assert.equal((await adapter.advanceTripPhaseForDemo())?.phase, 'in_progress');
+  const completed = await adapter.advanceTripPhaseForDemo();
+  assert.equal(completed?.receipt?.status, 'simulated');
+  await adapter.advanceTripPhaseForDemo();
+  assert.equal((await wallet.getWalletSnapshot()).receipts.length, before.receipts.length + 1);
+});

@@ -797,7 +797,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setLatencyProfile('normal');
+                handleLatencyChange('normal');
                 adapter.triggerManualPeerSync();
               }}
               className="shrink-0 rounded-md bg-slate-950/15 px-2 py-0.5 text-[11px] font-bold hover:bg-slate-950/25"
@@ -1133,6 +1133,7 @@ export default function App() {
                 loading={walletLoading}
                 onUpdatePreferences={handleUpdatePreferences}
                 onManualSync={async () => {
+                  handleLatencyChange('normal');
                   await adapter.triggerManualPeerSync();
                 }}
               />

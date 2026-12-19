@@ -1434,6 +1434,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     };
 
     this.activeTrip = trip;
+    this.pendingDriver = chosenDriver;
     this.emit({ type: 'trip_updated', trip: { ...trip } });
 
     const discoverDelay = this.latencyProfile === 'slow' ? 2400 : 1500;
@@ -1587,9 +1588,11 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     this.emit({ type: 'reservations_updated', reservations: [...this.reservations] });
   }
 
+  private pendingDriver?: PeerDriver;
   private discoveryTimer?: ReturnType<typeof setTimeout>;
   private clearActiveTimers(): void {
     clearTimeout(this.discoveryTimer);
+    this.pendingDriver = undefined;
     if (this.tripTimer) {
       clearInterval(this.tripTimer);
       this.tripTimer = null;
@@ -1601,6 +1604,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
   }
 
   private enterDriverEnRoute(driver: PeerDriver): void {
+    this.pendingDriver = undefined;
     if (!this.activeTrip) return;
     const approach = this.activeTrip.driverApproachPolyline;
     const riderFirstName = this.buildIdentitySnapshot().displayName.split(' ')[0];
@@ -2015,9 +2019,10 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     if (!this.activeTrip) return null;
 
     if (this.activeTrip.phase === 'searching') {
+      const driver = this.pendingDriver;
+      if (!driver) return null;
       this.clearActiveTimers();
-      const drivers = this.driversByAlliance[this.activeTrip.allianceId] ?? [];
-      this.enterDriverEnRoute(drivers[0]);
+      this.enterDriverEnRoute(driver);
     } else if (this.activeTrip.phase === 'driver_en_route') {
       this.clearActiveTimers();
       this.enterInProgress();
