@@ -797,10 +797,10 @@ function createInitialReceipts(): RaveReceipt[] {
       breakdown: b1,
       tipAmount: 1.0,
       totalSettled: roundCurrency(b1.totalPaymentUnits + 1.0),
-      signedByRider: true,
-      signedByDriver: true,
+      signedByRider: false,
+      signedByDriver: false,
       ratingGiven: 5,
-      status: 'verified',
+      status: 'simulated',
     },
     {
       id: 'rave-2026-088',
@@ -820,9 +820,9 @@ function createInitialReceipts(): RaveReceipt[] {
       tipAmount: 0,
       totalSettled: b3.coopFeeAmount,
       bundledTripsCount: 4,
-      signedByRider: true,
-      signedByDriver: true,
-      status: 'verified',
+      signedByRider: false,
+      signedByDriver: false,
+      status: 'simulated',
     },
     {
       id: 'rave-2026-084',
@@ -841,10 +841,10 @@ function createInitialReceipts(): RaveReceipt[] {
       breakdown: b2,
       tipAmount: 1.5,
       totalSettled: roundCurrency(b2.totalPaymentUnits + 1.5),
-      signedByRider: true,
-      signedByDriver: true,
+      signedByRider: false,
+      signedByDriver: false,
       ratingGiven: 5,
-      status: 'verified',
+      status: 'simulated',
     },
   ];
 }
@@ -919,6 +919,11 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     const restored = this.loadPersistedState();
     this.activeAllianceId = restored?.activeAllianceId ?? 'lancaster-coop';
     this.wallet = restored?.wallet ?? defaultWallet;
+    // Older local demo records claimed verified signatures. Never surface them as evidence.
+    this.wallet.receipts = this.wallet.receipts.map(receipt => ({
+      ...receipt, signedByRider: false, signedByDriver: false,
+      status: receipt.status === "pending_peer_sync" ? "pending_peer_sync" : "simulated",
+    }));
     this.driverEarnings = restored?.driverEarnings ?? defaultDriverEarnings;
     this.reservations = restored?.reservations ?? [];
     this.userPreferences = {
@@ -946,8 +951,8 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     const isVerifiedWoman = this.userPreferences.riderProfile === 'verified_woman';
     const stewardAttestation: StewardAttestation | null = isVerifiedWoman
       ? {
-          verified: true,
-          badgeLabel: 'Co-op Steward Attestation',
+          verified: false,
+          badgeLabel: 'Demo attestation',
           stewardName: 'Maya Patel (Co-op Steward)',
           allianceName: alliance.name,
           issuedAt: '12 Jan 2026',
@@ -955,7 +960,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
             `steward-attest-woman-${alliance.id}-uhCAk8vN3`,
             'uhCkk'
           ),
-          storedLocally: true,
+          storedLocally: false,
         }
       : null;
 
@@ -966,8 +971,8 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
       totalPeerTrips: 48,
       memberSince: 'May 2024',
       agentPubKey: 'uhCAk8vN3rP9mQ2wX5yZ7bC1dE4fG6hJ8kL0mN3pQ5rS7tU9',
-      lairKeystoreVersion: 'Lair Keystore v0.5.3 (Local Ed25519)',
-      deviceLabel: 'This Device · Zero-Arc Mobile',
+      lairKeystoreVersion: 'Simulation only',
+      deviceLabel: 'Simulated device',
       verifiedByAlliance: alliance.name,
       riderProfile: this.userPreferences.riderProfile,
       stewardAttestation,
@@ -980,7 +985,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as PersistedState;
-      if (parsed && parsed.wallet && parsed.driverEarnings && parsed.activeAllianceId) {
+      if (parsed && Array.isArray(parsed.wallet?.receipts) && parsed.driverEarnings && parsed.activeAllianceId) {
         return parsed;
       }
       return null;
@@ -1912,9 +1917,9 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
       poolSeats: this.activeTrip.poolSeats,
       splitParties,
       personalShareSettled: splitParties ? personalShareSettled : undefined,
-      signedByRider: true,
-      signedByDriver: true,
-      status: this.latencyProfile === 'offline' ? 'pending_peer_sync' : 'verified',
+      signedByRider: false,
+      signedByDriver: false,
+      status: this.latencyProfile === 'offline' ? 'pending_peer_sync' : 'simulated',
     };
 
     // Deduct user's personal share (or full fare if solo) from Unyt Multi-Unit Wallet
@@ -2320,9 +2325,9 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
       tipAmount: 0,
       totalSettled: amount,
       bundledTripsCount: count,
-      signedByRider: true,
-      signedByDriver: true,
-      status: 'verified',
+      signedByRider: false,
+      signedByDriver: false,
+      status: 'simulated',
     };
 
     this.wallet = {

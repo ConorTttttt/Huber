@@ -339,7 +339,7 @@ export function LiveTripSheet({
 
       {callBanner && (
         <div className="mt-2.5 flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
-          <span>Encrypted peer voice call active with {trip.driver?.name}</span>
+          <span>Simulated call with {trip.driver?.name}</span>
           <button
             type="button"
             onClick={() => setCallBanner(false)}
@@ -354,7 +354,7 @@ export function LiveTripSheet({
         <div className="mt-2.5 flex items-center justify-between rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
-            Local audio recording active (stored only on device)
+            Recording demo · No audio captured
           </span>
           <button
             type="button"
@@ -380,7 +380,7 @@ export function LiveTripSheet({
           <Users className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span className="truncate font-semibold tabular-nums">
             {isSplitActive && splitCalc
-              ? `${splitParticipants.length} riders · ${signedCount}/${splitParticipants.length} signed · Your share ${formatGBP(
+              ? `${splitParticipants.length} riders · ${signedCount}/${splitParticipants.length} accepted · Your share ${formatGBP(
                   splitCalc.selfShareAmount
                 )}`
               : '1 rider · Split fare'}
@@ -451,7 +451,7 @@ export function LiveTripSheet({
                     {trip.driver?.name ?? 'Peer Driver'}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Direct peer message · Encrypted
+                    Demo chat · Local only
                   </div>
                 </div>
               </div>
@@ -560,8 +560,7 @@ export function LiveTripSheet({
             </div>
 
             <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              All safety tools operate locally or direct to trusted peers—never through an external
-              ad-tracking platform.
+              Demo only. This app cannot contact emergency services. In an emergency, call your local emergency number directly.
             </p>
 
             {/* Primary Emergency SOS Action */}
@@ -570,8 +569,7 @@ export function LiveTripSheet({
                 <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-xs font-medium text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    Emergency SOS (999) dispatched with live GPS coordinates and vehicle plate (
-                    {trip.driver?.registrationPlate}).
+                    Simulation complete. No call was placed or location sent.
                   </span>
                 </div>
               ) : (
@@ -581,7 +579,7 @@ export function LiveTripSheet({
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 text-sm font-semibold text-white transition-colors hover:bg-rose-700"
                 >
                   <AlertTriangle className="h-4 w-4" />
-                  Trigger Emergency SOS Alert (999)
+                  Simulate SOS · No call placed
                 </button>
               )}
 
@@ -598,13 +596,13 @@ export function LiveTripSheet({
                       Share Live Trip Link
                     </span>
                     <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                      Send encrypted route & ETA to a trusted contact
+                      Preview only · No link sent
                     </span>
                   </span>
                 </span>
                 {linkShared && (
                   <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-400">
-                    Shared
+                    Simulated
                   </span>
                 )}
               </button>
@@ -629,10 +627,10 @@ export function LiveTripSheet({
                   />
                   <span>
                     <span className="block font-semibold text-slate-900 dark:text-white">
-                      Record Audio Locally
+                      Simulate Audio Recording
                     </span>
                     <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                      Encrypted in local device storage only
+                      No audio captured or stored
                     </span>
                   </span>
                 </span>
@@ -659,13 +657,13 @@ export function LiveTripSheet({
                       Alert Co-op Steward
                     </span>
                     <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                      Notify {trip.allianceName} on-duty safety steward
+                      Preview only · No steward contacted
                     </span>
                   </span>
                 </span>
                 {stewardAlerted && (
                   <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-400">
-                    Alerted
+                    Simulated
                   </span>
                 )}
               </button>

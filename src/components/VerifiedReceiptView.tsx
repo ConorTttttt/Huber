@@ -81,7 +81,7 @@ export function VerifiedReceiptView({
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <h1 className="mt-2.5 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-            Arrived · {receipt.status === 'verified' ? 'Demo payment' : 'Sync pending'}
+            Arrived · {receipt.status === 'simulated' ? 'Demo payment' : 'Sync pending'}
           </h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {trip.pickup.name} to {trip.dropoff.name}

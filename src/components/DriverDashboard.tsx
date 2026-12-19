@@ -365,7 +365,7 @@ export function DriverDashboard({
                   Aggregated RAVE Payouts
                 </div>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Bundle signed trip receipts into a single settlement into your{' '}
+                  Bundle demo trip receipts into a simulated payout to your{' '}
                   {earnings.paymentUnitCode} balance.
                 </p>
               </div>

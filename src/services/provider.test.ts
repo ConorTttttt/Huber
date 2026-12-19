@@ -20,6 +20,7 @@ test('concurrent batch clicks produce one demo credit and receipt', async t => {
   const results = await Promise.all([wallet.settlePendingRaveBatch(), wallet.settlePendingRaveBatch()]);
   assert.equal(results.filter(Boolean).length, 1);
   const after = await wallet.getWalletSnapshot();
+  assert.ok(after.receipts.every(r => r.status === "simulated" && !r.signedByDriver && !r.signedByRider));
   assert.equal(after.receipts.length, before.receipts.length + 1);
   assert.equal(after.paymentUnitsBalance, Number((before.paymentUnitsBalance + pending).toFixed(2)));
 });
@@ -42,4 +43,33 @@ test('offline cancels search and blocks new jobs and batch payments', async t =>
   adapter.setLatencyProfile('instant');
   assert.ok(await adapter.acceptIncomingRequest(offer.id));
   assert.equal(await adapter.acceptIncomingRequest(offer.id), null);
+});
+
+test('suspended countdown cannot extend the driver offer', async t => {
+  const { adapter } = setup(t);
+  await adapter.setDriverOnline(true);
+  t.mock.method(performance, 'now', () => 100);
+  adapter.triggerSimulatedIncomingRequest();
+  const offer = adapter.getIncomingRideRequest()!;
+  t.mock.method(performance, 'now', () => 20100);
+  assert.equal(await adapter.acceptIncomingRequest(offer.id), null);
+  assert.equal(adapter.getDriverActiveJob(), null);
+});
+
+test('legacy local wallet data cannot restore signature or verification claims', async t => {
+  const original = setup(t);
+  const wallet = await original.wallet.getWalletSnapshot();
+  const legacy = JSON.stringify({
+    activeAllianceId: 'lancaster-coop',
+    driverEarnings: await original.adapter.getDriverEarnings(),
+    wallet: { ...wallet, receipts: wallet.receipts.map(r => ({
+      ...r, status: 'verified', signedByRider: true, signedByDriver: true,
+    })) },
+  });
+  Object.defineProperty(globalThis, 'window', {
+    value: { localStorage: { getItem: () => legacy } }, configurable: true,
+  });
+  t.after(() => Reflect.deleteProperty(globalThis, 'window'));
+  const restored = await setup(t).wallet.getWalletSnapshot();
+  assert.deepEqual(restored.receipts, wallet.receipts);
 });

@@ -212,7 +212,7 @@ export function WalletIdentityView({
                 {qrDataUrl ? (
                   <img
                     src={qrDataUrl}
-                    alt="QR code of local Lair keystore AgentPubKey"
+                    alt="Demo identifier QR code"
                     className="h-40 w-40 rounded-lg bg-white p-1.5"
                   />
                 ) : (
@@ -221,7 +221,7 @@ export function WalletIdentityView({
                   </div>
                 )}
                 <div className="mt-2 text-xs font-semibold text-slate-900 dark:text-white">
-                  Scan to verify peer identity
+                  Scan demo identifier
                 </div>
                 <div className="mt-0.5 font-mono-tabular text-[10px] text-slate-500 select-text dark:text-slate-400">
                   {truncateKey(identity.agentPubKey, 12, 10)}
@@ -230,7 +230,7 @@ export function WalletIdentityView({
             )}
 
             {/* Local Co-op Steward Attestation & Standing Women Driver Preference */}
-            {identity.stewardAttestation?.verified && (
+            {identity.stewardAttestation && (
               <div className="mt-3.5 rounded-xl border border-emerald-600/30 bg-emerald-50/70 p-3 dark:border-emerald-500/30 dark:bg-emerald-950/30">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2">
@@ -240,11 +240,11 @@ export function WalletIdentityView({
                         {identity.stewardAttestation.badgeLabel} · Demo rider profile
                       </div>
                       <div className="mt-0.5 text-[11px] text-emerald-900/80 dark:text-emerald-300/85">
-                        Signed locally by {identity.stewardAttestation.stewardName} ·{' '}
+                        Demo steward · {identity.stewardAttestation.stewardName} ·{' '}
                         {identity.stewardAttestation.issuedAt}
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 text-[10.5px] text-slate-600 dark:text-slate-400">
-                        <span>Stored only on this device (no central ID server)</span>
+                        <span>No identity check performed</span>
                       </div>
                       <div className="mt-0.5 font-mono-tabular text-[10px] text-slate-500 dark:text-slate-400">
                         Attestation: {truncateKey(identity.stewardAttestation.attestationHash, 10, 6)}
@@ -405,7 +405,7 @@ export function WalletIdentityView({
                           {formatGBP(displayedCharge)}
                         </div>
                         <div className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                          {receipt.status === 'verified' ? 'Demo only' : 'Pending sync'}
+                          {receipt.status === 'simulated' ? 'Demo only' : 'Pending sync'}
                         </div>
                       </div>
                       {isOpen ? (
