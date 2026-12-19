@@ -33,7 +33,7 @@ import {
   UserPreferences,
   WalletSnapshot,
 } from './services/holochainAdapter';
-import { getHolochainAdapter } from './services/mockUnytAdapter';
+import { getProvider } from './services/provider';
 import { calculateFareSplit, FareBreakdown, GeoPoint } from './services/unytPricing';
 import { RideshareMap } from './components/RideshareMap';
 import { AllianceSwitcherModal } from './components/AllianceSwitcherModal';
@@ -62,7 +62,7 @@ function createDefaultSchedule(): RideScheduleConfig {
 }
 
 export default function App() {
-  const adapter = useMemo(() => getHolochainAdapter(), []);
+  const { adapter, mode, routing, discovery, pricing, wallet: walletPort } = getProvider();
 
   // Theme & desktop panel state
   const [darkMode, setDarkMode] = useState(false);
@@ -183,9 +183,9 @@ export default function App() {
     async (alliance: RegionalAlliance) => {
       const [places, defPickup, locations, nearby, idInfo] = await Promise.all([
         adapter.getSavedPlaces(alliance.id),
-        adapter.getDefaultPickup(alliance.id),
-        adapter.searchLocations(alliance.id, ''),
-        adapter.getNearbyDrivers(alliance.id),
+        routing.getDefaultPickup(alliance.id),
+        routing.searchLocations(alliance.id, ''),
+        discovery.getNearbyDrivers(alliance.id),
         adapter.getIdentity(),
       ]);
       setSavedPlaces(places);
@@ -208,7 +208,7 @@ export default function App() {
           adapter.getActiveAlliance(),
           adapter.getSyncHealth(),
           adapter.getDriverEarnings(),
-          adapter.getWalletSnapshot(),
+          walletPort.getWalletSnapshot(),
           adapter.getActiveTrip(),
           adapter.getUpcomingReservations(),
           adapter.getUserPreferences(),
@@ -312,7 +312,7 @@ export default function App() {
     }
     let cancelled = false;
     setQuoteLoading(true);
-    adapter
+    pricing
       .quoteTrip(pickup, dropoff, {
         stops,
         applyVouchers,
@@ -398,7 +398,7 @@ export default function App() {
   const handlePinAdjusted = useCallback(
     (coords: GeoPoint) => {
       if (!activeAlliance || !pinTarget) return;
-      const resolved = adapter.reverseGeocode(activeAlliance.id, coords);
+      const resolved = routing.reverseGeocode(activeAlliance.id, coords);
       setPinPreviewLocation(resolved);
 
       if (pinTarget.type === 'pickup') {
@@ -450,7 +450,7 @@ export default function App() {
   const handleSearchAllianceLocations = useCallback(
     (query: string) => {
       if (!activeAlliance) return Promise.resolve([]);
-      return adapter.searchLocations(activeAlliance.id, query);
+      return routing.searchLocations(activeAlliance.id, query);
     },
     [adapter, activeAlliance]
   );
@@ -459,7 +459,7 @@ export default function App() {
     if (!activeAlliance) {
       return pickup!;
     }
-    const def = await adapter.getDefaultPickup(activeAlliance.id);
+    const def = await routing.getDefaultPickup(activeAlliance.id);
     setPickup(def);
     return def;
   }, [adapter, activeAlliance, pickup]);
@@ -499,6 +499,7 @@ export default function App() {
 
   const handleConfirmRide = async () => {
     if (!pickup || !dropoff) return;
+    if (adapter.getLatencyProfile() === 'offline' || activeTrip) return;
     await adapter.requestRide({
       pickup,
       stops,
@@ -780,6 +781,9 @@ export default function App() {
         aria-label="CoRide mobile application"
         className="relative flex h-dvh w-full flex-col overflow-hidden bg-white dark:bg-[#0B0E11] lg:h-[844px] lg:w-[390px] lg:shrink-0 lg:rounded-[40px] lg:border-[7px] lg:border-slate-900 lg:shadow-[0_24px_70px_rgba(15,23,42,0.22)] dark:lg:border-[#1E242E] dark:lg:shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
       >
+        <div className="shrink-0 bg-slate-900 py-1 text-center text-[11px] font-semibold text-white">
+          {mode === 'simulation' && 'Simulation · Demo identities and trips · No real payments'}
+        </div>
         {/* Resilient Zero-Arc Offline / Reconnecting Banner (never blocks UI) */}
         {syncHealth.status === 'reconnecting' && (
           <div
@@ -788,7 +792,7 @@ export default function App() {
           >
             <span className="inline-flex items-center gap-1.5 truncate">
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
-              Peer network offline · Actions queued locally
+              Offline · New bookings unavailable
             </span>
             <button
               type="button"
@@ -957,6 +961,7 @@ export default function App() {
                       activeAlliance &&
                       pickup && (
                         <RiderBookingSheet
+                          offline={latencyProfile === 'offline'}
                           alliance={activeAlliance}
                           pickup={pickup}
                           stops={stops}
@@ -1092,6 +1097,7 @@ export default function App() {
           {activeTab === 'driver' && activeAlliance && driverEarnings && (
             <div className="relative z-10 h-full bg-white dark:bg-[#0B0E11]">
               <DriverDashboard
+                offline={latencyProfile === 'offline'}
                 alliance={activeAlliance}
                 online={driverOnline}
                 togglingOnline={togglingOnline}
@@ -1107,7 +1113,7 @@ export default function App() {
                 onDeclineRequest={(id) => adapter.declineIncomingRequest(id)}
                 onAdvanceJob={() => adapter.advanceDriverJobStage()}
                 onSettleRaveBatch={async () => {
-                  await adapter.settlePendingRaveBatch();
+                  return Boolean(await walletPort.settlePendingRaveBatch());
                 }}
                 onOpenAllianceSwitcher={() => setAllianceModalOpen(true)}
               />

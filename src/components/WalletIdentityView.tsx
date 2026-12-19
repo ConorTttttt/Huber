@@ -101,7 +101,7 @@ export function WalletIdentityView({
           Wallet & Device Identity
         </h1>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          Unyt multi-unit balances, verified receipts, and local Lair keystore
+          Simulated Unyt balances, receipts and identity
         </p>
       </div>
 
@@ -191,7 +191,7 @@ export function WalletIdentityView({
               <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1 font-medium">
                   <KeyRound className="h-3 w-3" />
-                  My Device Identity (Lair Keystore)
+                  Demo identity · No Lair keystore
                 </span>
                 <button
                   type="button"
@@ -237,7 +237,7 @@ export function WalletIdentityView({
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
-                        {identity.stewardAttestation.badgeLabel} · Verified Woman Rider
+                        {identity.stewardAttestation.badgeLabel} · Demo rider profile
                       </div>
                       <div className="mt-0.5 text-[11px] text-emerald-900/80 dark:text-emerald-300/85">
                         Signed locally by {identity.stewardAttestation.stewardName} ·{' '}
@@ -329,7 +329,7 @@ export function WalletIdentityView({
         <div>
           <div className="mb-2 flex items-center justify-between px-1">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Verified RAVE History
+              Simulated receipt history
             </h2>
             <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {pluralise(wallet?.receipts.length ?? 0, 'receipt')}
@@ -405,7 +405,7 @@ export function WalletIdentityView({
                           {formatGBP(displayedCharge)}
                         </div>
                         <div className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                          {receipt.status === 'verified' ? 'RAVE verified' : 'Pending sync'}
+                          {receipt.status === 'verified' ? 'Demo only' : 'Pending sync'}
                         </div>
                       </div>
                       {isOpen ? (

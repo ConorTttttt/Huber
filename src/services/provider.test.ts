@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import test, { type TestContext } from 'node:test';
+import { createProvider } from './provider';
+
+function setup(t: TestContext) {
+  const provider = createProvider('simulation');
+  t.after(() => provider.adapter.destroy());
+  provider.adapter.setLatencyProfile('instant');
+  return provider;
+}
+
+test('unknown providers cannot silently fall back to simulated payments', () => {
+  assert.throws(() => createProvider('production'), /simulation/);
+});
+
+test('concurrent batch clicks produce one demo credit and receipt', async t => {
+  const { adapter, wallet } = setup(t);
+  const before = await wallet.getWalletSnapshot();
+  const pending = (await adapter.getDriverEarnings()).pendingAggregatedRavePayout;
+  const results = await Promise.all([wallet.settlePendingRaveBatch(), wallet.settlePendingRaveBatch()]);
+  assert.equal(results.filter(Boolean).length, 1);
+  const after = await wallet.getWalletSnapshot();
+  assert.equal(after.receipts.length, before.receipts.length + 1);
+  assert.equal(after.paymentUnitsBalance, Number((before.paymentUnitsBalance + pending).toFixed(2)));
+});
+
+test('offline cancels search and blocks new jobs and batch payments', async t => {
+  const { adapter, routing, wallet } = setup(t);
+  const { id } = await adapter.getActiveAlliance();
+  const [pickup, dropoff] = await routing.searchLocations(id, '');
+  const request = { pickup, dropoff, matchingMode: 'quick_match' as const };
+  await adapter.setDriverOnline(true);
+  adapter.triggerSimulatedIncomingRequest();
+  const offer = adapter.getIncomingRideRequest()!;
+  assert.equal((await adapter.requestRide(request)).phase, 'searching');
+  await assert.rejects(adapter.requestRide(request), /already active/);
+  adapter.setLatencyProfile('offline');
+  assert.equal(await adapter.advanceTripPhaseForDemo(), null);
+  await assert.rejects(adapter.requestRide(request), /Reconnect/);
+  assert.equal(await adapter.acceptIncomingRequest(offer.id), null);
+  assert.equal(await wallet.settlePendingRaveBatch(), null);
+  adapter.setLatencyProfile('instant');
+  assert.ok(await adapter.acceptIncomingRequest(offer.id));
+  assert.equal(await adapter.acceptIncomingRequest(offer.id), null);
+});

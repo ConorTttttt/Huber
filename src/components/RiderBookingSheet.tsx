@@ -99,6 +99,7 @@ interface RiderBookingSheetProps {
   onMatchingModeChange: (mode: 'quick_match' | 'choose_driver') => void;
   onSelectDriver: (driverId: string) => void;
   onToggleVouchers: () => void;
+  offline: boolean;
   onConfirmRide: () => void;
   onConfirmReserve: () => void;
 }
@@ -145,6 +146,7 @@ export function RiderBookingSheet({
   onMatchingModeChange,
   onSelectDriver,
   onToggleVouchers,
+  offline,
   onConfirmRide,
   onConfirmReserve,
 }: RiderBookingSheetProps) {
@@ -923,7 +925,7 @@ export function RiderBookingSheet({
         <div className="border-t border-slate-100 px-5 pt-3 pb-4 dark:border-slate-800/80">
           <button
             type="button"
-            disabled={quoteLoading || !displayBreakdown || showWomenLowSupplyFallback}
+            disabled={offline || quoteLoading || !displayBreakdown || showWomenLowSupplyFallback}
             onClick={isReservedSchedule ? onConfirmReserve : onConfirmRide}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
           >

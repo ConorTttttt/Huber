@@ -81,7 +81,7 @@ export function VerifiedReceiptView({
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <h1 className="mt-2.5 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-            Arrived & auto-settled
+            Arrived · {receipt.status === 'verified' ? 'Demo payment' : 'Sync pending'}
           </h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {trip.pickup.name} to {trip.dropoff.name}
@@ -92,7 +92,7 @@ export function VerifiedReceiptView({
             </p>
           )}
 
-          {/* Verified Peer Receipt (RAVE) marker */}
+          {/* Simulated receipt · No RAVE executed marker */}
           <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             <FileCheck2 className="h-3.5 w-3.5" />
             <span>Verified Peer Receipt (RAVE)</span>
@@ -105,7 +105,7 @@ export function VerifiedReceiptView({
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {isSplitReceipt
                 ? `Your share (${receipt.breakdown.paymentUnitCode})`
-                : `Total settled (${receipt.breakdown.paymentUnitCode})`}
+                : `Demo total (${receipt.breakdown.paymentUnitCode})`}
             </span>
             <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white">
               {formatGBP(isSplitReceipt ? personalTotal : finalTotal)}
@@ -240,7 +240,7 @@ export function VerifiedReceiptView({
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">Payment Units settled</span>
+                  <span className="text-slate-500 dark:text-slate-400">Demo Payment Units</span>
                   <span className="font-medium tabular-nums tracking-tight text-slate-800 dark:text-slate-200">
                     {formatGBP(finalTotal)} {receipt.breakdown.paymentUnitCode}
                   </span>
@@ -278,7 +278,7 @@ export function VerifiedReceiptView({
                   <span className="text-slate-500 dark:text-slate-400">Co-signatures</span>
                   <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Rider + Driver verified
+                    Simulated only
                   </span>
                 </div>
               </div>

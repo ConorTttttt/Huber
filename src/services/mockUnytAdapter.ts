@@ -1133,6 +1133,9 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
 
   setLatencyProfile(profile: LatencyProfile): void {
     this.latencyProfile = profile;
+    if (profile === 'offline' && this.activeTrip?.phase === 'searching') {
+      void this.cancelActiveTrip();
+    }
     const alliance = this.getAllianceSync(this.activeAllianceId);
 
     if (profile === 'offline') {
@@ -1318,6 +1321,8 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     preferWomanDriver?: boolean;
     allowExtendedWomenWait?: boolean;
   }): Promise<ActiveTrip> {
+    if (this.latencyProfile === 'offline') throw new Error('Reconnect to request a ride');
+    if (this.activeTrip) throw new Error('Ride already active');
     this.clearActiveTimers();
 
     const alliance = this.getAllianceSync(this.activeAllianceId);
@@ -1427,7 +1432,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     this.emit({ type: 'trip_updated', trip: { ...trip } });
 
     const discoverDelay = this.latencyProfile === 'slow' ? 2400 : 1500;
-    setTimeout(() => {
+    this.discoveryTimer = setTimeout(() => {
       if (!this.activeTrip || this.activeTrip.id !== trip.id || this.activeTrip.phase !== 'searching') {
         return;
       }
@@ -1577,7 +1582,9 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     this.emit({ type: 'reservations_updated', reservations: [...this.reservations] });
   }
 
+  private discoveryTimer?: ReturnType<typeof setTimeout>;
   private clearActiveTimers(): void {
+    clearTimeout(this.discoveryTimer);
     if (this.tripTimer) {
       clearInterval(this.tripTimer);
       this.tripTimer = null;
@@ -2105,7 +2112,11 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     }, delayMs);
   }
 
+  private offerDeadline = 0;
+  private offerSequence = 0;
+
   triggerSimulatedIncomingRequest(): void {
+    if (!this.driverOnline || this.driverActiveJob || this.incomingRequest) return;
     const alliance = this.getAllianceSync(this.activeAllianceId);
     const locations = LOCATIONS_BY_ALLIANCE[alliance.id] ?? LOCATIONS_BY_ALLIANCE['lancaster-coop'];
     const pickup = locations[1] ?? locations[0];
@@ -2149,7 +2160,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     const rider = pool[Math.floor(Date.now() / 1000) % pool.length];
 
     const request: IncomingRideRequest = {
-      id: `req-${Date.now().toString().slice(-5)}`,
+      id: `req-${++this.offerSequence}`,
       allianceId: alliance.id,
       riderName: rider.name,
       riderRating: rider.rating,
@@ -2168,6 +2179,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
       womenPreferenceMatch: womenPrefEnabled && rider.isWoman,
     };
 
+    this.offerDeadline = performance.now() + request.secondsRemaining * 1000;
     this.incomingRequest = request;
     this.emit({ type: 'driver_request_received', request: { ...request } });
 
@@ -2177,7 +2189,7 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
         if (this.incomingCountdownTimer) clearInterval(this.incomingCountdownTimer);
         return;
       }
-      const nextSec = this.incomingRequest.secondsRemaining - 1;
+      const nextSec = Math.ceil((this.offerDeadline - performance.now()) / 1000);
       if (nextSec <= 0) {
         if (this.incomingCountdownTimer) clearInterval(this.incomingCountdownTimer);
         this.incomingRequest = null;
@@ -2199,6 +2211,8 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
   }
 
   async acceptIncomingRequest(requestId: string): Promise<DriverActiveJob | null> {
+    if (!this.driverOnline || this.driverActiveJob || this.latencyProfile === 'offline') return null;
+    if (performance.now() >= this.offerDeadline) return null;
     if (!this.incomingRequest || this.incomingRequest.id !== requestId) return null;
     if (this.incomingCountdownTimer) clearInterval(this.incomingCountdownTimer);
 
@@ -2268,8 +2282,12 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
   }
 
   async settlePendingRaveBatch(): Promise<RaveReceipt | null> {
-    if (this.driverEarnings.pendingAggregatedRavePayout <= 0) return null;
+    const market = this.activeAllianceId;
+    if (this.getLatencyProfile() === 'offline') return null;
     await this.simulatePeerFetch();
+    // Another caller may already have consumed the batch during simulated latency.
+    if (market !== this.activeAllianceId || this.getLatencyProfile() === 'offline' ||
+        this.driverEarnings.pendingAggregatedRavePayout <= 0) return null;
 
     const alliance = this.getAllianceSync(this.activeAllianceId);
     const amount = this.driverEarnings.pendingAggregatedRavePayout;
@@ -2351,13 +2369,4 @@ export class MockUnytAdapter implements HolochainRideshareAdapter {
     if (this.incomingSpawnTimer) clearTimeout(this.incomingSpawnTimer);
     this.listeners.clear();
   }
-}
-
-let singletonAdapter: HolochainRideshareAdapter | null = null;
-
-export function getHolochainAdapter(): HolochainRideshareAdapter {
-  if (!singletonAdapter) {
-    singletonAdapter = new MockUnytAdapter();
-  }
-  return singletonAdapter;
 }

@@ -30,10 +30,11 @@ interface DriverDashboardProps {
   womenRiderPreference: boolean;
   onToggleWomenRiderPreference: (next: boolean) => void;
   onToggleOnline: (next: boolean) => void;
+  offline: boolean;
   onAcceptRequest: (requestId: string) => void;
   onDeclineRequest: (requestId: string) => void;
   onAdvanceJob: () => void;
-  onSettleRaveBatch: () => Promise<void>;
+  onSettleRaveBatch: () => Promise<boolean>;
   onOpenAllianceSwitcher: () => void;
 }
 
@@ -47,6 +48,7 @@ export function DriverDashboard({
   womenRiderPreference,
   onToggleWomenRiderPreference,
   onToggleOnline,
+  offline,
   onAcceptRequest,
   onDeclineRequest,
   onAdvanceJob,
@@ -60,8 +62,8 @@ export function DriverDashboard({
   const handleSettleBatch = async () => {
     setSettling(true);
     try {
-      await onSettleRaveBatch();
-      setSettledToast('Aggregated RAVE batch settled to your Payment Units balance.');
+      if (!await onSettleRaveBatch()) return;
+      setSettledToast('Simulated payout added to the demo balance.');
       setTimeout(() => setSettledToast(null), 3500);
     } finally {
       setSettling(false);
@@ -270,6 +272,7 @@ export function DriverDashboard({
                 </button>
                 <button
                   type="button"
+                  disabled={offline}
                   onClick={() => onAcceptRequest(incomingRequest.id)}
                   className="flex h-11 items-center justify-center rounded-xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
@@ -384,7 +387,7 @@ export function DriverDashboard({
 
             <button
               type="button"
-              disabled={settling || earnings.pendingAggregatedRavePayout <= 0}
+              disabled={offline || settling || earnings.pendingAggregatedRavePayout <= 0}
               onClick={handleSettleBatch}
               className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-950"
             >
