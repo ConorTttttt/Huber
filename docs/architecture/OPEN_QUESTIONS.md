@@ -28,3 +28,10 @@ All items are open unless recorded as decided in a maintainer-approved ADR. Prio
 | Q22 | P2 | Scheduled, pooled and shared-fare rides | Separate state/price invariants and accessible UX; defer until simple point-to-point works |
 
 Recommended decisions now: allow docs as working proposals; keep existing web prototype; implement deterministic domain/simulation under fake data; block live service and real payment. Open technology selections should not block those foundational steps.
+
+## Phase 1 follow-up
+
+- Q01/Q02/Q03 — Should delayed driver acceptance survive a lost confirmation reply? Require outcome lookup and a request-specific fence before mapping the web UI. Decide whether a declined offer rotates candidates within one request or requires a new ID. Current simulation requires a new ID.
+- Q04/Q09 — [Toolchain candidates](SYSTEM_ARCHITECTURE.md) still need a packaged two-conductor proof. Who can approve HoloHomes geographic code reuse?
+- Q10/Q11 — Compare exhaustive synthetic radius search with h3o and in-memory TTL first. Benchmark Valkey only with measured scale pressure. Evaluate OSM coverage and attribution, Protomaps tile licensing, MapLibre display, Valhalla road ETA and Ferrostar device navigation independently after R05.
+- Q17 — Which alliance defines accepted service evidence, rounding, maximum variance from quote, fee payer, partial acceptance, reversal and the reconciliation endpoint? See [Unyt gate](UNYT_INTEGRATION.md).

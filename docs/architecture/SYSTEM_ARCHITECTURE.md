@@ -129,3 +129,15 @@ Names can evolve in implementation. Reuse existing files and contracts first. Do
 ## Deployment and testing posture
 
 Desktop simulation → minimal independent real conductors → local edge stack → physical mobile diagnostic → closed controlled pilot only after explicit legal, safety, economic, privacy and operational approval. Test regional isolation and routing failure. No production endpoints, real payments or safety claims based on simulation. See [roadmap](../development/ROADMAP.md), [ADRs](decisions/README.md), [open questions](OPEN_QUESTIONS.md) and [reuse assessment](REUSE_ASSESSMENT.md).
+
+## Phase 1 implementation boundary
+
+The diagram is a target. App.tsx uses one explicit simulation provider with narrow routing/search, discovery, pricing and wallet views over HolochainRideshareAdapter. Live selection is unsupported. Map rendering remains a separate component. Do not substitute a real provider until the mock-only controls and domain projections are separated.
+
+One Rust workspace member, huber-core, keeps fare logic and simulation in distinct modules with no HDK dependency. Its Market represents one regional writer with deterministic seconds, a fixed sheet and explicit IDs. A request binds one candidate and one quote. The simulator collects acceptance before reservation to keep intent distinct from allocating scarce resources. The offer deadline bounds the reservation. Exclusive mutation checks the request revision, passenger and driver in one step. Committed rides ignore lease timeout. Normal completion releases capacity, offline progress retains it until reconciliation. Reservation or confirmation also requires fresh synthetic availability. RealtimePort keeps a single sample per driver with a 30-second test TTL. No location survives a checkpoint.
+
+This is a serial reference model. Request IDs are never reused and revisions fence stale commands within a request. No cross-writer epoch, authenticated actor, hard crash guarantee, protected outbox, location consent protocol or automatic production recovery. Tests serialize trusted local snapshots, including pending payments, with no location payload. Do not deserialize untrusted snapshots. The browser shares one fare fixture and does not execute Rust. See [audit](../development/CURRENT_IMPLEMENTATION_AUDIT.md), [plan](../development/IMPLEMENTATION_PLAN.md) and [economic boundary](UNYT_INTEGRATION.md).
+
+### Compatibility check
+
+Linux x86_64 tested with stable Rust 1.100.1 from rustup. Upstream non-yanked stable [Holochain](https://crates.io/crates/holochain/0.7.2) 0.7.2, [HDK](https://crates.io/crates/hdk/0.7.2) 0.7.2 (exact [HDI](https://crates.io/crates/hdi/0.8.2) 0.8.2) and [Rust client](https://crates.io/crates/holochain_client/0.9.2) 0.9.2 were observed in the crates.io index. [JS client](https://www.npmjs.com/package/@holochain/client) latest tag was 0.21.2. These are candidates only. No hc, conductor or Nix installed here. Confirm Holonix main-0.7, wasm target, client protocol and actual lockfile as a set in the policy experiment. No Huber DNA or live conductor tests yet.

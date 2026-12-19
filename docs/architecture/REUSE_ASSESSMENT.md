@@ -1,40 +1,55 @@
-# Reuse assessment: HoloHomes and holochain-moq
+# Reuse assessment
 
-**Status:** proposed reuse plan, based on repository README/source-path inspection, not a fresh build or license audit. Before importing, pin a commit and confirm license, dependencies, ownership, compatibility and test results. Prefer a local experiment over permanent coupling.
+Reviewed 2026-12-19. Rows inherit the linked revision, license, compatibility and test scope of their section. Observations are from source unless explicitly tested. No third-party implementation copied. Huber licensing remains a maintainer decision. Recheck provenance and transitive licenses before redistribution.
 
-## HoloHomes
+## [HoloHomes](https://github.com/ConorTttttt/HoloHomes/tree/54ff31d8eac20d3beb98bcf0ec2d3d487726342e)
 
-Repository: [ConorTttttt/HoloHomes](https://github.com/ConorTttttt/HoloHomes). The inspected README calls it HoloAirBNB and describes a Holochain 0.7 rental hApp (HDK 0.7.0, HDI 0.8.0 in its README).
+54ff31d8eac20d3beb98bcf0ec2d3d487726342e. No root license or license field found for geo_utils or rentals. Obtain permission before extraction or redistribution. Apache-2.0 is declared separately for identity_attestation and agent_linking. Preserve license and relevant notices, mark modifications and carry applicable NOTICE content. Cargo.lock has Holochain/HDK 0.7.0 and HDI 0.8.0. Avoid mixing the pinned zome graph with current SDK patches.
 
-| Component | Useful for Huber | Qualification |
-|---|---|---|
-| `crates/geo_utils` | H3/geohash neighbourhood and radius search, Haversine ranking and boundary tests | Extract only pure spatial logic; add pentagon/antimeridian, freshness, cell churn, dedup and incomplete coverage tests |
-| `crates/identity_attestation` | Flowsta-compatible identity attestation and signature patterns | Assess role-separated credentials and consent; not proof of driver licensing or general trustworthiness |
-| `dnas/rentals` zome/tests | DNA packaging, integrity/coordinator patterns, independent conductors and authored records | Rental booking and ride dispatch have different mutual exclusion, privacy and latency constraints |
-| Environment/build commands | Holonix and test scaffolding | Check real Huber SDK compatibility first |
+| Component | Decision and engineering changes |
+|---|---|
+| crates/geo_utils/src/lib.rs | **Extract reusable utility** subject to permission. Pure coordinate checks, H3 cells/rings, geohash neighborhoods, radius plans, Haversine and local Euclidean distance. h3o =0.11.0 and geohash =0.13.2. Compare against exhaustive candidates at poles, pentagons, cell edges and dateline. Deduplicate and expire off-DHT. Never rank solely by straight-line distance |
+| dnas/rentals/zomes/{integrity/rentals/src/geo_index.rs,coordinator/rentals/src/search.rs} | **Reject** durable property indexing for moving vehicles. Cells, author, timestamps and tags leak presence even without raw GPS |
+| crates/identity_attestation/src/lib.rs and agent_linking zomes | **Defer**. Flowsta v1.4 pairwise raw sorted-key signature checks ported to HDI. Verify with consented synthetic vectors, restrict linking and add separate issuer, expiry and driver-role checks |
+| dnas/rentals/zomes/coordinator/rentals/tests/{common,geo_search,bookings}.rs | **Reference implementation only**. SweetConductorBatch, cell setup and authored records. Use independent Huber agents, adversarial policy cases and inspect public metadata. Rental availability cannot guarantee ride exclusivity |
+| flake.nix, package.json, workdir and scripts/launch-happ.sh | **Reference implementation only**. Holonix main-0.7, wasm and recursive hc packaging. Isolate build artifacts, avoid global sandbox cleanup and verify SDK versions before adoption |
 
-HoloHomes indexes persistent listing locations with DHT records and link tags, appropriate only within its own data model. **Do not transfer that design to driver presence or passenger pickup.** Use TTL in ephemeral regional discovery; ranking by distance is a candidate shortlist, not road ETA. HoloHomes' README reports tests around six geographic locations including the antimeridian. Reproduce relevant pure tests and inspect current code before integration.
+Independent run on Linux, Rust 1.100.1, `cargo test --locked -p geo_utils` passed 8/8 including invalid input, radius coverage, reference cells and antimeridian distance. Other HoloHomes tests and reported multi-location hApp searches unverified here.
 
-First experiment: create synthetic drivers around a cell boundary, compare exhaustive distance truth with H3 candidate coverage, expire stale records, reject invalid coordinates, test duplicates and incomplete coverage; no Holochain writes for location.
+## [holochain-moq](https://github.com/ConorTttttt/holochain-moq/tree/fba4ccf0e11b9840d1f0fa6636d5450fe56fb1e5)
 
-## holochain-moq
+fba4ccf0e11b9840d1f0fa6636d5450fe56fb1e5. Workspace declares MIT OR Apache-2.0. Confirm per-crate inheritance and copyright before importing, retain MIT copyright and permission or comply with Apache terms above. Native workspace separates DNA builds. Lock includes Holochain/HDK 0.7.0, HDI 0.8.0, Rust client 0.9.0. Transport uses moq-transport 0.16.2, moq-native-ietf 0.10 and Quinn 0.11. Verify draft interoperability before selection.
 
-Repository: [ConorTttttt/holochain-moq](https://github.com/ConorTttttt/holochain-moq). README reports native QUIC/MoQT draft-14, pinned transport identity bound to Holochain, a real two-conductor discovery test, generated stream, fan-out/bounded history, media/keyframe recovery and synthetic AV1 tests through phase 6D. It explicitly lists relay, permissions and hardening as not started; physical camera validation not run. README contains some older contradictory phase descriptions; inspect test source and reproduce current status rather than treating the table as certification.
+| Component | Decision and engineering changes |
+|---|---|
+| crates/node/src/{directory,memory,select,reconnect}.rs and crates/hdk-bridge/src/lib.rs | **Adapt after review**. PeerDirectory separates lookups and advertisements from payloads. In-memory and AppWebsocket paths exist despite older comments. Use short-lived scoped aliases, reject stale endpoints and keep rider association out of public announcements |
+| crates/protocol, dna/, crates/realtime/src/{identity,certs,admission}.rs | **Reference implementation only**. Pinned transport identity and admission are useful. Bind membership to private ride grants with renewal, expiry, revocation and replay tests. Endpoint authentication alone grants no ride access |
+| crates/realtime/src/{transport,live,publish,subscribe,recovery}.rs | **Defer** native MoQ behind RealtimePort. Apply monotonically sequenced latest-only samples, bounded buffers and explicit stop on ride end. Compare against direct signals and authenticated relay for approach tracking, temporary sharing and private subscriptions. Reliable messages need independent acknowledgement |
+| crates/node/tests/{nat_relay_e2e,relay_fallback,reconnect_admission}.rs | **Reference implementation only**. Tests model fallback and reconnect beyond the README phase table, including a black-hole UDP path. Verify actual carrier NAT, relay cost, handoff, backoff, OS suspension, memory and battery on devices |
+| crates/holochain-e2e/tests/{dna_sweettest,holochain_to_moq}.rs | **Reference implementation only**. Source covers discover-to-stream, wrong identity and ownership. Rebuild DNA and repeat across independent agents before relying on these claims |
+| Audio, video and screen modules | **Reject** for Phase 1. No need to collect media or introduce codec and consent dependencies |
 
-| Component | Candidate Huber use | Do not assume |
-|---|---|---|
-| `crates/realtime` | Separate ephemeral stream adapter, sequence/freshness, bounded history | Mobile NAT/relay, reconnect, background delivery, compatibility |
-| `crates/node` PeerDirectory | Discovery abstraction and mock/real transport contract | Public stream announcements appropriate for precise live location |
-| `crates/protocol` / `crates/hdk-bridge` / `dna` | Identity binding and control/data-plane separation | Existing permission rules satisfy per-ride consent/access revocation |
-| `crates/holochain-e2e` | Real conductor test patterns | Tests already verify Huber booking or privacy |
-| Media modules | Possible future safety feature research | No camera/audio/recording in initial Huber MVP |
+Independent run on the same host, `cargo test --locked -j 3 -p holochain-moq-realtime --test retention --test session_lifecycle` passed 1 retention and 3 lifecycle tests. No other transport, relay, conductor or handset results claimed. Never put booking commit, termination, contracts or payment solely on this channel.
 
-Start with synthetic position messages on a single authorised ride stream using an in-process baseline and then optional MoQ. Use latest sample, sequence, expiry, scope and cancellation semantics; no durable location history. Verify subscription authorisation and revocation independently. No session endpoint announcements that associate real riders or trips publicly.
+## [Unyt sandbox](https://github.com/unytco/unyt-sandbox/tree/51f41c47b174773ce1e45047044f489b0108ecea)
 
-Compare MoQ, Holochain direct messaging, and authenticated WebSocket relay: p50/p95 latency, availability and staleness on reconnect, mobile background constraints, bandwidth, memory, battery, relay cost, access revocation, privacy and operational complexity. Confirm protocol/library versions before selecting. Physical device and degraded connectivity tests are mandatory for a mobile decision.
+51f41c47b174773ce1e45047044f489b0108ecea. Apache-2.0 wrapper, obligations above. Verify separate app, DNA and release rights. Inspected public wrapper only. No submodule access, installer execution or sandbox tests.
 
-**Never put booking acceptance, commit certificates, lock release, settlement or safety-critical durable events exclusively on MoQ or any best-effort telemetry stream.** Route them through durable, idempotent protocol interfaces.
+| Component | Decision and engineering changes |
+|---|---|
+| release_docs/rideshare_v0.42.0.md | **Reference implementation only**. Independent price sheets convert service units to base units via agreements. Revalidate all indexes, rate rules and role assignments. No dispatch or evidence of current compatibility |
+| README.md, network.json, releases and CLI | **Defer**. Current packaging, network isolation and CLI lineage discussed in [Unyt integration](UNYT_INTEGRATION.md). Require isolated synthetic accounts, matched DNA and reconciliation proof |
 
-## Reuse gate and record
+## [Smart Agreement Library](https://github.com/unytco/smart_agreement_library/tree/b1b5b60cf1f917b8871d283f1832897b77ef3e47)
 
-For every module: repo and commit, source/license, selected code or dependency, test command and results, changes required, privacy implications, maintenance owner and rollback plan. Assess whether shared utility code merits a separate versioned library only after resolving licensing and dependency policy. No code imports are part of this documentation pack.
+b1b5b60cf1f917b8871d283f1832897b77ef3e47. MIT, retain copyright and permission notice in copies or substantial portions. Reviewed library/*/execution_code.rhai for the following directories and all rideshare schemas and rules. Static inspection only. Every candidate needs matched engine, schema, role, conservation and replay tests. No assumption that a folder is live on any network.
+
+| Directory under library | Decision and changes |
+|---|---|
+| _lane_proof_of_service_rideshare | **Reference implementation only**. Replace hardcoded prices, unrestricted roles, float equality and executor assertions. See detailed review below in the [integration notes](UNYT_INTEGRATION.md) |
+| aggregate_payment | **Adapt after review**. Maps consumed allocations to one receiver. Restrict batch by market, asset and payee. Deduplicate sources and reconcile per trip |
+| conditional_forward | **Reference implementation only**. Receiver versus return address depends on condition. Require bound service evidence, timeout and authorised resolution |
+| lockbox | **Defer**. Carries locked base from previous execution. Test double release, partial refunds, stuck funds and authorised recovery |
+| _lane_proof_of_service | **Reference implementation only**. Forwards spend allocations. Require private evidence checked independently of spender assertions |
+| __system_transaction_fee_collection | **Defer**. Adds unit maps and tracks sources. Separate system charges from co-op fees and test combined rounding and leakage across alliances |
+| __system_credit_limit_computation_fixed | **Defer**. Outputs configured limit. Require alliance governance, qualification and exposure controls. Never infer creditworthiness from a rating |

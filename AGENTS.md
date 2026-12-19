@@ -30,3 +30,7 @@ Build an original, reliable ride-hailing marketplace with a familiar rider/drive
 
 ## Definition of done
 A reproducible slice, tested success and failure paths, no regression to original UX, privacy boundary respected, no false claims, documented limitations, migration/rollback implications noted, and a small reviewable diff. If implementation conflicts with a proposed research recommendation, pause to record the trade-off instead of silently hardcoding it.
+
+## Phase 1 handoff
+
+Read the [audit](docs/development/CURRENT_IMPLEMENTATION_AUDIT.md) and [next slice](docs/development/IMPLEMENTATION_PLAN.md). Use Bun with the frozen lock, Node for the tsx test runner and stable Rust for huber-core. Run the README checks in both languages when fixtures change. Keep the provider simulation-only until a real adapter is independently tested. Do not treat the trusted checkpoint test as a durable store or the web wallet as a settlement authority.

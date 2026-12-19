@@ -17,12 +17,12 @@ Baseline: 2026-12-19. Source summaries refer to the four supplied PDFs. No new r
 |---|---|---|---|---|
 | Scope and lifecycle | R01 pp. 15–28, 81–88 | One local market, immediate point-to-point rides; prove happy path plus faults | P1–P3 | Proposed; web demo observed |
 | Hybrid architecture | R01 pp. 45–54; R02 pp. 19–24; R03 pp. 1–15 | Holochain trust, local vault, thin replaceable regional services | ADR-001 | Proposed |
-| Booking exclusivity | R01 pp. 55–59; R02 proposed D+; R03 pp. 1–6, 16–28 | Witness jointly guards driver, request and one-active-request passenger policy; durable fenced decisions | ADR-002; P2 | Reported bounded model, implementation pending |
+| Booking exclusivity | R01 pp. 55–59; R02 proposed D+; R03 pp. 1–6, 16–28 | Witness jointly guards driver, request and one-active-request passenger policy; durable fenced decisions | ADR-002; P2 | Reported bounded model unreproduced. Serial Rust simulation tested, distributed authority pending |
 | Public data | R01 pp. 60–67; R03 pp. 3–6, 29–32; R04 pp. 28–37 | Explicit minimal allow-list; no passenger public authorship where unlinkability is required; private vault | ADR-003; P3 | Proposed; privacy design pending |
 | Presence/routing | R01 pp. 40–44; R05 pending | TTL edge, eligible candidates across neighbouring cells, ETA port, location minimisation | ADR-003/005; P4 | Proposed |
 | Native clients | R01 pp. 68–71; R03 pp. 12–13; R04 pp. 1–21, 62–64 | Keep web simulator, explore native shells with Rust FFI and conditional remote fallback | ADR-004; P5 | Proposed; no mobile measurements |
-| Location transport | R04 pp. 30–38; MoQ repo README | Benchmark baseline Direct Signals/relay or WebSocket against optional MoQ, not DHT | ADR-006; P4/P5 | Related project reported tests; Huber untested |
-| Price/settlement | R01 pp. 72–73; R02 pp. 61–62; R09 pending | Deterministic integer money quote; fake ledger clearly labelled; payment adapter only | ADR-007; P6 | UI mock observed |
+| Location transport | R04 pp. 30–38; MoQ repo README | Benchmark baseline Direct Signals/relay or WebSocket against optional MoQ, not DHT | ADR-006; P4/P5 | Four native MoQ transport tests reproduced upstream. Huber TTL model tested separately |
+| Price/settlement | R01 pp. 72–73; R02 pp. 61–62; R09 pending | Deterministic integer money quote; fake ledger clearly labelled; payment adapter only | ADR-007; P6 | Integer Rust fare and simulated settlement tested. Web still uses mock arithmetic |
 | Ratings/identity/safety | R01 pp. 74–80; R03 pp. 13–17; R08 pending | Scoped credentials, private disclosure, authorised trip evidence and human support | P3/P6 | Proposed; no operational sign-off |
 | Federation | R03 pp. 14–15; R10 pending | Independent local operator, configurable trust/service registry; no cross-market global dispatch assumption | ADR-001; P7 | Proposed |
 | Holochain reliability | R02 pp. 14–18, 61; R03 pp. 33–37; R04 pp. 42–45 | Reproducible toolchain and independent conductors; measure ops and recovery before scaling | P3/P5 | Proposed |
@@ -47,3 +47,7 @@ Baseline: 2026-12-19. Source summaries refer to the four supplied PDFs. No new r
 For each meaningful test put a dated record in `docs/development/evidence/` (create when needed): task ID, code/commit, report/ADR reference, hypothesis, commands and tool versions, synthetic dataset/seed, measurement methodology, hardware/network conditions, raw result or safe redacted artifact, conclusion/limitations, follow-up. Do not commit PII or live location traces.
 
 Update statuses and links when real results arrive. Preserve the distinction between a successful mock run, a real multi-agent integration test and a physically tested service.
+
+## Phase 1 evidence and deviations
+
+[Web and Rust evidence](../development/CURRENT_IMPLEMENTATION_AUDIT.md) and [pinned reuse tests](../architecture/REUSE_ASSESSMENT.md) cover R01 UX, R03 exclusivity examples and a small payment boundary. The test authority collects acceptance before taking a joint reservation and fixes a single driver per request. This avoids holding capacity before intent but leaves candidate rotation and fairness open. No R03 formal model, R04 phone benchmark or R05 findings are claimed. Keep ADRs proposed.

@@ -6,16 +6,16 @@ An agent-centric ride-hailing project exploring a familiar rider/driver experien
 
 ## What exists
 
-The initial Google AI Studio web interface is retained in `src/`. Repository inspection (2026-12-19, default branch) showed:
+The initial Google AI Studio web interface is retained in `src/`. Phase 1 retains the CoRide interface and adds a separate Rust simulation.
 
 - React/Vite with Tailwind and MapLibre GL JS; rider/driver views, booking simulation, fares, wallet-style views and optional scheduling/pooling/fare-sharing UX.
 - `src/services/holochainAdapter.ts` defines a TypeScript adapter contract; `mockUnytAdapter.ts` implements demo behaviour; `unytPricing.ts` provides prototype pricing/route calculations.
 - Demo peers, hashes, receipts, credentials, wallet balances and GBP-Credit examples are not evidence of actual cryptography, Holochain networking, Unyt settlement or validated market policy.
-- `bun.lock` and package scripts for dev, build and TypeScript lint. No Rust workspace or DNA was visible at the root. Recheck current checkout before implementation.
+- `bun.lock` and package scripts for dev, build and TypeScript lint. The Rust workspace contains huber-core. No DNA is installed.
 
 ## Run the existing web demo
 
-Install Bun (use the version compatible with the checked-in lockfile), then from the repository root:
+Use Bun 1.5.0 and Node 24.22.3 (tested), then from the repository root:
 
 ```sh
 bun install --frozen-lockfile
@@ -26,10 +26,22 @@ Open the local URL printed by Vite (the inspected script uses port 3000).
 
 ```sh
 bun run lint
+bun run test
 bun run build
 ```
 
-Check `package.json` for current commands. At inspection it did not declare a test script; add a reproducible one in the first engineering milestone. No tests or build were executed as part of this documentation pack. Review `.env.example` for optional integrations; never commit populated secrets. External basemap availability may affect the demo.
+Use only synthetic data. The web provider defaults to simulation. No credentials are required. External basemaps and fonts need network access. The safety controls cannot summon help.
+
+For the separate Rust simulation use stable Rust (tested 1.100.1). Run these commands from the repository root.
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo test --locked --test market offline_completion_recovery_and_payment
+```
+
+Read the [implementation audit and test results](docs/development/CURRENT_IMPLEMENTATION_AUDIT.md), [next engineering slice](docs/development/IMPLEMENTATION_PLAN.md) and [Unyt boundary](docs/architecture/UNYT_INTEGRATION.md). Browser and Rust share a fare test vector. The browser still uses legacy trip and wallet logic.
 
 ## Planned architecture
 
@@ -44,7 +56,7 @@ See the [system architecture](docs/architecture/SYSTEM_ARCHITECTURE.md).
 
 ## Start contributing
 
-Read [AGENTS.md](AGENTS.md), the [roadmap](docs/development/ROADMAP.md) and [open questions](docs/architecture/OPEN_QUESTIONS.md). Architecture choices remain proposed until maintainer-approved and tested. The [ADR index](docs/architecture/decisions/README.md) explains status. The [research index](docs/research/README.md) points to summaries and source reports (maintainer adds the originals separately).
+Read [AGENTS.md](AGENTS.md), the [roadmap](docs/development/ROADMAP.md) and [open questions](docs/architecture/OPEN_QUESTIONS.md). Architecture choices remain proposed until maintainer-approved and tested. The [ADR index](docs/architecture/decisions/README.md) explains status. The [research index](docs/research/README.md) points to summaries and source reports.
 
 ## Related work
 

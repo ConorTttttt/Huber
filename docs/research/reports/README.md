@@ -1,11 +1,11 @@
-# Original research reports — maintainer uploads
+# Research source files
 
-This directory intentionally contains no report copies in the documentation pack. Add the Gemini exports here with the names below, preferably as Markdown; optionally retain matching PDFs.
+The repository contains these Markdown exports. Preserve their original text and citations.
 
-- R01-Foundational-Architecture
-- R02-Technical-Architecture-Review
-- R03-Coordination-Architecture
-- R04-Mobile-Engineering
-- R05-Geospatial-Architecture (when available)
+- R01 — [Foundational architecture](Holochain%20Ride-Hailing%20Architecture.md)
+- R02 — [Technical review](Huber%20Technical%20Architecture%20Review.md)
+- R03 — [Coordination](Huber%20Holochain%20Coordination%20Architecture.md)
+- R04 — [Mobile](Huber%20Mobile%20Holochain%20Engineering.md)
+- R05 — Pending
 
-Use the .md and/or .pdf extension. Preserve citations, tables, diagrams, source dates and code. The companion [index](../README.md) and [summaries](../summaries/) are maintained separately.
+See the [index](../README.md) and [summaries](../summaries/).

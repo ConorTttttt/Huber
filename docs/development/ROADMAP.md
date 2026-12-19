@@ -2,9 +2,9 @@
 
 Status: **Proposed**, 2026-12-19. Stages are exit-gated, not time promises. Implement reversible foundations while research continues. Do not await all reports before starting P1/P2; do not build production-sensitive features ahead of relevant gates.
 
-## What Codex should do first
+## Current work
 
-Start a small branch (e.g. `phase1-foundation`). Audit existing code and Git state, run baseline checks, preserve design and assets, identify mock claims, introduce adapter boundaries with minimal change, and add reproducible tests. Start with the actual current checkout rather than assuming this pack is current. Stop and report blockers honestly. Do not push or merge unless requested.
+See [baseline and regression evidence](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 and P2-06 are next. [Project one immediate ride](IMPLEMENTATION_PLAN.md) from the Rust model into the existing UI. P2-01 through P2-04 have partial coverage in huber-core. Explicit schedules substitute for random seeds. Durable outbox, authority-wide epochs, signing and failure injection during storage writes remain open. P3-01 has a source review and registry candidates only. P4 has a latest-value TTL model without a spatial index.
 
 ## Milestones
 
@@ -22,11 +22,11 @@ Start a small branch (e.g. `phase1-foundation`). Audit existing code and Git sta
 ## Prioritised work items
 
 ### P1 — working web foundation (start now)
-- [ ] P1-01: Inspect source and map existing rider/driver screens, services and mock-only features; inventory commands, dependency versions, existing tests and assets. Record baseline evidence.
-- [ ] P1-02: Keep current `HolochainRideshareAdapter` consumer API stable. Extract or isolate demo adapter and configurable provider selection; explicit simulation label and no fake “verified” status.
-- [ ] P1-03: Add runnable automated test command for existing pricing tests and core paths; use dependency lockfile.
+- [x] P1-01: Inspect source and map existing rider/driver screens, services and mock-only features; inventory commands, dependency versions, existing tests and assets. Record baseline evidence.
+- [x] P1-02: Keep current `HolochainRideshareAdapter` consumer API stable. Extract or isolate demo adapter and configurable provider selection; explicit simulation label and no fake “verified” status.
+- [x] P1-03: Add runnable automated test command for existing pricing tests and core paths; use dependency lockfile.
 - [ ] P1-04: Introduce typed domain-facing ports and UI view-model mapping; handle pending/expired/rejected/offline without changing original look and feel.
-- [ ] P1-05: Document supported demo flows, unimplemented integrations, setup and failed checks.
+- [x] P1-05: Document supported demo flows, unimplemented integrations, setup and failed checks.
 
 ### P2 — deterministic booking foundation (parallel with research after contracts)
 - [ ] P2-01: Create minimal Rust workspace only as needed: pure protocol types, state transitions, deterministic IDs/clock, integer monetary values, explicit errors. Cross-language contract fixtures.

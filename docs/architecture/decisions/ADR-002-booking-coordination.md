@@ -18,3 +18,7 @@ Rerun the bounded formal model, extending it for passenger active request semant
 
 ## Reconsider if
 A tested alternative offers equivalent atomicity, auditability, operational simplicity and replaceability.
+
+## Phase 1 experiment
+
+The serial simulator fixes one driver per request and takes acceptance as intent before reserving. It can therefore decline an offer without holding the driver. Contention is resolved at reservation and the losing intent has no authority. Revisions reject delayed commands and checkpoints preserve committed outcomes. This simplifies testing at the cost of no rotating offers, durable log or writer succession. A true epoch and atomic storage tests remain acceptance gates. See [system boundaries](../SYSTEM_ARCHITECTURE.md).
