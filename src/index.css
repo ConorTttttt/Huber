@@ -1,0 +1,116 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* MapLibre GL overrides for crisp Uber/Bolt mobility minimalism */
+.maplibregl-map {
+  font-family: var(--font-sans);
+  background: #edf2f7;
+  outline: none;
+}
+
+.dark .maplibregl-map {
+  background: #0b0e11;
+}
+
+.maplibregl-canvas:focus {
+  outline: none;
+}
+
+/* Tuck compact attribution neatly above the dynamic bottom sheet */
+.maplibregl-ctrl-bottom-left {
+  bottom: var(--map-attrib-bottom, 360px) !important;
+  left: 10px !important;
+  transition: bottom 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  min-height: 22px;
+  font-size: 10px;
+  margin: 0 !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  padding: 0 !important;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+}
+
+.dark .maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: rgba(18, 22, 28, 0.82) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .maplibregl-ctrl-attrib.maplibregl-compact a {
+  color: #cbd5e1 !important;
+}
+
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1) opacity(0.8);
+}
+
+/* Pickup emerald radar ring pulse */
+@keyframes coride-radar {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.coride-radar-ring {
+  animation: coride-radar 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coride-radar-ring {
+    animation: none;
+  }
+}
+
+/* Subtle scrollbar inside mobile bottom sheets */
+.sheet-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sheet-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sheet-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
