@@ -80,3 +80,7 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 | R02 epoch fencing | [Restored writers and key rotation](../../experiments/hc04/RESULTS.md) rejected stale publication while the witness survived. | Independent key custody and trusted client refresh. |
 | R03 regional coordination | [Joint Market CAS](../../experiments/hc04/README.md) survived tested Raft failover. Bounded safety checks include identity conflicts and lost replies. | Live partitions, independent recovery roots and bounded storage. |
 | R04 mobile reliability | [Authenticated loopback redelivery](../../experiments/hc04/README.md) recovered three dropped replies. | Encrypted sender restart, real devices and partial-arc runtime diagnostics. |
+
+## INT-01 · local booking integration
+
+[Browser and Rust checks](../development/INT01_IMPLEMENTATION.md) exercise R02 passenger and driver exclusivity, R03 pending versus confirmation and R04 restart with provisional offline travel. Evidence covers one trusted SQLite history and synthetic actors. Independent witness custody, authenticated identities, encrypted device recovery and real settlement remain open.
