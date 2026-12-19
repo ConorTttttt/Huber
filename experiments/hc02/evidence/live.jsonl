@@ -1,0 +1,1 @@
+{"name": "live", "cpu_s": 53.345, "series_peak_kib": 383212, "rc": 0, "seconds": 76.02, "busy": 1, "snapshot": 0, "locks": 1, "integration": 1, "passed": true, "canary": false}

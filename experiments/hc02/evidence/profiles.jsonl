@@ -1,0 +1,4 @@
+{"name": "c1w1", "rc": 0, "seconds": 30.08, "busy": 0, "snapshot": 0, "locks": 0, "integration": 0, "passed": true, "canary": false}
+{"name": "c2w1", "rc": 0, "seconds": 97.44, "busy": 0, "snapshot": 1, "locks": 1, "integration": 1, "passed": true, "canary": false}
+{"name": "c2w4", "rc": 0, "seconds": 134.81, "busy": 1, "snapshot": 1, "locks": 2, "integration": 2, "passed": true, "canary": false}
+{"name": "c3w4", "rc": 0, "seconds": 133.18, "busy": 2, "snapshot": 5, "locks": 7, "integration": 7, "passed": true, "canary": false}
