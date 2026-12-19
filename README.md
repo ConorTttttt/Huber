@@ -6,6 +6,7 @@ An agent-centric ride-hailing project exploring a familiar rider/driver experien
 
 ## What exists
 
+- [HC-04 experiment](experiments/hc04/README.md) tests retained booking state, split writers and three-member etcd failover. Complete trust-domain rollback still admits a fork.
 - [HC-03 experiment](experiments/hc03/README.md) tests durable booking outcomes, actor recovery and signed DHT coverage. [Results](experiments/hc03/RESULTS.md) include a whole-store rollback counterexample.
 - [HC-02 experiment](experiments/hc02/README.md) tests Market-backed receipts, local encrypted evidence and Holochain convergence. [Results](experiments/hc02/RESULTS.md) include unresolved SQLite contention and replication deadlines.
 

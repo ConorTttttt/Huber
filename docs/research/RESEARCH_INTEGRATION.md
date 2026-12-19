@@ -72,3 +72,11 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 | R03 coordination model | TLC matched all four published state counts for the five named safety predicates present. INV2 counts by request. A separate bounded model checked distinct requests per passenger. | No INV5 definition, liveness replication or proof of distributed implementation. The local counter cannot fence copied writers. |
 | R03 Holochain runtime | Signed full arcs and first observation times distinguished 20-second misses from complete samples within 70 seconds. Lock errors persisted. | Keep exclusivity outside gossip. Measure actual retry and publication paths, partial arcs and packet partitions. |
 | R04 durable local state | Independent Linux processes reopened encrypted journals and restored with rotated wrapping and SQLCipher keys. | Hardware key custody, revocation, physical-device lifecycle and transport recovery remain unverified. |
+
+## HC-04 · retained witness
+
+| Research | Local evidence | Remaining gate |
+|---|---|---|
+| R02 epoch fencing | [Restored writers and key rotation](../../experiments/hc04/RESULTS.md) rejected stale publication while the witness survived. | Independent key custody and trusted client refresh. |
+| R03 regional coordination | [Joint Market CAS](../../experiments/hc04/README.md) survived tested Raft failover. Bounded safety checks include identity conflicts and lost replies. | Live partitions, independent recovery roots and bounded storage. |
+| R04 mobile reliability | [Authenticated loopback redelivery](../../experiments/hc04/README.md) recovered three dropped replies. | Encrypted sender restart, real devices and partial-arc runtime diagnostics. |
