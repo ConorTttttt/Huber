@@ -50,3 +50,20 @@ sequenceDiagram
 Keep the entire protected state directory and use one bridge. An identity mismatch fails the database pin check. Do not recreate identities over a live ledger, copy a running SQLite database or combine backups from different epochs. Loss of the authority history, consensus partitions, full-store rollback, lost Lair keys, automatic key rotation and recovery from a malicious operator are outside this model. HC-03's whole-store rollback negative control still applies. Independent custody and a retained witness remain separate prerequisites.
 
 In-memory reconciliation caches successful evidence for the life of the connected agent. Storage deletion during that interval is not detected immediately. The browser stores no historical verified status across a cold reload. If the Market is unreachable after a reload, wait for fresh status. No local cache can establish a new agreement.
+
+## SEC-01 · Permanent participant loss
+
+Allocation, cryptographic validity, each party's retention and permission to progress are separate. The v2 signing order is unchanged. After commitment an operator suspension overlays **Recovery required · Holds retained** on the actual phase. The remaining participant may read history. Rust denies progression even if an old button or cached command is submitted. A missing acknowledgement stays pending and is retried on reinstatement. A disconnect by itself is never a finding of permanent loss.
+
+| Last authoritative state | Response to reported permanent loss |
+| --- | --- |
+| Offered or reserved | With verified suspension the next admitted tick cancels an outstanding offer or reservation before confirming it. Ordinary expiry remains available. |
+| Committed, recording or waiting for pickup | Preserve both holds. Establish whether movement began independently of the app. Restore credentials or refer a verified no-start cancellation to independent review. |
+| Approaching or arrived | Contact the available party through a separate trusted channel. Verify the pickup situation before considering cancellation. |
+| Pickup verified, travelling or halfway | Prioritize welfare and physical handover. A device timeout cannot establish passenger safety or authorize release. |
+| Driver-reported completion | Preserve the report, seek independent corroboration and passenger input. Never synthesize an acknowledgement. |
+| Physical end disputed | Retain holds and evidence until authorized adjudication. Document case identity, decision makers, evidence and appeal. |
+| Financial dispute after safe physical closure | Do not reopen or infer travel from the financial record. Settlement stays disabled. |
+| Completed | Keep historical signatures verifiable without reactivating the previous device. |
+
+Record the authenticated report, relevant epoch, request and revision under restricted case access. Suspend the affected slot and check fresh authoritative status from the remaining participant. Separate the claimant from the reviewer. For a recovered identity, follow [credential replacement](CREDENTIAL_REVOCATION.md), verify the pending obligations and resume only when safe. Permanent loss requiring override needs a future independently authorized, audited and idempotent Rust resolution transition with revision checks. No such independent adjudicator exists here. **Unresolved holds may persist indefinitely.** Neither direct database edits nor automatic timeout release are supported.

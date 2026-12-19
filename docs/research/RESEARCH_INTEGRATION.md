@@ -98,3 +98,12 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 | HC-03 and HC-04 | Reconciliation after one receipt and a killed Market process | Intact SQLite history required. Whole-store rollback remains unsafe |
 | GEO-01 | H3 station ranking feeds the exclusive hold | R05 unavailable. No distributed presence or road ETA claims |
 | Settlement research | Journey ends unpaid | No settlement or fulfilment attestation |
+
+## SEC-01 · [Custody and recovery evidence](../development/SEC01_IMPLEMENTATION.md)
+
+| Input | Application evidence | Remaining review |
+| --- | --- | --- |
+| R02 technical review | Deployed versions and native API reviewed. Conductor, browser and Market credentials have different lifetimes. | Grant cleanup, runtime reliability and operator compromise |
+| R03 coordination | One Rust Market checks suspension before commit and keeps committed holds through loss. | Independent current-head proof, fenced recovery and adjudication |
+| R04 mobile engineering | Software-only isolation, per-service vaults, offline encrypted export and replacement credential | Hardware-backed wrapping, independent device administration and physical-device recovery |
+| HC-03 and HC-04 | Reconciliation and explicit retained-history interface | Whole-store rollback remains outside the current trust boundary |

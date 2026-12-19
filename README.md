@@ -4,6 +4,10 @@ An agent-centric ride-hailing project exploring a familiar rider/driver experien
 
 **Status:** experimental web application with opt-in local Rust and Holochain modes. Not a live transportation service, wallet, dispatch network or production hApp.
 
+## Try isolated participant services
+
+[Run SEC-01](docs/development/SEC01_IMPLEMENTATION.md) with five participant containers and one Rust Market under rootless Docker. Use fresh synthetic state. The host remains trusted. Review the [threat model](docs/architecture/THREAT_MODEL.md) before testing.
+
 ## Try signed ride agreements
 
 [Run INT-02](docs/development/INT02_IMPLEMENTATION.md) on Linux with five local Holochain agents, GEO-01 discovery and one Rust Market. Use synthetic data only. The local operator controls all credentials.

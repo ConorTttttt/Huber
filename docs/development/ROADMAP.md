@@ -4,7 +4,9 @@ Status: **Proposed**, 2026-12-19. Stages are exit-gated, not time promises. Impl
 
 ## Current work
 
-[INT-02](INT02_IMPLEMENTATION.md) adds local bilateral consent, private receipts and restart tests on GEO-01. Next, test independent device custody, revocation and retained authority history before extending the trust boundary. Keep settlement gated.
+[SEC-01](SEC01_IMPLEMENTATION.md) separates five participant services from Market under one administrator. Next, test independently administered enrollment and recovery, then review the retained authority head and adjudication transitions separately. Keep payment, live location and real users gated.
+
+[INT-02](INT02_IMPLEMENTATION.md) adds local bilateral consent, private receipts and restart tests on GEO-01.
 
 [BASE-01](BASE01_INTEGRATION.md) reproduces the journey without the labs. [GEO-01](GEO01_IMPLEMENTATION.md) adds local H3 discovery and synthetic benchmarks. P4-01 has index and lifecycle evidence. R05 intake is still blocked by the absent report. P4-03 still requires road routing and ETA evidence.
 

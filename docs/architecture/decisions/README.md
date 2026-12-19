@@ -12,6 +12,7 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [006](ADR-006-realtime-transport.md) | Replaceable realtime transport; MoQ experiment | Proposed |
 | [007](ADR-007-payments.md) | Explicit simulated settlement and payment port | Proposed |
 | [008](ADR-008-private-agreements.md) | Conditional signatures and bilateral retention for local rides | Proposed |
+| [009](ADR-009-participant-custody.md) | Participant containers, device revocation and loss handling | Proposed |
 
 ## Decision lifecycle
 
