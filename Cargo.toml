@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/huber-core"]
+resolver = "3"

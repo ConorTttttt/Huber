@@ -1,0 +1,12 @@
+{
+  "sheet": {
+    "market": 1, "alliance": 5, "id": 20, "version": 2,
+    "payment": { "index": 0, "decimals": 2 },
+    "distance": { "index": 2, "size": 1000, "rate": 135 },
+    "travel": { "index": 1, "size": 60, "rate": 22 },
+    "waiting": { "index": 1, "size": 60, "rate": 30 },
+    "base": 260, "minimum": 450, "fee_bps": 200
+  },
+  "estimate": { "metres": 5200, "travel_seconds": 840, "billable_wait_seconds": 0 },
+  "fare": { "driver": 1270, "cooperative": 25, "total": 1295 }
+}
