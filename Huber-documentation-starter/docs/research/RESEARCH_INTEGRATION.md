@@ -1,0 +1,49 @@
+# Research-to-engineering integration
+
+Baseline: 2026-12-19. Source summaries refer to the four supplied PDFs. No new report's assertions are independently validated simply by appearing here.
+
+## Evidence vocabulary
+
+- **Observed:** directly inspected repository files or report text. This says nothing about execution.
+- **Reported:** a source claims a capability, model-check result, or test. Reproduce before making it a Huber guarantee.
+- **Proposed:** a design or hypothesis; not yet agreed, implemented or demonstrated.
+- **Implemented:** code exists at a recorded commit; does not imply tested.
+- **Verified:** reproducible execution with commands, environment, date, artifact and results.
+- **Rejected/superseded:** not the working design; retain historical reasoning.
+
+## Working synthesis and traceability
+
+| Topic | Research evidence | Current working direction | ADR or gate | Status |
+|---|---|---|---|---|
+| Scope and lifecycle | R01 pp. 15–28, 81–88 | One local market, immediate point-to-point rides; prove happy path plus faults | P1–P3 | Proposed; web demo observed |
+| Hybrid architecture | R01 pp. 45–54; R02 pp. 19–24; R03 pp. 1–15 | Holochain trust, local vault, thin replaceable regional services | ADR-001 | Proposed |
+| Booking exclusivity | R01 pp. 55–59; R02 proposed D+; R03 pp. 1–6, 16–28 | Witness jointly guards driver, request and one-active-request passenger policy; durable fenced decisions | ADR-002; P2 | Reported bounded model, implementation pending |
+| Public data | R01 pp. 60–67; R03 pp. 3–6, 29–32; R04 pp. 28–37 | Explicit minimal allow-list; no passenger public authorship where unlinkability is required; private vault | ADR-003; P3 | Proposed; privacy design pending |
+| Presence/routing | R01 pp. 40–44; R05 pending | TTL edge, eligible candidates across neighbouring cells, ETA port, location minimisation | ADR-003/005; P4 | Proposed |
+| Native clients | R01 pp. 68–71; R03 pp. 12–13; R04 pp. 1–21, 62–64 | Keep web simulator, explore native shells with Rust FFI and conditional remote fallback | ADR-004; P5 | Proposed; no mobile measurements |
+| Location transport | R04 pp. 30–38; MoQ repo README | Benchmark baseline Direct Signals/relay or WebSocket against optional MoQ, not DHT | ADR-006; P4/P5 | Related project reported tests; Huber untested |
+| Price/settlement | R01 pp. 72–73; R02 pp. 61–62; R09 pending | Deterministic integer money quote; fake ledger clearly labelled; payment adapter only | ADR-007; P6 | UI mock observed |
+| Ratings/identity/safety | R01 pp. 74–80; R03 pp. 13–17; R08 pending | Scoped credentials, private disclosure, authorised trip evidence and human support | P3/P6 | Proposed; no operational sign-off |
+| Federation | R03 pp. 14–15; R10 pending | Independent local operator, configurable trust/service registry; no cross-market global dispatch assumption | ADR-001; P7 | Proposed |
+| Holochain reliability | R02 pp. 14–18, 61; R03 pp. 33–37; R04 pp. 42–45 | Reproducible toolchain and independent conductors; measure ops and recovery before scaling | P3/P5 | Proposed |
+
+## Conflicts and supersessions
+
+1. **Driver locks:** R01 source-chain mutex alone → R02 epoch fencing → R03 joint driver/request witness; add a passenger active-request invariant. Use R03 as the candidate, with independent model and implementation tests.
+2. **Private vault:** R01/R02 second private DNA → R03/R04 single city DNA + encrypted local vault. Verify retention, backup, deletion, migration and recovery before choosing database implementation.
+3. **Mobile:** early Tauri default → R04 native candidate. Retain React prototype rather than force a premature port. Physical benchmark decides runtime placement.
+4. **Realtime:** R01 direct tracking → R04 hybrid push/direct/fallback; MoQ is an additional experimental option. A reliable durable message journal is separate from GPS delivery.
+5. **Reported “Accepted” ADRs:** R02/R04 report authors' labels do not establish a maintainer decision. All initial repo ADRs in this pack are proposed.
+
+## Experiments to reproduce
+
+- R03 VEXP-01–06 (pp. 33–37): formal model, witness fault/race tests, privacy and Holochain behaviour. Extract exact model from original and verify against actual toolchain; record corpus and results.
+- R04 MBENCH series (pp. 42–45): cold start, memory, signalling, recovery, lifecycle, vault/key behaviour, field test.
+- R05: when received, turn proposed geospatial benchmarks into synthetic boundary/coverage, map/routing accuracy, local deployment and field trials.
+- Related-project reuse: see [reuse assessment](../architecture/REUSE_ASSESSMENT.md).
+
+## Evidence record template
+
+For each meaningful test put a dated record in `docs/development/evidence/` (create when needed): task ID, code/commit, report/ADR reference, hypothesis, commands and tool versions, synthetic dataset/seed, measurement methodology, hardware/network conditions, raw result or safe redacted artifact, conclusion/limitations, follow-up. Do not commit PII or live location traces.
+
+Update statuses and links when real results arrive. Preserve the distinction between a successful mock run, a real multi-agent integration test and a physically tested service.
