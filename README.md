@@ -6,6 +6,8 @@ An agent-centric ride-hailing project exploring a familiar rider/driver experien
 
 ## Try a shared local ride
 
+[BASE-01 integration and evidence](docs/development/BASE01_INTEGRATION.md)
+
 [INT-01 setup, test evidence and limits](docs/development/INT01_IMPLEMENTATION.md) connect two browser sessions to one Rust Market. After `bun install --frozen-lockfile`, run `cargo run --locked -p int01` and `bunx vite --host 127.0.0.1 --port 3000 --strictPort` in separate terminals. Open [Driver](http://127.0.0.1:3000/?int01=1) and [Ride](http://127.0.0.1:3000/?int01=2). Use synthetic data only. Booking decisions persist locally. Completion stays unpaid. The default URL retains the original simulation.
 
 ## What exists
