@@ -1,0 +1,2 @@
+-r ../hc02/requirements.txt
+cryptography==50.0.0

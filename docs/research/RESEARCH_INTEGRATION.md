@@ -61,3 +61,14 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 | R02 independent review | Single-writer schedules rejected overlap. Ten successful HC-01 runs also logged 73 SQLite lock matches. | Keep separate reliability and distributed-authority gates. |
 | R03 coordination | Two conductors checked a Market-backed receipt and signed completion. Vault retention added no source-chain actions. Private archive exposed additional headers. Some DHT operations missed the observation deadline. | Retain separate booking authority and verifiable consent. Reconsider routine private chain retention. Publication and rejection telemetry remain incomplete. |
 | R04 mobile | Linux restore succeeded with surviving keys. | Require device key recovery, lifecycle, resource and network tests before adoption. |
+
+## HC-03 evidence update
+
+[Campaigns and model bounds](../../experiments/hc03/RESULTS.md) · [runtime data](../../experiments/hc03/RUNTIME.md) · [decision and HC-04 gates](../../experiments/hc03/ADR-HC03.md)
+
+| Source and question | Independently observed | Remaining gate |
+|---|---|---|
+| R02 competing holds and recovery | Driver-only negative control admitted a second request for one passenger. Serialized Market regression rejected it. All 13 local authority kill schedules recovered. | Full-store rollback admitted conflicting history. Retain the independent fencing requirement. |
+| R03 coordination model | TLC matched all four published state counts for the five named safety predicates present. INV2 counts by request. A separate bounded model checked distinct requests per passenger. | No INV5 definition, liveness replication or proof of distributed implementation. The local counter cannot fence copied writers. |
+| R03 Holochain runtime | Signed full arcs and first observation times distinguished 20-second misses from complete samples within 70 seconds. Lock errors persisted. | Keep exclusivity outside gossip. Measure actual retry and publication paths, partial arcs and packet partitions. |
+| R04 durable local state | Independent Linux processes reopened encrypted journals and restored with rotated wrapping and SQLCipher keys. | Hardware key custody, revocation, physical-device lifecycle and transport recovery remain unverified. |

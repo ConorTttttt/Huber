@@ -1,0 +1,53 @@
+{
+  "metrics": {
+    "dht_write_s": {
+      "samples": 2969,
+      "total": 1.919759333000001,
+      "peak": 0.085998709
+    },
+    "integration_delay_s": {
+      "samples": 61,
+      "total": 40.023262,
+      "peak": 1.070511
+    },
+    "validation_attempts": {
+      "samples": 61,
+      "total": 0.0,
+      "peak": 0
+    }
+  },
+  "batches": {
+    "0": 51,
+    "7": 1,
+    "16": 1,
+    "1": 11,
+    "3": 2,
+    "9": 1,
+    "4": 1,
+    "2": 1
+  },
+  "nonempty_workflow_us": [
+    4188,
+    7590,
+    6510,
+    1086,
+    2377,
+    1496,
+    1311,
+    4663,
+    2643,
+    8758,
+    4295,
+    947,
+    2586,
+    8031,
+    1673,
+    2065,
+    14723,
+    5789
+  ],
+  "busy": 2,
+  "snapshot": 3,
+  "integration_errors": 5,
+  "no_peer": 23
+}
