@@ -4,6 +4,10 @@ An agent-centric ride-hailing project exploring a familiar rider/driver experien
 
 **Status:** early frontend prototype and architecture research. Not a live transportation service, wallet, dispatch network or production hApp.
 
+## Try geospatial discovery
+
+[Run GEO-01](docs/development/GEO01_IMPLEMENTATION.md) with three synthetic drivers and a passenger. Rust searches neighbouring H3 cells and ranks fresh candidates by straight-line distance. Only Market can confirm a ride. Use a separate disposable database when switching versions.
+
 ## Try a shared local ride
 
 [BASE-01 integration and evidence](docs/development/BASE01_INTEGRATION.md)

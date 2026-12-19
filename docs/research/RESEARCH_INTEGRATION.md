@@ -84,3 +84,7 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 ## INT-01 · local booking integration
 
 [Browser and Rust checks](../development/INT01_IMPLEMENTATION.md) exercise R02 passenger and driver exclusivity, R03 pending versus confirmation and R04 restart with provisional offline travel. Evidence covers one trusted SQLite history and synthetic actors. Independent witness custody, authenticated identities, encrypted device recovery and real settlement remain open.
+
+## GEO-01 · ephemeral driver discovery
+
+[Design and provenance](../architecture/GEOSPATIAL_DISCOVERY.md) and [tests and timings](../development/GEO01_IMPLEMENTATION.md) cover R01–R04 separation of volatile presence and booking decisions. H3 lookup matched exhaustive regional scans at four sizes. Browser checks showed decline and reassignment while Market retained confirmation. The R05 report is absent. Keep provider selection, global coverage, real route quality, mobile privacy and deployment capacity open.
