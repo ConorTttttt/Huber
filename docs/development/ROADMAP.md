@@ -4,7 +4,7 @@ Status: **Proposed**, 2026-12-19. Stages are exit-gated, not time promises. Impl
 
 ## Current work
 
-See [baseline and regression evidence](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 and P2-06 are next. [Project one immediate ride](IMPLEMENTATION_PLAN.md) from the Rust model into the existing UI. P2-01 through P2-04 have partial coverage in huber-core. Explicit schedules substitute for random seeds. Durable outbox, authority-wide epochs, signing and failure injection during storage writes remain open. P3-01 has a source review and registry candidates only. P4 has a latest-value TTL model without a spatial index.
+[INT-01](INT01_IMPLEMENTATION.md) connects one immediate ride to a local Rust Market after the [Phase 1 baseline](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 and P2-06 have local evidence for this path. Remaining gates include authenticated actors, protected storage, independent fencing, dispute resolution and signed private evidence. HC-01 through HC-04 remain separate experiments.
 
 ## Milestones
 
@@ -25,7 +25,7 @@ See [baseline and regression evidence](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 a
 - [x] P1-01: Inspect source and map existing rider/driver screens, services and mock-only features; inventory commands, dependency versions, existing tests and assets. Record baseline evidence.
 - [x] P1-02: Keep current `HolochainRideshareAdapter` consumer API stable. Extract or isolate demo adapter and configurable provider selection; explicit simulation label and no fake “verified” status.
 - [x] P1-03: Add runnable automated test command for existing pricing tests and core paths; use dependency lockfile.
-- [ ] P1-04: Introduce typed domain-facing ports and UI view-model mapping; handle pending/expired/rejected/offline without changing original look and feel.
+- [x] P1-04: Introduce typed domain-facing ports and UI view-model mapping; handle pending/expired/rejected/offline without changing original look and feel.
 - [x] P1-05: Document supported demo flows, unimplemented integrations, setup and failed checks.
 
 ### P2 — deterministic booking foundation (parallel with research after contracts)
@@ -34,7 +34,7 @@ See [baseline and regression evidence](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 a
 - [ ] P2-03: Build simulation runner with independent rider/driver actors and injectable latency, duplicate/delayed/out-of-order messages, time and crash/restart; deterministic seed logged.
 - [ ] P2-04: Exercise complete synthetic ride; separate GPS, signed agreement intent, trip state and simulated settlement. Use test signing with explicit key custody; never label fabricated hashes as cryptography.
 - [ ] P2-05: Reproduce R03 bounded formal analysis, document assumptions and extend passenger policy. Property/race tests (including repeated runs and seeds). Confirm recoverability under uncertain commit, no stale release or rebooking.
-- [ ] P2-06: Link web demo to deterministic backend adapter or fixture projection without duplicating rules; maintain pure domain package.
+- [x] P2-06: Link web demo to deterministic backend adapter or fixture projection without duplicating rules; maintain pure domain package.
 
 ### P3 — Holochain and real coordination proofs
 - [ ] P3-01: Check upstream compatibility/release, dependency licences, runtime packaging and test toolchain; inspect HoloHomes and holochain-moq source/tests and pin reference commits.

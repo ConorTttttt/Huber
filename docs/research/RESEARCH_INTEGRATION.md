@@ -51,3 +51,36 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 ## Phase 1 evidence and deviations
 
 [Web and Rust evidence](../development/CURRENT_IMPLEMENTATION_AUDIT.md) and [pinned reuse tests](../architecture/REUSE_ASSESSMENT.md) cover R01 UX, R03 exclusivity examples and a small payment boundary. The test authority collects acceptance before taking a joint reservation and fixes a single driver per request. This avoids holding capacity before intent but leaves candidate rotation and fairness open. No R03 formal model, R04 phone benchmark or R05 findings are claimed. Keep ADRs proposed.
+
+## HC-02 experimental update
+
+[Measurements](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc02/RESULTS.md) · [proposed decision and HC-03 risks](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc02/ADR-HC02.md)
+
+| Research | Evidence | Implication |
+|---|---|---|
+| R02 independent review | Single-writer schedules rejected overlap. Ten successful HC-01 runs also logged 73 SQLite lock matches. | Keep separate reliability and distributed-authority gates. |
+| R03 coordination | Two conductors checked a Market-backed receipt and signed completion. Vault retention added no source-chain actions. Private archive exposed additional headers. Some DHT operations missed the observation deadline. | Retain separate booking authority and verifiable consent. Reconsider routine private chain retention. Publication and rejection telemetry remain incomplete. |
+| R04 mobile | Linux restore succeeded with surviving keys. | Require device key recovery, lifecycle, resource and network tests before adoption. |
+
+## HC-03 evidence update
+
+[Campaigns and model bounds](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc03/RESULTS.md) · [runtime data](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc03/RUNTIME.md) · [decision and HC-04 gates](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc03/ADR-HC03.md)
+
+| Source and question | Independently observed | Remaining gate |
+|---|---|---|
+| R02 competing holds and recovery | Driver-only negative control admitted a second request for one passenger. Serialized Market regression rejected it. All 13 local authority kill schedules recovered. | Full-store rollback admitted conflicting history. Retain the independent fencing requirement. |
+| R03 coordination model | TLC matched all four published state counts for the five named safety predicates present. INV2 counts by request. A separate bounded model checked distinct requests per passenger. | No INV5 definition, liveness replication or proof of distributed implementation. The local counter cannot fence copied writers. |
+| R03 Holochain runtime | Signed full arcs and first observation times distinguished 20-second misses from complete samples within 70 seconds. Lock errors persisted. | Keep exclusivity outside gossip. Measure actual retry and publication paths, partial arcs and packet partitions. |
+| R04 durable local state | Independent Linux processes reopened encrypted journals and restored with rotated wrapping and SQLCipher keys. | Hardware key custody, revocation, physical-device lifecycle and transport recovery remain unverified. |
+
+## HC-04 · retained witness
+
+| Research | Local evidence | Remaining gate |
+|---|---|---|
+| R02 epoch fencing | [Restored writers and key rotation](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc04/RESULTS.md) rejected stale publication while the witness survived. | Independent key custody and trusted client refresh. |
+| R03 regional coordination | [Joint Market CAS](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc04/README.md) survived tested Raft failover. Bounded safety checks include identity conflicts and lost replies. | Live partitions, independent recovery roots and bounded storage. |
+| R04 mobile reliability | [Authenticated loopback redelivery](https://github.com/ConorTttttt/Huber/blob/da83db1329d4464a9108e32259ea0be9259330aa/experiments/hc04/README.md) recovered three dropped replies. | Encrypted sender restart, real devices and partial-arc runtime diagnostics. |
+
+## INT-01 · local booking integration
+
+[Browser and Rust checks](../development/INT01_IMPLEMENTATION.md) exercise R02 passenger and driver exclusivity, R03 pending versus confirmation and R04 restart with provisional offline travel. Evidence covers one trusted SQLite history and synthetic actors. Independent witness custody, authenticated identities, encrypted device recovery and real settlement remain open.
