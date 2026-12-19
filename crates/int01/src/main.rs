@@ -16,6 +16,7 @@ use tiny_http::{Header, Method, Response, Server};
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
 struct Service {
+    suspended: Vec<u64>,
     registry: Option<Arc<Registry>>,
     db: Connection,
     spatial: int01::Spatial,
@@ -48,6 +49,7 @@ fn open_mode(path: &str, registry: Option<Arc<Registry>>) -> Result<Service> {
     )?;
     tx.commit()?;
     Ok(Service {
+        suspended: Vec::new(),
         registry,
         db,
         spatial: Default::default(),
@@ -60,6 +62,7 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
         .transaction_with_behavior(TransactionBehavior::Immediate)?;
     let original: String = tx.query_row("SELECT state FROM head", [], |r| r.get(0))?;
     let mut state: State = serde_json::from_str(&original)?;
+    state.suspended.clone_from(&service.suspended);
     state.registry = service.registry.clone();
     state.spatial = service.spatial.clone();
     let status = path
@@ -103,6 +106,7 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
             None => {
                 // Discard *all* staged mutations on failure, including acceptance before Busy.
                 let mut staged: State = serde_json::from_value(serde_json::to_value(&state)?)?;
+                staged.suspended.clone_from(&service.suspended);
                 staged.registry = service.registry.clone();
                 staged.spatial = state.spatial.clone();
                 let error = match staged.apply(&c) {
@@ -133,7 +137,7 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
 }
 
 // No HTTP listener in integrated mode. The local bridge owns this child and its pipes.
-fn worker() -> Result<()> {
+fn worker(scoped: bool) -> Result<()> {
     use std::io::{BufRead, stdin};
     let mut lines = stdin().lock().lines();
     let (path, keys, seed): (String, [String; 5], String) =
@@ -144,7 +148,14 @@ fn worker() -> Result<()> {
     let mut service = open_mode(&path, Some(Arc::new(Registry { keys, signer })))?;
     println!("true");
     for line in lines {
-        let (path, body): (String, String) = serde_json::from_str(&line?)?;
+        let line = line?;
+        let (path, body): (String, String) = if scoped {
+            let (path, body, suspended) = serde_json::from_str(&line)?;
+            service.suspended = suspended;
+            (path, body)
+        } else {
+            serde_json::from_str(&line)?
+        };
         let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
         let result = handle(&mut service, &path, &body, now).unwrap_or(Value::Null);
         println!("{result}");
@@ -154,7 +165,10 @@ fn worker() -> Result<()> {
 
 fn main() -> Result<()> {
     if std::env::args().nth(1).as_deref() == Some("--int02") {
-        return worker();
+        return worker(false);
+    }
+    if std::env::args().nth(1).as_deref() == Some("--sec01") {
+        return worker(true);
     }
 
     let server = Server::http("127.0.0.1:4317")?;

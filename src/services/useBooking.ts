@@ -1,13 +1,14 @@
 import {useEffect, useState} from 'react';
-import {holochainPort, localMarket, type Action, type Command, type Snapshot, type Trip} from './booking';
+import {pair, logout, holochainPort, localMarket, type Action, type Command, type Snapshot, type Trip} from './booking';
 
 const params = new URLSearchParams(location.search);
-export const hc = params.has('int02');
+export const secure = params.has('sec01');
+export const hc = secure || params.has('int02');
 export const geo = hc || params.has('geo01');
-export const actor = Number(params.get(hc ? 'int02' : geo ? 'geo01' : 'int01'));
+export const actor = Number(params.get(secure ? 'sec01' : hc ? 'int02' : geo ? 'geo01' : 'int01'));
 export const integrated = (geo ? [1,2,3,4,5] : [1,2,3]).includes(actor);
 export const isDriver = integrated && [1,4,5].includes(actor);
-const key = (hc ? 'int02.v2.' : 'int01.v1.') + actor;
+const key = (secure ? 'sec01.v1.' : hc ? 'int02.v2.' : 'int01.v1.') + actor;
 const storage = hc ? sessionStorage : localStorage;
 const sessionKey = key + '.session';
 type Journal = {queue: Command[]; snapshot: Snapshot | null};
@@ -17,8 +18,28 @@ function save(queue: Command[], snapshot: Snapshot) {
 }
 
 export function useBooking(pickup?: string) {
-  const [session, setSession] = useState(() => hc ? storage.getItem(sessionKey) ?? '' : '');
-  function bind(code: string) {
+  const [session, setSession] = useState(() => hc && !secure ? storage.getItem(sessionKey) ?? '' : '');
+  async function signOut() {
+    setSession('');
+    setSnapshot(null);
+    setConnected(false);
+    setQueue([]);
+    storage.removeItem(key);
+    try { await logout(actor, session); }
+    catch { setError('Logout unconfirmed. Revoke at the participant service.'); }
+  }
+  async function bind(code: string) {
+    if (secure) {
+      try {
+        const token = await pair(actor, code.trim());
+        // Never replay a prior session's pending consent on a new credential.
+        storage.removeItem(key);
+        setQueue([]);
+        setSession(token);
+        setError('');
+      } catch { setError('Pairing failed. Request a fresh code from your participant service.'); }
+      return;
+    }
     storage.setItem(sessionKey, code.trim());
     setSession(code.trim());
     setError('');
@@ -33,7 +54,7 @@ export function useBooking(pickup?: string) {
 
   useEffect(() => {
     if (!integrated || (hc && !session)) return;
-    const gateway = hc ? holochainPort(session) : null;
+    const gateway = hc ? holochainPort(session, secure ? actor : undefined) : null;
     const port = gateway ?? localMarket;
     let stopped = false;
     let timer: number;
@@ -66,7 +87,8 @@ export function useBooking(pickup?: string) {
         if (!stopped && hc && reason instanceof Error && reason.message === 'Session rejected') {
           storage.removeItem(sessionKey);
           setSession('');
-          setError('Session rejected');
+          setSnapshot(null);
+          setError(secure ? 'Session expired or revoked' : 'Session rejected');
         }
         if (!stopped) setConnected(false);
       } finally {
@@ -99,5 +121,5 @@ export function useBooking(pickup?: string) {
     setQueue(next);
     setError('');
   }
-  return {snapshot, connected, queue, error, send, bind, bound: !!session, searching, candidates, choice, choose};
+  return {snapshot, connected, queue, error, send, bind, signOut, bound: !!session, searching, candidates, choice, choose};
 }

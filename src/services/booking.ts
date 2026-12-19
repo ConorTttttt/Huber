@@ -7,6 +7,7 @@ export interface Trip {
   revision: number;
   agreement?: { signed: [boolean, boolean]; verified: boolean; established: boolean;
     retained: boolean; revision: number; failure?: string };
+  recovery_required?: boolean;
   phase: 'Recording' | 'Offered' | 'ReservationPending' | 'Confirmed' | 'DriverEnRoute' | 'DriverArrived'
     | 'PickupVerified' | 'InProgress' | 'Halfway' | 'Reported' | 'Completed'
     | 'Cancelled' | 'Expired' | 'Declined' | 'Disputed';
@@ -37,8 +38,8 @@ export interface BookingPortV1 {
   lookup(id: string): Promise<Outcome | {version: 1; event: 'Unknown'}>;
 }
 
-async function post(path: string, command?: Command, session?: string) {
-  const response = await fetch('http://127.0.0.1:' + (session === undefined ? 4317 : 4318) + '/v1/' + path, {
+async function post(path: string, command?: unknown, session?: string, slot?: number) {
+  const response = await fetch('http://127.0.0.1:' + (slot ? 4320 + slot : session === undefined ? 4317 : 4318) + '/v1/' + path, {
     headers: session === undefined ? {} : {Authorization: 'Bearer ' + session},
     method: 'POST', body: JSON.stringify(command), signal: AbortSignal.timeout(3000),
   });
@@ -58,11 +59,15 @@ export const localMarket: BookingPortV1 = {
 export interface AgreementPort extends BookingPortV1 {
   consent(command: Command): Promise<Outcome>;
 }
-export function holochainPort(session: string): AgreementPort {
-  const execute = (command: Command) => post('command', command, session);
+export async function pair(slot: number, code: string): Promise<string> {
+  return (await post('login', {actor: slot, market: 1, code}, undefined, slot)).token;
+}
+export const logout = (slot: number, session: string) => post('logout', undefined, session, slot);
+export function holochainPort(session: string, slot?: number): AgreementPort {
+  const execute = (command: Command) => post('command', command, session, slot);
   return {
-    status: (actor, pickup) => post('status/' + actor + (pickup ? '/' + encodeURIComponent(pickup) : ''), undefined, session),
-    lookup: id => post('outcome/' + encodeURIComponent(id), undefined, session),
+    status: (actor, pickup) => post('status/' + actor + (pickup ? '/' + encodeURIComponent(pickup) : ''), undefined, session, slot),
+    lookup: id => post('outcome/' + encodeURIComponent(id), undefined, session, slot),
     execute,
     consent: command => execute(command),
   };

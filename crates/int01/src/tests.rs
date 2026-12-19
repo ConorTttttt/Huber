@@ -316,4 +316,45 @@ mod signed {
         assert!(proof(&mut db, 1, t.retained("driver"), 14, "Retain")["error"].is_null());
         assert_eq!(status(&mut db, 15)["trips"][0]["phase"], "Confirmed");
     }
+
+    #[test]
+    fn suspension_precedes_tick_and_freezes_active_holds() {
+        for stage in 0..4 {
+            let (mut db, t) = reserved();
+            for (actor, role) in [(1, "driver"), (2, "passenger")] {
+                assert!(proof(&mut db, actor, t.consent(role), 5, "Sign")["error"].is_null());
+            }
+            if stage == 0 {
+                db.suspended = vec![2];
+                assert_eq!(status(&mut db, 9)["trips"][0]["phase"], "Cancelled");
+                continue;
+            }
+            assert_eq!(status(&mut db, 9)["trips"][0]["phase"], "Recording");
+            if stage >= 2 {
+                for (actor, role) in [(1, "driver"), (2, "passenger")] {
+                    assert!(
+                        proof(&mut db, actor, t.retained(role), 10, "Retain")["error"].is_null()
+                    );
+                }
+                for (actor, op) in [(1, "Approach"), (1, "Arrive"), (2, "Verify"), (1, "Start")] {
+                    assert!(run(&mut db, actor, 20, op, 11).is_null());
+                }
+                if stage == 3 {
+                    for op in ["Progress", "Report"] {
+                        assert!(run(&mut db, 1, 20, op, 12).is_null());
+                    }
+                }
+            }
+            db.suspended = vec![2];
+            let s = status(&mut db, 13);
+            assert_eq!(s["trips"][0]["recovery_required"], true);
+            assert_eq!(s["trips"][0]["steps"], json!([]));
+            assert_eq!(run(&mut db, 1, 20, "Progress", 14), "Invalid");
+            assert_eq!(run(&mut db, 3, 21, "Request", 15), "Busy");
+            assert_eq!(
+                status(&mut db, 10000)["trips"][0]["phase"],
+                s["trips"][0]["phase"]
+            );
+        }
+    }
 }

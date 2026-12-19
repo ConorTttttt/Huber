@@ -66,6 +66,8 @@ struct Detail {
 #[derive(Serialize, Deserialize)]
 pub struct State {
     #[serde(skip)]
+    pub suspended: Vec<u64>,
+    #[serde(skip)]
     pub registry: Option<Arc<Registry>>,
     market: Market,
     now: u64,
@@ -82,6 +84,7 @@ impl State {
     pub fn new(epoch: u64) -> Self {
         Self {
             registry: None,
+            suspended: Vec::new(),
             market: Market::new(quote().sheet),
             epoch,
             now: 0,
@@ -93,7 +96,7 @@ impl State {
     }
 
     fn online(&self, driver: u64) -> bool {
-        self.spatial.latest(1, driver, self.now).is_some()
+        !self.suspended.contains(&driver) && self.spatial.latest(1, driver, self.now).is_some()
     }
 
     fn busy(&self, driver: u64, except: Option<u64>) -> bool {
@@ -129,7 +132,7 @@ impl State {
             .discover(
                 &query,
                 self.now,
-                &|driver| !self.busy(driver, None),
+                &|driver| !self.suspended.contains(&driver) && !self.busy(driver, None),
                 &Nearest,
             )
             .unwrap()
@@ -198,7 +201,10 @@ impl State {
             if !matches!(ride.phase, Offered | ReservationPending) {
                 continue;
             }
-            if !self.shifts.contains_key(&driver) {
+            if self.suspended.contains(&driver)
+                || self.suspended.contains(&ride.terms.passenger)
+                || !self.shifts.contains_key(&driver)
+            {
                 self.market.transition(id, revision, Cancelled).unwrap();
             } else if ride.phase == ReservationPending
                 && self.now >= self.trips[&id].confirm_at
@@ -231,7 +237,7 @@ impl State {
     }
 
     pub fn apply(&mut self, c: &Command) -> Result<(), Error> {
-        if c.market != 1 || c.epoch != self.epoch {
+        if self.suspended.contains(&c.actor) || c.market != 1 || c.epoch != self.epoch {
             return Err(Error::Stale);
         }
         let driver = DRIVERS.contains(&c.actor);
@@ -316,7 +322,10 @@ impl State {
             return Ok(());
         }
         let r = self.market.ride(id)?;
-        if r.terms.driver != c.actor && r.terms.passenger != c.actor {
+        if self.suspended.contains(&r.terms.driver)
+            || self.suspended.contains(&r.terms.passenger)
+            || (r.terms.driver != c.actor && r.terms.passenger != c.actor)
+        {
             return Err(Error::Invalid);
         }
         if self.revision(id) != c.revision {
@@ -433,6 +442,15 @@ impl State {
                     trip["steps"] = json!([]);
                     trip["offline"] = json!(false);
                 }
+            }
+            // Suspension is an online policy overlay. Keep the underlying phase and both holds.
+            if (self.suspended.contains(&r.terms.driver)
+                || self.suspended.contains(&r.terms.passenger))
+                && !matches!(r.phase, Completed | Expired | Cancelled | Declined)
+            {
+                trip["recovery_required"] = json!(true);
+                trip["steps"] = json!([]);
+                trip["offline"] = json!(false);
             }
             trips.push(trip);
         }

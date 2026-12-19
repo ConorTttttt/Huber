@@ -8,6 +8,7 @@ import {
   verify,
 } from "node:crypto";
 import {
+  appendFileSync,
   mkdirSync,
   writeFileSync,
   readFileSync,
@@ -34,16 +35,28 @@ function secret(path) {
     writeFileSync(path, random(), { flag: "wx", mode: 0o600 });
   return readFileSync(path, "utf8");
 }
-const seed = secret(resolve(root, "network"));
-export const authoritySeed = secret(resolve(root, "authority"));
-const privateKey = createPrivateKey({
-  key: Buffer.from("302e020100300506032b657004220420" + authoritySeed, "hex"),
-  type: "pkcs8",
-  format: "der",
-});
-const authority = createPublicKey(privateKey)
-  .export({ type: "spki", format: "der" })
-  .subarray(-32);
+const participant = process.env.SEC01_SLOT;
+const seed = participant
+  ? process.env.SEC01_NETWORK
+  : secret(resolve(root, "network"));
+export const authoritySeed = participant
+  ? undefined
+  : secret(resolve(root, "authority"));
+const privateKey = participant
+  ? undefined
+  : createPrivateKey({
+      key: Buffer.from(
+        "302e020100300506032b657004220420" + authoritySeed,
+        "hex",
+      ),
+      type: "pkcs8",
+      format: "der",
+    });
+const authority = participant
+  ? Buffer.from(process.env.SEC01_PUBLIC, "hex")
+  : createPublicKey(privateKey)
+      .export({ type: "spki", format: "der" })
+      .subarray(-32);
 export const metrics = {};
 export function measure(label, start) {
   (metrics[label] ??= []).push(
@@ -73,6 +86,8 @@ async function port() {
 
 const diagnostics = { sqliteLocks: 0, staleSignals: 0, closedConnections: 0 };
 function countDiagnostics(data) {
+  if (participant || process.env.INT02_SAVE_LOGS === "1")
+    appendFileSync(resolve(root, "runtime.log"), data);
   const line = data.toString();
   diagnostics.sqliteLocks += (line.match(/database is locked/g) || []).length;
   diagnostics.staleSignals += (line.match(/stale signal/g) || []).length;
@@ -143,8 +158,25 @@ export class Agent {
     this.dir = resolve(root, name);
     mkdirSync(this.dir, { recursive: true });
     this.password = secret(resolve(this.dir, "password"));
-    this.vaultKey = secret(resolve(this.dir, "vault-key"));
-    this.token = secret(resolve(this.dir, "session"));
+    this.vaultPath = resolve(this.dir, "private.db");
+    if (participant && existsSync(resolve(this.dir, "current"))) {
+      const generation = readFileSync(resolve(this.dir, "current"), "utf8");
+      if (!/^[a-f0-9]{32}$/.test(generation)) throw Error("Invalid generation");
+      this.vaultPath = resolve(this.dir, generation + ".db");
+      this.vaultKey = readFileSync(
+        resolve(this.dir, generation + ".key"),
+        "utf8",
+      );
+    } else {
+      if (
+        participant &&
+        existsSync(this.vaultPath) &&
+        !existsSync(resolve(this.dir, "vault-key"))
+      )
+        throw Error("Missing vault credential");
+      this.vaultKey = secret(resolve(this.dir, "vault-key"));
+    }
+    this.token = participant ? undefined : secret(resolve(this.dir, "session"));
     this.seen = new Map();
   }
   async start() {

@@ -1,6 +1,6 @@
 import type {Action, Trip} from '../services/booking';
 import type {LocationOption} from '../services/holochainAdapter';
-import {actor, hc, geo, isDriver, type useBooking} from '../services/useBooking';
+import {actor, secure, hc, geo, isDriver, type useBooking} from '../services/useBooking';
 
 const titles: Record<Trip['phase'], string> = {
   Recording: 'Recovery pending', Offered: isDriver ? 'Incoming offer' : 'Waiting for driver',
@@ -32,7 +32,7 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
   }}>
     <h2 className="font-bold">Connect Holochain agent {actor}</h2>
     <input className="w-full rounded-xl bg-slate-100 p-3 dark:bg-slate-800" type="password" required
-      aria-label="Session code" name="session" autoComplete="off" placeholder="Local session code" />
+      aria-label="Session code" name="session" autoComplete="off" placeholder={secure ? 'One-time pairing code' : 'Local session code'} />
     <button className={button}>Connect agent</button>
     <p role="alert">{error}</p>
   </form>;
@@ -47,6 +47,7 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
       {queue.length > 0 && <p>Queued · {queue.map(c => c.action).join(' → ')}</p>}
       {error && <p className="text-amber-600">{error}</p>}
     </div>
+    {secure && <button className={button} onClick={booking.signOut}>Log out</button>}
     {hc && snapshot?.agent && <details className="break-all text-xs">
       <summary>Development diagnostics</summary>
       <p>Agent key · {snapshot.agent}</p>
@@ -94,7 +95,8 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
         <p className="text-xs">Ride #{t.terms.request} · Passenger {t.terms.passenger} · Driver {t.terms.driver}</p>
         <h2 className="text-lg font-bold">{titles[t.phase]}</h2>
         <p>{t.route.map(name).join(' → ')} · {fare(t.terms.quote.fare.total)}</p>
-        {!t.offline && t.phase !== 'Recording' && <p>Offer expires in {t.terms.deadline - snapshot!.now}s</p>}
+        {t.recovery_required && <p role="alert">Recovery required · Holds retained</p>}
+        {!t.recovery_required && !t.offline && t.phase !== 'Recording' && <p>Offer expires in {t.terms.deadline - snapshot!.now}s</p>}
         {t.agreement && !closed(t) && <p role="status">
           {t.agreement.failure ?? (t.agreement.established && t.agreement.verified ? 'Agreement established' :
             !t.agreement.signed[0] ? 'Awaiting passenger signature' :
