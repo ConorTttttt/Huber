@@ -6,6 +6,8 @@ An agent-centric ride-hailing project exploring a familiar rider/driver experien
 
 ## What exists
 
+- [HC-02 experiment](experiments/hc02/README.md) tests Market-backed receipts, local encrypted evidence and Holochain convergence. [Results](experiments/hc02/RESULTS.md) include unresolved SQLite contention and replication deadlines.
+
 The initial Google AI Studio web interface is retained in `src/`. Phase 1 retains the CoRide interface and adds a separate Rust simulation.
 
 - React/Vite with Tailwind and MapLibre GL JS; rider/driver views, booking simulation, fares, wallet-style views and optional scheduling/pooling/fare-sharing UX.

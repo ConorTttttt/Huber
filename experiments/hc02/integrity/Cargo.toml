@@ -1,0 +1,11 @@
+[package]
+name="hc02_integrity"
+version="0.1.0"
+edition="2021"
+publish=false
+[lib]
+crate-type=["cdylib","rlib"]
+[dependencies]
+serde={version="1", features=["derive"]}
+hdi="=0.8.2"
+holochain_serialized_bytes="=0.0.57"

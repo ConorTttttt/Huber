@@ -1,0 +1,10 @@
+{"run": 1, "rc": 0, "seconds": 43.84, "busy": 5, "snapshot": 4, "locks": 9, "integration": 9, "passed": true, "canary": false}
+{"run": 2, "rc": 0, "seconds": 41.67, "busy": 0, "snapshot": 4, "locks": 4, "integration": 4, "passed": true, "canary": false}
+{"run": 3, "rc": 0, "seconds": 69.09, "busy": 3, "snapshot": 3, "locks": 6, "integration": 6, "passed": true, "canary": false}
+{"run": 4, "rc": 0, "seconds": 61.04, "busy": 2, "snapshot": 4, "locks": 6, "integration": 6, "passed": true, "canary": false}
+{"run": 5, "rc": 0, "seconds": 70.81, "busy": 5, "snapshot": 6, "locks": 11, "integration": 11, "passed": true, "canary": false}
+{"run": 6, "rc": 0, "seconds": 75.21, "busy": 1, "snapshot": 5, "locks": 6, "integration": 6, "passed": true, "canary": false}
+{"run": 7, "rc": 0, "seconds": 74.81, "busy": 1, "snapshot": 5, "locks": 6, "integration": 6, "passed": true, "canary": false}
+{"run": 8, "rc": 0, "seconds": 43.87, "busy": 5, "snapshot": 3, "locks": 8, "integration": 8, "passed": true, "canary": false}
+{"run": 9, "rc": 0, "seconds": 70.42, "busy": 3, "snapshot": 5, "locks": 8, "integration": 8, "passed": true, "canary": false}
+{"run": 10, "rc": 0, "seconds": 104.51, "busy": 2, "snapshot": 7, "locks": 9, "integration": 9, "passed": true, "canary": false}

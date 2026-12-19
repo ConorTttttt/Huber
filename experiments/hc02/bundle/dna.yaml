@@ -1,0 +1,14 @@
+manifest_version: "0"
+name: hc02
+integrity:
+  network_seed: null
+  properties: null
+  zomes:
+    - name: evidence
+      path: ../target/wasm32-unknown-unknown/release/hc02_integrity.wasm
+coordinator:
+  zomes:
+    - name: rides
+      path: ../target/wasm32-unknown-unknown/release/hc02_coordinator.wasm
+      dependencies:
+        - name: evidence

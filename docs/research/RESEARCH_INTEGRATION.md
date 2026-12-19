@@ -51,3 +51,13 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 ## Phase 1 evidence and deviations
 
 [Web and Rust evidence](../development/CURRENT_IMPLEMENTATION_AUDIT.md) and [pinned reuse tests](../architecture/REUSE_ASSESSMENT.md) cover R01 UX, R03 exclusivity examples and a small payment boundary. The test authority collects acceptance before taking a joint reservation and fixes a single driver per request. This avoids holding capacity before intent but leaves candidate rotation and fairness open. No R03 formal model, R04 phone benchmark or R05 findings are claimed. Keep ADRs proposed.
+
+## HC-02 experimental update
+
+[Measurements](../../experiments/hc02/RESULTS.md) · [proposed decision and HC-03 risks](../../experiments/hc02/ADR-HC02.md)
+
+| Research | Evidence | Implication |
+|---|---|---|
+| R02 independent review | Single-writer schedules rejected overlap. Ten successful HC-01 runs also logged 73 SQLite lock matches. | Keep separate reliability and distributed-authority gates. |
+| R03 coordination | Two conductors checked a Market-backed receipt and signed completion. Vault retention added no source-chain actions. Private archive exposed additional headers. Some DHT operations missed the observation deadline. | Retain separate booking authority and verifiable consent. Reconsider routine private chain retention. Publication and rejection telemetry remain incomplete. |
+| R04 mobile | Linux restore succeeded with surviving keys. | Require device key recovery, lifecycle, resource and network tests before adoption. |

@@ -1,0 +1,24 @@
+{
+  "authority": "75ddc1138f68ab7c7d06ba57ec3d344969b106a67b3f8906b4b913bfb3cc40a1",
+  "evidence": {
+    "intent": {
+      "terms": "{\"domain\":\"hc02.terms\",\"version\":1,\"market\":1,\"request\":1,\"passenger\":\"95258a3107e928b91a7d78602e94436ab82d47275239832d0deb0b2632e1c855\",\"driver\":\"55f774831a0f4408055165837de1a8bdf626f65a0401ed289d69c15999ddadc1\",\"quote\":\"87b95f41385be8804cf86ba8ff309d852e116f69bbfa385b12fbf5c5c8550dfa\",\"minor\":1295,\"expires\":1797688051,\"note\":\"SYNTH-HC02-984\"}",
+      "passenger": "cf70e50055ec1c89482333d9cab4ffef7aae34ab908373dc0e57f5b201886de26facc5d0d638f23fceb1114a6026b1e086c08d80db78dd39560b145b6a7a2c07",
+      "driver": "f80d3a15ab8e2ddf2d9230ae73ce6c8c243bba4970275de0374204fc2e02ed2b51b867f2c34972d1d1a960118f9a0c2c6f655a8a0cd571b6bc5b7ac7cbe60e0b"
+    },
+    "seal": {
+      "receipt": "[\"hc02.receipt\",1,1,\"1-7-1\",1,\"95258a3107e928b91a7d78602e94436ab82d47275239832d0deb0b2632e1c855\",\"55f774831a0f4408055165837de1a8bdf626f65a0401ed289d69c15999ddadc1\",\"7f16ab5306a9e6aff3847c1ecc15e03b0adf49ee0856780f9483b35470b4a4ed\",\"87b95f41385be8804cf86ba8ff309d852e116f69bbfa385b12fbf5c5c8550dfa\",\"75ddc1138f68ab7c7d06ba57ec3d344969b106a67b3f8906b4b913bfb3cc40a1\",7,5,1797688051,\"Confirmed\"]",
+      "signature": "aade00d4b7aaf00d20a29644fb12457c58990400c221ee1275ea62b550ed6dbbbd247f1d9dbfb97ea54b5417b0ade4e51abeb8f901e3bfb42845405ec1179c07"
+    },
+    "report": "d08eeca1d9435d2b4790cff84a79cb7c93a60300d6ebe7a9d7f5791c015624386d85a31cf3afec0f87d03a4cc8840c24c29fb60db26b8eb725cd56832a20fd09",
+    "decision": "confirmed",
+    "response": "344601884807022e4cbf95a8f6c3f90291c98b25d4fc8588762eae0c19e499ec99cacfdc353ac24092105b2b8284d9533f10b4e42d7f87fed8eed11869af8208"
+  },
+  "statements": [
+    "7f16ab5306a9e6aff3847c1ecc15e03b0adf49ee0856780f9483b35470b4a4ed",
+    "[\"hc02.consent\",1,\"passenger\",\"7f16ab5306a9e6aff3847c1ecc15e03b0adf49ee0856780f9483b35470b4a4ed\"]",
+    "[\"hc02.consent\",1,\"driver\",\"7f16ab5306a9e6aff3847c1ecc15e03b0adf49ee0856780f9483b35470b4a4ed\"]",
+    "[\"hc02.completion\",1,\"reported\",\"af13cc2c424a2552b75d542cf5cb998f0337f105e050c841a0cad4e0d545b0d7\"]",
+    "[\"hc02.completion\",1,\"confirmed\",\"af13cc2c424a2552b75d542cf5cb998f0337f105e050c841a0cad4e0d545b0d7\"]"
+  ]
+}
