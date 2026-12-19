@@ -1,0 +1,23 @@
+# HC-04 local evidence
+
+Linux 6.18.64 x86_64, Debian 13, cgroup quota 200000/100000, CPython 3.12.14, SQLite 3.53.1, cryptography 50.0.0, OpenSSL CLI 3.5.7, rustc 1.100.1, locked HC-03 dev worker, etcd 3.6.7 e838ef1 (Go 1.24.11). See [commands](README.md). All counts below describe individual runs. No production estimates.
+
+| Campaign | Observed |
+|---|---|
+| Baseline | Core and HC-03 Rust tests passed. HC-03 crash.py passed 13 schedules, 80 reserve messages. Complete local restore accepted cancellation after confirmation. HC-03 model reproduced 1,902 states and 4,900 edges with the driver-only counterexample. |
+| Fencing | Two competing reservations reached CAS at one revision. One won, the loser retried to Busy. A second driver for the same passenger also got Busy. One confirmation recovered in 2.02 ms from the postcommit exit. Five forced exits covered preparation, precommit, postcommit and both sides of rotation. Two restored directories (ledger alone and ledger plus guard) reconnected. An obsolete CAS, fresh old-pin command and stale receipt under a new pin failed. Exact historical replay still matched. Reuse, changed price, late cancellation and pending expiry checked. Missing witness denied a new request. |
+| Negative control | Restoring genesis witness and client pin let the same reservation end in cancellation instead of confirmation. One incompatible pair in each whole-domain control. Zero observed overlaps or conflicting terminal decisions in the surviving-witness audits. |
+| SQLite timing | Separate 30 distinct pairs, 30 reservations and 30 confirmations. Nearest-rank p50/p95/p99 for reserve through confirm including signature verification were 132.61/201.70/225.25 ms. Growing store, serial, no network. Whole campaign.py process CPU 2.521 s, peak RSS 51,036 KiB. Children CPU 1.637 s, maximum child RSS 50,680 KiB. |
+| Network | One attempt, one confirmation, three lost replies after durable writes (driver negotiation, witness and authority), two committed commands. |
+| etcd | Three attempts including Busy and no quorum, one confirmation. Two stale revision writes failed. Leader kill to verified replay 1,066 ms in initial run and 1,268 ms in final run. Majority continued, lone member failed a fresh command. TTL 2 lease key absent after four seconds. Booking revisions 2, 4, 5 at bootstrap, confirmation and after Busy/restart. All members restarted from disk. Snapshot saved and restored into a separate directory, without booting the restored cluster. Immediate member addition returned HTTP 503 on an intermediate run. With six seconds for peers to stabilize, a new ID and empty directory recovered the original reply. No measured availability percentage, live isolated former leader or WAN partition. |
+| Review | Five denials and one signed release recommendation. No actual release by the reviewer in Market. |
+
+## Model limits
+
+coordination.py extends the R03 joint-reservation abstraction and HC-03 identity checks with two replicas, two requests, two epochs, a shared witness, crash/recovery per replica, one partition bit, quorum on/off, lost replies and retry. Each request is routed through one replica. Confirmation can remain undelivered indefinitely. One command per transition, with confirmation epoch retained. The two scenarios share a passenger or a driver. Each fenced BFS visited **20,988 states and 113,139 edges**. Removing fencing lets a stale replica use an empty view after rotation and both requests become pending. The competing reservation test exercises the corresponding real CAS race.
+
+Safety checks active overlap, epoch at commitment, immutable confirmations and allowed release edges. Separately the checker constructs a recovery path from every visited state to deliver outstanding confirmations and resolve reported/contested ends. Reachability does not imply inevitable progress. Require eventual stable quorum and links, finite crashes and rotations, fair refresh, retries and processing, advancing deadlines and timely independent evidence. An endless partition or missing evidence can strand a hold. No proof of implementation, clocks, signatures, storage or arbitrary cardinality. The [R03 reproduction](../hc03/README.md) was not rerun.
+
+## Runtime follow-up
+
+No hc or Nix executable in this environment. No new conductor measurements. Preserve [HC-03 diagnostics and methodology](../hc03/RUNTIME.md), including late observations through 70 seconds. Keep the original 20-second sample and record later arrivals separately. Partial arcs, packet faults, quota isolation, per-author queues, retry identities and transaction traces remain open. SQLite contention remains unresolved. DHT integration never gates confirmation.
