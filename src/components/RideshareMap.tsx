@@ -11,7 +11,7 @@ import {
 interface RideshareMapProps {
   alliance: RegionalAlliance;
   darkMode: boolean;
-  drivers: PeerDriver[];
+  drivers: Pick<PeerDriver, 'id' | 'position' | 'heading'>[];
   pickupCoords: GeoPoint;
   pickupLabel: string;
   stops?: LocationOption[];

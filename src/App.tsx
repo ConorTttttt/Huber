@@ -1,4 +1,4 @@
-import {actor, integrated, useBooking} from './services/useBooking';
+import {geo, isDriver, integrated, useBooking} from './services/useBooking';
 import {closed, MarketJourney} from './components/MarketJourney';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -66,13 +66,12 @@ function createDefaultSchedule(): RideScheduleConfig {
 export default function App() {
   const { adapter, mode, routing, discovery, pricing, wallet: walletPort } = getProvider();
 
-  const booking = useBooking();
   // Theme & desktop panel state
   const [darkMode, setDarkMode] = useState(false);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
   // Navigation & mode state
-  const [activeTab, setActiveTab] = useState<MobileTab>(actor === 1 ? 'driver' : 'ride');
+  const [activeTab, setActiveTab] = useState<MobileTab>(isDriver ? 'driver' : 'ride');
   const [allianceModalOpen, setAllianceModalOpen] = useState(false);
   const [recenterTrigger, setRecenterTrigger] = useState(0);
 
@@ -94,6 +93,7 @@ export default function App() {
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>([]);
   const [pickup, setPickup] = useState<LocationOption | null>(null);
   const [stops, setStops] = useState<LocationOption[]>([]);
+  const booking = useBooking(pickup?.id);
   const [dropoff, setDropoff] = useState<LocationOption | null>(null);
   const [searchResults, setSearchResults] = useState<LocationOption[]>([]);
   const [pinTarget, setPinTarget] = useState<PlanFieldTarget | null>(null);
@@ -638,7 +638,7 @@ export default function App() {
 
   const live = booking.snapshot?.trips.find(t => !closed(t));
   useEffect(() => {
-    if (!live || actor === 1 || !searchResults.length) return;
+    if (!live || isDriver || !searchResults.length) return;
     setPickup(searchResults.find(p => p.id === live.route[0])!);
     setDropoff(searchResults.find(p => p.id === live.route[1])!);
   }, [live, searchResults]);
@@ -839,7 +839,9 @@ export default function App() {
               <RideshareMap
                 alliance={activeAlliance}
                 darkMode={darkMode}
-                drivers={integrated ? [] : drivers}
+                drivers={integrated ? (live ? [] : booking.candidates.map(c => ({
+                  id: String(c.driver), heading: 0, position: {lat: c.lat, lng: c.lng},
+                }))) : drivers}
                 pickupCoords={activeTrip?.pickup.coords ?? pickup.coords}
                 pickupLabel={activeTrip?.pickup.name ?? pickup.name}
                 stops={activeTrip?.stops ?? stops}
@@ -862,7 +864,7 @@ export default function App() {
                 }
                 activeDriverHeading={activeTrip?.driverHeading ?? 0}
                 selectedDriverId={
-                  matchingMode === 'choose_driver' ? selectedDriverId : null
+                  geo && booking.choice ? String(booking.choice.driver) : matchingMode === 'choose_driver' ? selectedDriverId : null
                 }
                 tripPhase={onRoute ? 'in_progress' : activeTrip?.phase ?? 'idle'}
                 adjustingPickup={Boolean(pinTarget)}
@@ -876,6 +878,7 @@ export default function App() {
                 }
                 onPickupAdjusted={handlePinAdjusted}
                 onSelectDriver={(id) => {
+                  if (geo) return booking.choose(Number(id));
                   setSelectedDriverId(id);
                   if (dropoff) setMatchingMode('choose_driver');
                 }}
@@ -1183,7 +1186,7 @@ export default function App() {
         >
           <button
             type="button"
-            onClick={() => actor === 1 ? location.assign('?int01=2') : setActiveTab('ride')}
+            onClick={() => isDriver ? location.assign(geo ? '?geo01=2' : '?int01=2') : setActiveTab('ride')}
             aria-current={activeTab === 'ride' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
               activeTab === 'ride'
@@ -1197,7 +1200,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => integrated && actor !== 1 ? location.assign('?int01=1') : setActiveTab('driver')}
+            onClick={() => integrated && !isDriver ? location.assign(geo ? '?geo01=1' : '?int01=1') : setActiveTab('driver')}
             aria-current={activeTab === 'driver' ? 'page' : undefined}
             className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
               activeTab === 'driver'

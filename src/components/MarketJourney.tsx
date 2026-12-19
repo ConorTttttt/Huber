@@ -1,9 +1,9 @@
 import type {Action, Trip} from '../services/booking';
 import type {LocationOption} from '../services/holochainAdapter';
-import {actor, type useBooking} from '../services/useBooking';
+import {actor, geo, isDriver, type useBooking} from '../services/useBooking';
 
 const titles: Record<Trip['phase'], string> = {
-  Offered: actor === 1 ? 'Incoming offer' : 'Waiting for driver',
+  Offered: isDriver ? 'Incoming offer' : 'Waiting for driver',
   ReservationPending: 'Reservation pending', Confirmed: 'Booking confirmed',
   DriverEnRoute: 'Driver approaching', DriverArrived: 'Driver arrived',
   PickupVerified: 'Synthetic pickup verified', InProgress: 'On the way', Halfway: 'Halfway there',
@@ -25,6 +25,8 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
   select: (index: number, place: LocationOption) => void;
 }) {
   const {snapshot, connected, queue, error, send} = booking;
+  const {searching, candidates, choice, choose} = booking;
+  const available = geo ? !!choice : snapshot?.available;
   const trips = snapshot?.trips ?? [];
   const active = trips.filter(t => !closed(t));
   const name = (id: string) => places.find(p => p.id === id)?.name ?? id;
@@ -34,7 +36,8 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
       {queue.length > 0 && <p>Queued · {queue.map(c => c.action).join(' → ')}</p>}
       {error && <p className="text-amber-600">{error}</p>}
     </div>
-    {actor !== 1 && !active.length && <>
+    {geo && isDriver && <p>Driver {actor} · Synthetic location</p>}
+    {!isDriver && !active.length && <>
       <h2 className="text-lg font-bold">Plan your ride</h2>
       {['Pickup', 'Destination'].map((label, i) =>
         <label key={label} className="block text-xs font-medium">{label}
@@ -45,18 +48,27 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
             {places.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>)}
+      {geo && connected && <fieldset>
+        <legend className="mb-1 text-xs font-semibold">Nearby drivers · Straight-line distance</legend>
+        {searching ? <p>Searching nearby…</p> : !candidates.length ? <p>No drivers available</p> :
+          candidates.map(c => <label key={c.driver} className="flex items-center gap-2 py-1.5">
+            <input type="radio" name="candidate" className="accent-emerald-600"
+              checked={choice?.driver === c.driver} onChange={() => choose(c.driver)} />
+            Driver {c.driver} · {Math.round(c.metres)} m
+          </label>)}
+      </fieldset>}
       {snapshot && pickup && dropoff && pickup.id !== dropoff.id &&
         <p>Fixed demo fare · <strong>{fare(snapshot.quote.fare.total)}</strong></p>}
       <button className={button + ' w-full'} disabled={!connected || !!queue.length ||
-        !snapshot?.available || !pickup || !dropoff || pickup.id === dropoff.id}
+        !available || !pickup || !dropoff || pickup.id === dropoff.id}
         onClick={() => send('Request', undefined, [pickup!.id, dropoff!.id])}>
-        {snapshot?.available ? 'Request ride' : 'Waiting for driver availability'}
+        {available ? 'Request ride' : candidates.length ? 'Choose another driver' : 'Waiting for driver availability'}
       </button>
     </>}
     {[...active, ...trips.filter(closed).reverse()].map(t => {
       const queued = queue[0]?.request === t.terms.request ? queue.length : 0;
       return <section key={t.terms.request} className="space-y-2 rounded-2xl bg-slate-100 p-4 dark:bg-slate-800">
-        <p className="text-xs">Ride #{t.terms.request} · Passenger {t.terms.passenger} · Driver 1</p>
+        <p className="text-xs">Ride #{t.terms.request} · Passenger {t.terms.passenger} · Driver {t.terms.driver}</p>
         <h2 className="text-lg font-bold">{titles[t.phase]}</h2>
         <p>{t.route.map(name).join(' → ')} · {fare(t.terms.quote.fare.total)}</p>
         {!t.offline && <p>Offer expires in {t.terms.deadline - snapshot!.now}s</p>}
