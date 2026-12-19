@@ -7,7 +7,19 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
-const DRIVER: u64 = 1;
+use int01::{Candidate, Nearest, Point, Presence, PresenceStore, Search, Spatial, TTL};
+
+const DRIVERS: [u64; 3] = [1, 4, 5];
+fn place(id: &str) -> Option<Point> {
+    let (lat, lng) = match id {
+        "lan-dalton-sq" => (54.0472, -2.7988),
+        "lan-station" => (54.0488, -2.8077),
+        "lan-uni" => (54.0104, -2.7877),
+        "lan-rli" => (54.0424, -2.7981),
+        _ => return None,
+    };
+    Point::new(lat, lng).ok()
+}
 const PLACES: [&str; 4] = ["lan-dalton-sq", "lan-station", "lan-uni", "lan-rli"];
 
 fn quote() -> FareQuote {
@@ -31,6 +43,8 @@ pub struct Command {
     pub epoch: u64,
     pub market: u64,
     pub expiry: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub driver: Option<u64>,
     pub route: Option<[String; 2]>,
     pub quote_digest: Option<String>,
 }
@@ -48,7 +62,10 @@ pub struct State {
     market: Market,
     now: u64,
     epoch: u64,
-    available_until: u64,
+    #[serde(default)]
+    shifts: BTreeMap<u64, u64>,
+    #[serde(skip)]
+    pub spatial: Spatial,
     seq: u64,
     trips: BTreeMap<u64, Detail>,
 }
@@ -59,46 +76,128 @@ impl State {
             market: Market::new(quote().sheet),
             epoch,
             now: 0,
-            available_until: 0,
+            shifts: BTreeMap::new(),
+            spatial: Spatial::default(),
             seq: 0,
             trips: BTreeMap::new(),
         }
     }
 
-    fn available(&self) -> bool {
-        self.available_until > self.now
+    fn online(&self, driver: u64) -> bool {
+        self.spatial.latest(1, driver, self.now).is_some()
     }
-    fn presence(&mut self) {
-        // Recover the volatile synthetic sample using a strictly increasing sequence.
-        if self.available() && self.market.latest(DRIVER).is_none() {
-            self.seq += 1;
-            self.market
-                .publish(
-                    DRIVER,
-                    Sample {
-                        seq: self.seq,
-                        at: self.now,
-                        lat: 54.0472,
-                        lon: -2.7988,
-                    },
+
+    fn busy(&self, driver: u64, except: Option<u64>) -> bool {
+        self.trips.keys().any(|&id| {
+            let r = self.market.ride(id).unwrap();
+            Some(id) != except
+                && r.terms.driver == driver
+                && matches!(
+                    r.phase,
+                    ReservationPending
+                        | Confirmed
+                        | DriverEnRoute
+                        | DriverArrived
+                        | PickupVerified
+                        | InProgress
+                        | Disputed
                 )
-                .unwrap();
+        })
+    }
+
+    pub fn nearby(&self, pickup: &str) -> Vec<Candidate> {
+        let Some(center) = place(pickup) else {
+            return vec![];
+        };
+        let query = Search {
+            market: 1,
+            center,
+            initial_m: 1000,
+            limit_m: 8000,
+            minimum: 3,
+        };
+        self.spatial
+            .discover(
+                &query,
+                self.now,
+                &|driver| !self.busy(driver, None),
+                &Nearest,
+            )
+            .unwrap()
+    }
+
+    fn beacon(&mut self, driver: u64, available: bool) {
+        let fixture = match driver {
+            1 => "lan-dalton-sq",
+            4 => "lan-station",
+            5 => "lan-uni",
+            _ => unreachable!(),
+        };
+        self.seq += 1;
+        self.spatial
+            .publish(
+                Presence {
+                    market: 1,
+                    driver,
+                    available,
+                    point: place(fixture).unwrap(),
+                    at: self.now,
+                    seq: self.seq,
+                    accuracy_m: None,
+                },
+                self.now,
+            )
+            .unwrap();
+        if available {
+            self.shifts.insert(driver, self.now + TTL);
+        } else {
+            self.shifts.remove(&driver);
         }
     }
 
-    pub fn tick(&mut self, now: u64, heartbeat: bool) {
+    // Market deliberately discards samples on serialization. Restore only a live beacon.
+    fn publish_to_market(&mut self, driver: u64) -> Result<(), Error> {
+        let p = self
+            .spatial
+            .latest(1, driver, self.now)
+            .ok_or(Error::Unavailable)?;
+        self.seq += 1;
+        let (lat, lon) = p.point.coords();
+        self.market.publish(
+            driver,
+            Sample {
+                seq: self.seq,
+                at: p.at,
+                lat,
+                lon,
+            },
+        )
+    }
+
+    pub fn tick(&mut self, now: u64, heartbeat: Option<u64>) {
         self.market.advance(now.saturating_sub(self.now));
         self.now = self.now.max(now);
-        if heartbeat && self.available() {
-            self.available_until = self.now + 30;
+        self.spatial.expire(self.now);
+        self.shifts.retain(|_, until| *until > self.now);
+        if let Some(driver) = heartbeat.filter(|id| self.shifts.contains_key(id)) {
+            self.beacon(driver, true);
         }
-        self.presence();
-        for (&id, d) in &self.trips {
+        for id in self.trips.keys().copied().collect::<Vec<_>>() {
             let ride = self.market.ride(id).unwrap();
-            if ride.phase == ReservationPending && self.now >= d.confirm_at && self.available() {
-                self.market
-                    .transition(id, ride.revision, Confirmed)
-                    .unwrap();
+            let driver = ride.terms.driver;
+            let revision = ride.revision;
+            if !matches!(ride.phase, Offered | ReservationPending) {
+                continue;
+            }
+            if !self.shifts.contains_key(&driver) {
+                self.market.transition(id, revision, Cancelled).unwrap();
+            } else if ride.phase == ReservationPending
+                && self.now >= self.trips[&id].confirm_at
+                && self.online(driver)
+                && !self.busy(driver, Some(id))
+            {
+                self.publish_to_market(driver).unwrap();
+                self.market.transition(id, revision, Confirmed).unwrap();
             }
         }
     }
@@ -112,9 +211,9 @@ impl State {
         if c.market != 1 || c.epoch != self.epoch {
             return Err(Error::Stale);
         }
-        let driver = c.actor == DRIVER;
+        let driver = DRIVERS.contains(&c.actor);
         let id = c.request;
-        if !(1..=3).contains(&c.actor) || id > 9_007_199_254_740_991 {
+        if !(1..=5).contains(&c.actor) || id > 9_007_199_254_740_991 {
             return Err(Error::Invalid);
         }
         let action = c.action.as_str();
@@ -126,20 +225,8 @@ impl State {
             return Err(Error::Stale);
         }
         if driver && matches!(action, "Available" | "Away") {
-            if action == "Away"
-                && self
-                    .trips
-                    .keys()
-                    .any(|&k| self.market.ride(k).unwrap().phase == ReservationPending)
-            {
-                return Err(Error::Busy);
-            }
-            self.available_until = if action == "Available" {
-                self.now + 30
-            } else {
-                0
-            };
-            self.presence();
+            self.beacon(c.actor, action == "Available");
+            self.tick(self.now, None);
             return Ok(());
         }
         if id == 0 {
@@ -149,9 +236,7 @@ impl State {
             if self.trips.contains_key(&id) {
                 return Err(Error::Conflict);
             }
-            if !self.available() {
-                return Err(Error::Unavailable);
-            }
+
             let route = c.route.clone().ok_or(Error::Invalid)?;
             let fare = quote();
             if route[0] == route[1]
@@ -168,13 +253,27 @@ impl State {
                 {
                     return Err(Error::Busy);
                 }
-                if r.phase == Disputed {
-                    return Err(Error::Busy);
-                }
             }
+            let candidates = self.nearby(&route[0]);
+            let chosen = candidates
+                .iter()
+                .find(|p| c.driver.is_none_or(|id| id == p.driver));
+            let Some(chosen) = chosen else {
+                return Err(
+                    if DRIVERS
+                        .iter()
+                        .any(|&id| self.online(id) && self.busy(id, None))
+                    {
+                        Error::Busy
+                    } else {
+                        Error::Unavailable
+                    },
+                );
+            };
+            self.publish_to_market(chosen.driver)?;
             self.market.request(RideAgreement {
                 passenger: c.actor,
-                driver: DRIVER,
+                driver: chosen.driver,
                 request: id,
                 quote: fare,
                 deadline: c.expiry,
@@ -193,7 +292,7 @@ impl State {
             return Ok(());
         }
         let r = self.market.ride(id)?;
-        if !driver && r.terms.passenger != c.actor {
+        if r.terms.driver != c.actor && r.terms.passenger != c.actor {
             return Err(Error::Invalid);
         }
         if self.revision(id) != c.revision {
@@ -202,14 +301,11 @@ impl State {
         let rev = r.revision;
         let d = self.trips.get_mut(&id).unwrap();
         match (driver, action, r.phase) {
-            (true, "Accept", Offered) if self.available_until > self.now => {
-                if self
-                    .trips
-                    .keys()
-                    .any(|&k| self.market.ride(k).unwrap().phase == Disputed)
-                {
+            (true, "Accept", Offered) => {
+                if self.busy(c.actor, None) {
                     return Err(Error::Busy);
                 }
+                self.publish_to_market(c.actor)?;
                 self.market.transition(id, rev, Accepted)?;
                 self.market.transition(id, rev + 1, ReservationPending)?;
                 self.trips.get_mut(&id).unwrap().confirm_at = self.now + 5;
@@ -244,7 +340,7 @@ impl State {
         let mut trips = Vec::new();
         for (&id, d) in &self.trips {
             let r = self.market.ride(id).unwrap();
-            if actor != DRIVER && actor != r.terms.passenger {
+            if actor != r.terms.driver && actor != r.terms.passenger {
                 continue;
             }
             let phase = match r.phase {
@@ -253,8 +349,8 @@ impl State {
                 p => format!("{p:?}"),
             };
             // Only consecutive post-confirmation steps may be queued locally.
-            let steps: &[&[&str]] = match (actor == DRIVER, phase.as_str()) {
-                (true, "Offered") if self.available() => &[&["Accept", "Decline"]],
+            let steps: &[&[&str]] = match (DRIVERS.contains(&actor), phase.as_str()) {
+                (true, "Offered") if self.online(actor) => &[&["Accept", "Decline"]],
                 (false, "Offered" | "ReservationPending") => &[&["Cancel"]],
                 (true, "Confirmed") => &[&["Approach"], &["Arrive"]],
                 (true, "DriverEnRoute") => &[&["Arrive"]],
@@ -274,7 +370,7 @@ impl State {
         }
         let fare = quote();
         json!({
-            "version":1,"event":"Snapshot","epoch":self.epoch,"market":1,"available":self.available(),
+            "version":1,"event":"Snapshot","epoch":self.epoch,"market":1,"available":if DRIVERS.contains(&actor){self.online(actor)}else{DRIVERS.iter().any(|&id|self.online(id)&&!self.busy(id,None))},
             "now":self.now,"expiry":self.now+90,"trips":trips,"quote":fare,"quote_digest":digest(fare)
         })
     }

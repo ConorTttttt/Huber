@@ -12,7 +12,11 @@ use tiny_http::{Header, Method, Response, Server};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
-fn open(path: &str) -> Result<Connection> {
+struct Service {
+    db: Connection,
+    spatial: int01::Spatial,
+}
+fn open(path: &str) -> Result<Service> {
     let db = Connection::open(path)?;
     db.execute_batch("PRAGMA synchronous=FULL;
  CREATE TABLE IF NOT EXISTS head(singleton INTEGER PRIMARY KEY CHECK(singleton=1), state TEXT NOT NULL);
@@ -22,16 +26,32 @@ fn open(path: &str) -> Result<Connection> {
         "INSERT OR IGNORE INTO head VALUES(1,?)",
         [serde_json::to_string(&State::new(epoch))?],
     )?;
-    Ok(db)
+    Ok(Service {
+        db,
+        spatial: Default::default(),
+    })
 }
 
-fn handle(db: &mut Connection, path: &str, body: &str, now: u64) -> Result<Value> {
-    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Value> {
+    let tx = service
+        .db
+        .transaction_with_behavior(TransactionBehavior::Immediate)?;
     let original: String = tx.query_row("SELECT state FROM head", [], |r| r.get(0))?;
     let mut state: State = serde_json::from_str(&original)?;
-    state.tick(now, path == "/v1/status/1");
-    let response = if let Some(actor) = path.strip_prefix("/v1/status/") {
-        state.snapshot(actor.parse()?)
+    state.spatial = service.spatial.clone();
+    let status = path
+        .strip_prefix("/v1/status/")
+        .map(|tail| tail.split_once('/').unwrap_or((tail, "")));
+    let actor = status.map(|(id, _)| id.parse::<u64>()).transpose()?;
+    state.tick(now, actor);
+    let response = if let Some((_, pickup)) = status {
+        let mut response = state.snapshot(actor.unwrap());
+        // Only status carries ephemeral candidates. Never journal coordinates in outcomes.
+        if !pickup.is_empty() {
+            response["candidates"] = json!(state.nearby(pickup));
+            response["pickup"] = json!(pickup);
+        }
+        response
     } else if let Some(id) = path.strip_prefix("/v1/outcome/") {
         let result: Option<String> = tx
             .query_row("SELECT result FROM outcomes WHERE id=?", [id], |r| r.get(0))
@@ -60,7 +80,7 @@ fn handle(db: &mut Connection, path: &str, body: &str, now: u64) -> Result<Value
             None => {
                 // Discard *all* staged mutations on failure, including acceptance before Busy.
                 let mut staged: State = serde_json::from_value(serde_json::to_value(&state)?)?;
-                staged.tick(now, false);
+                staged.spatial = state.spatial.clone();
                 let error = match staged.apply(&c) {
                     Ok(()) => {
                         state = staged;
@@ -84,6 +104,7 @@ fn handle(db: &mut Connection, path: &str, body: &str, now: u64) -> Result<Value
         tx.execute("UPDATE head SET state=? WHERE singleton=1", [next])?;
     }
     tx.commit()?;
+    service.spatial = state.spatial;
     Ok(response)
 }
 

@@ -1,10 +1,10 @@
 use super::*;
 
-fn status(db: &mut Connection, now: u64) -> Value {
+fn status(db: &mut Service, now: u64) -> Value {
     handle(db, "/v1/status/1", "", now).unwrap()
 }
-fn command(db: &mut Connection, actor: u64, id: u64, action: &str, now: u64) -> Value {
-    let s = status(db, now);
+fn command(db: &mut Service, actor: u64, id: u64, action: &str, now: u64) -> Value {
+    let s = handle(db, &format!("/v1/status/{actor}"), "", now).unwrap();
     let revision = s["trips"]
         .as_array()
         .unwrap()
@@ -15,14 +15,14 @@ fn command(db: &mut Connection, actor: u64, id: u64, action: &str, now: u64) -> 
  "actor":actor,"request":id,"revision":revision,"action":action,"expiry":s["expiry"],
  "route":["lan-station","lan-uni"],"quote_digest":s["quote_digest"]})
 }
-fn submit(db: &mut Connection, c: &Value, now: u64) -> Value {
+fn submit(db: &mut Service, c: &Value, now: u64) -> Value {
     handle(db, "/v1/command", &c.to_string(), now).unwrap()
 }
-fn run(db: &mut Connection, actor: u64, id: u64, action: &str, now: u64) -> Value {
+fn run(db: &mut Service, actor: u64, id: u64, action: &str, now: u64) -> Value {
     let c = command(db, actor, id, action, now);
     submit(db, &c, now)["error"].clone()
 }
-fn offer() -> Connection {
+fn offer() -> Service {
     let mut db = open(":memory:").unwrap();
     assert_eq!(run(&mut db, 2, 10, "Request", 1), "Unavailable");
     assert!(run(&mut db, 1, 0, "Available", 2).is_null());
@@ -145,4 +145,79 @@ fn duplicate_request_and_stale_epoch() {
     let mut stale = command(&mut db, 1, 10, "Accept", 5);
     stale["epoch"] = json!(0);
     assert_eq!(submit(&mut db, &stale, 6)["error"], "Stale");
+}
+
+fn discover(service: &mut Service, now: u64) -> Value {
+    handle(service, "/v1/status/2/lan-station", "", now).unwrap()
+}
+
+#[test]
+fn discovery_is_advisory_and_driver_scoped() {
+    let mut db = open(":memory:").unwrap();
+    for id in [1, 4, 5] {
+        assert!(run(&mut db, id, 0, "Available", 1).is_null())
+    }
+    let initial = discover(&mut db, 2);
+    assert_eq!(initial["candidates"][0]["driver"], 4);
+    assert_eq!(initial["trips"], json!([]));
+    let mut request = command(&mut db, 2, 20, "Request", 3);
+    request["driver"] = json!(5);
+    let response = submit(&mut db, &request, 3);
+    assert_eq!(response["snapshot"]["trips"][0]["terms"]["driver"], 5);
+    assert_eq!(
+        discover(&mut db, 4)["candidates"].as_array().unwrap().len(),
+        3
+    );
+    assert_eq!(run(&mut db, 1, 20, "Accept", 4), "Invalid");
+    assert!(run(&mut db, 5, 20, "Decline", 5).is_null());
+    assert!(run(&mut db, 2, 21, "Request", 6).is_null());
+    assert!(run(&mut db, 4, 21, "Accept", 7).is_null());
+    assert!(
+        discover(&mut db, 8)["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["driver"] != 4)
+    );
+    assert!(run(&mut db, 3, 22, "Request", 8).is_null());
+    assert!(run(&mut db, 1, 22, "Accept", 9).is_null());
+    assert_eq!(status(&mut db, 15)["trips"][0]["terms"]["passenger"], 3);
+    let state = discover(&mut db, 15);
+    assert_eq!(state["trips"][1]["phase"], "Confirmed");
+    assert_eq!(state["trips"][1]["terms"]["driver"], 4);
+    for query in ["SELECT state FROM head", "SELECT result FROM outcomes"] {
+        let mut stmt = db.db.prepare(query).unwrap();
+        for row in stmt.query_map([], |r| r.get::<_, String>(0)).unwrap() {
+            let stored = row.unwrap();
+            for field in ["\"lat\"", "\"lng\"", "\"candidates\""] {
+                assert!(!stored.contains(field));
+            }
+        }
+    }
+}
+
+#[test]
+fn withdrawal_after_discovery_or_acceptance() {
+    let mut db = offer();
+    assert!(run(&mut db, 4, 0, "Available", 4).is_null());
+    let mut request = command(&mut db, 3, 11, "Request", 5);
+    request["driver"] = discover(&mut db, 5)["candidates"][0]["driver"].clone();
+    assert_eq!(request["driver"], 4);
+    assert!(run(&mut db, 4, 0, "Away", 6).is_null());
+    assert_eq!(submit(&mut db, &request, 7)["error"], "Unavailable");
+    assert!(run(&mut db, 1, 10, "Accept", 8).is_null());
+    assert!(run(&mut db, 1, 0, "Away", 9).is_null());
+    assert_eq!(discover(&mut db, 15)["trips"][0]["phase"], "Cancelled");
+}
+
+#[test]
+fn stale_presence_cannot_confirm_or_reappear_after_restart() {
+    let mut db = offer();
+    assert!(run(&mut db, 1, 10, "Accept", 4).is_null());
+    db.spatial = Default::default();
+    let s = discover(&mut db, 10);
+    assert_eq!(s["candidates"], json!([]));
+    assert_eq!(s["trips"][0]["phase"], "ReservationPending");
+    assert_eq!(discover(&mut db, 34)["trips"][0]["phase"], "Cancelled");
+    assert_eq!(status(&mut db, 35)["available"], false);
 }
