@@ -151,9 +151,7 @@ export function LiveTripSheet({
     : null;
 
   return (
-    <div className="relative rounded-t-3xl bg-white px-5 pt-3 pb-5 shadow-[0_-8px_30px_rgba(15,23,42,0.14)] select-none dark:bg-[#12161C] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.5)]">
-      <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
-
+    <TripPanel>
       {/* Header status row */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -671,6 +669,16 @@ export function LiveTripSheet({
           </div>
         </div>
       )}
+    </TripPanel>
+  );
+}
+
+export function TripPanel({children}: {children: React.ReactNode}) {
+  return (
+    <div className="relative rounded-t-3xl bg-white px-5 pt-3 pb-5 shadow-[0_-8px_30px_rgba(15,23,42,0.14)] select-none dark:bg-[#12161C] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.5)]">
+      <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
+
+      {children}
     </div>
   );
 }

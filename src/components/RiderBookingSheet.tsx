@@ -51,6 +51,7 @@ function driverCoopBadge(driver: PeerDriver): string {
 }
 
 interface RiderBookingSheetProps {
+  journey?: React.ReactNode;
   alliance: RegionalAlliance;
   pickup: LocationOption;
   stops: LocationOption[];
@@ -105,6 +106,7 @@ interface RiderBookingSheetProps {
 }
 
 export function RiderBookingSheet({
+  journey,
   alliance,
   pickup,
   stops,
@@ -183,6 +185,13 @@ export function RiderBookingSheet({
     }
     return [...base].sort((a, b) => a.driver.etaMinutes - b.driver.etaMinutes);
   }, [quoteData?.driverQuotes, effectiveFilter, matchingMode, preferWomanDriver]);
+
+  if (journey) return (
+    <div className="sheet-scroll max-h-[57dvh] overflow-y-auto rounded-t-3xl bg-white px-5 pb-5 pt-3 shadow-xl dark:bg-[#12161C]">
+      <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
+      {journey}
+    </div>
+  );
 
   // Mode 1: Centre-locked "Set on map" sheet (supports Pickup, Stop 1-3, or Drop-off)
   if (pinTarget) {

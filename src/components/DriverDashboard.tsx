@@ -21,6 +21,7 @@ import {
 import { formatGBP, pluralise, truncateKey } from '../services/unytPricing';
 
 interface DriverDashboardProps {
+  journey?: React.ReactNode;
   alliance: RegionalAlliance;
   online: boolean;
   togglingOnline: boolean;
@@ -39,6 +40,7 @@ interface DriverDashboardProps {
 }
 
 export function DriverDashboard({
+  journey,
   alliance,
   online,
   togglingOnline,
@@ -80,6 +82,7 @@ export function DriverDashboard({
           </h1>
           <button
             type="button"
+            disabled={!!journey}
             onClick={onOpenAllianceSwitcher}
             className="mt-0.5 text-left text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
           >
@@ -139,7 +142,7 @@ export function DriverDashboard({
             </button>
           </div>
 
-          {online && !incomingRequest && !activeJob && (
+          {!journey && online && !incomingRequest && !activeJob && (
             <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               <span>Listening on {alliance.name} local peer dispatch…</span>
@@ -147,6 +150,7 @@ export function DriverDashboard({
           )}
         </div>
 
+        {journey ?? <>
         {/* Two-Way Women Rider Preference Setting */}
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 dark:border-slate-800 dark:bg-[#12161C]">
           <div className="flex items-center justify-between gap-3">
@@ -460,6 +464,7 @@ export function DriverDashboard({
             </div>
           )}
         </div>
+        </>}
       </div>
     </div>
   );
