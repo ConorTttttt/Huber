@@ -1,0 +1,22 @@
+{
+  "retry_us": {
+    "before-command": 99115,
+    "journal": 137098,
+    "before-allocation": 110558,
+    "mutation": 111440,
+    "checkpoint": 169133,
+    "prepared": 120338,
+    "committed": 179554,
+    "after-confirm": 80261,
+    "before-sign": 119714,
+    "signed": 281358,
+    "cancellation": 162855,
+    "eligibility": 166976,
+    "recovery": 303483
+  },
+  "wall_s": 47.05843,
+  "cpu_s": 28.409437,
+  "peak_child_kib": 21116,
+  "reserve_envelopes_constructed": 80,
+  "whole_store_control": "incompatible history accepted"
+}

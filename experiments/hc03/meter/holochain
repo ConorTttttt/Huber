@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+# HC-01 launcher normally sets error. Include warnings and the integration throughput trace.
+export RUST_LOG=warn,holochain::core::workflow::integrate_dht_ops_workflow=debug
+export HOLOCHAIN_INFLUXIVE_FILE="$HC03_LOGDIR/metrics-$$"
+export OTEL_METRIC_EXPORT_INTERVAL=1000
+exec "$HC03_CONDUCTOR" "$@"
