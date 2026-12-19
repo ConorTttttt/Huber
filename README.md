@@ -2,7 +2,11 @@
 
 An agent-centric ride-hailing project exploring a familiar rider/driver experience, local marketplace operation, user-controlled identity and verifiable agreements using Holochain.
 
-**Status:** early frontend prototype and architecture research. Not a live transportation service, wallet, dispatch network or production hApp.
+**Status:** experimental web application with opt-in local Rust and Holochain modes. Not a live transportation service, wallet, dispatch network or production hApp.
+
+## Try signed ride agreements
+
+[Run INT-02](docs/development/INT02_IMPLEMENTATION.md) on Linux with five local Holochain agents, GEO-01 discovery and one Rust Market. Use synthetic data only. The local operator controls all credentials.
 
 ## Try geospatial discovery
 

@@ -4,9 +4,11 @@ Status: **Proposed**, 2026-12-19. Stages are exit-gated, not time promises. Impl
 
 ## Current work
 
+[INT-02](INT02_IMPLEMENTATION.md) adds local bilateral consent, private receipts and restart tests on GEO-01. Next, test independent device custody, revocation and retained authority history before extending the trust boundary. Keep settlement gated.
+
 [BASE-01](BASE01_INTEGRATION.md) reproduces the journey without the labs. [GEO-01](GEO01_IMPLEMENTATION.md) adds local H3 discovery and synthetic benchmarks. P4-01 has index and lifecycle evidence. R05 intake is still blocked by the absent report. P4-03 still requires road routing and ETA evidence.
 
-[INT-01](INT01_IMPLEMENTATION.md) connects one immediate ride to a local Rust Market after the [Phase 1 baseline](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 and P2-06 have local evidence for this path. Remaining gates include authenticated actors, protected storage, independent fencing, dispute resolution and signed private evidence. HC-01 through HC-04 remain separate experiments.
+[INT-01](INT01_IMPLEMENTATION.md) connects one immediate ride to a local Rust Market after the [Phase 1 baseline](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 and P2-06 have local evidence for this path. Remaining gates include independent custody, protected authority storage, independent fencing and dispute resolution. HC-01 through HC-04 remain separate experiments.
 
 ## Milestones
 

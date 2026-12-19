@@ -88,3 +88,13 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 ## GEO-01 · ephemeral driver discovery
 
 [Design and provenance](../architecture/GEOSPATIAL_DISCOVERY.md) and [tests and timings](../development/GEO01_IMPLEMENTATION.md) cover R01–R04 separation of volatile presence and booking decisions. H3 lookup matched exhaustive regional scans at four sizes. Browser checks showed decline and reassignment while Market retained confirmation. The R05 report is absent. Keep provider selection, global coverage, real route quality, mobile privacy and deployment capacity open.
+
+## INT-02 · [Local signed bookings](../development/INT02_IMPLEMENTATION.md)
+
+| Input | Integrated evidence | Open gate |
+| --- | --- | --- |
+| R01 and HC-01 | Distinct persistent agent keys, app challenges and cell signatures in five sessions | Separate operator domains and credential revocation |
+| R02 and HC-02 | Dual conditional approvals, sealed Market outcome and SQLCipher replay on each side | Independent key protection, retention and private route binding |
+| HC-03 and HC-04 | Reconciliation after one receipt and a killed Market process | Intact SQLite history required. Whole-store rollback remains unsafe |
+| GEO-01 | H3 station ranking feeds the exclusive hold | R05 unavailable. No distributed presence or road ETA claims |
+| Settlement research | Journey ends unpaid | No settlement or fulfilment attestation |

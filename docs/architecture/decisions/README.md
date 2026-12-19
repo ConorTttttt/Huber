@@ -11,6 +11,7 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [005](ADR-005-geospatial-stack.md) | Geospatial ports and open-source candidate stack | Proposed; awaiting R05 |
 | [006](ADR-006-realtime-transport.md) | Replaceable realtime transport; MoQ experiment | Proposed |
 | [007](ADR-007-payments.md) | Explicit simulated settlement and payment port | Proposed |
+| [008](ADR-008-private-agreements.md) | Conditional signatures and bilateral retention for local rides | Proposed |
 
 ## Decision lifecycle
 
