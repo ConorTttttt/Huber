@@ -10,8 +10,8 @@ Every conductor run logs SQLite lock errors and closed connections. No run has l
 |---|---:|---:|
 | MAIN-01 development VM, normal | 12 and 17 | 39 and 40 |
 | MAIN-01 development VM, delayed | 2 | 40 |
-| MAIN-02 GitHub runner, normal | 9 | 40 |
-| MAIN-02 GitHub runner, delayed | 2 | 62 |
+| MAIN-02 GitHub runners, normal, three runs | 9, 6 and 9 | 40, 39 and 42 |
+| MAIN-02 GitHub runners, delayed, three runs | 2, 4 and 3 | 62, 55 and 63 |
 
 The GitHub runs used neither the VM nor its preload workaround, so neither explains the errors. HC-03 also saw operations missing for over 20 seconds that arrived within about 70.
 
@@ -26,9 +26,9 @@ Patching the Holochain binary, making bookings depend on the DHT, and phone beha
 ## Design
 
 1. **Measure before changing.** Add an identifier to each zome call and retry. Record start, end, result and conductor, without payloads.
-2. **Separate harmless from harmful.** For each logged lock, record whether Holochain retried it and whether a caller saw a failure. Match closed connections to the test's deliberate restarts first. Normal runs stay at 39 or 40, but delayed runs gave 40 and 62, so restarts cannot be assumed to explain them all.
+2. **Separate harmless from harmful.** For each logged lock, record whether Holochain retried it and whether a caller saw a failure. Match closed connections to the test's deliberate restarts first. Normal runs gave 39 to 42, but delayed runs gave 40 to 63, so restarts cannot be assumed to explain them all.
 3. **Compare releases.** The pinned set is Holochain 0.7.2, HDK 0.7.2, HDI 0.8.2 and client 0.21.2. The registries listed 0.7.3, 0.7.3, 0.8.3 and 0.21.3 on 2026-12-23. Read their release notes, then run the same workload on both. Do not assume the newer one fixes anything.
-4. **Two upgrade steps.** The conductor binary and JavaScript client can change with the DNA held constant. HDK and HDI change the DNA hash, so upgrade them separately.
+4. **Two upgrade steps.** The conductor binary and JavaScript client can change with the DNA held constant. HDI is compiled into the integrity zome and will probably change the DNA hash. HDK affects only the coordinator, but HDK 0.7.3 requires HDI 0.8.3 exactly, so they move together. Upgrade them separately from the conductor.
 5. **Report upstream** with a minimal reproduction and no private data. Start with the known one: Holochain 0.7.2 exits when the kernel has IPv6 disabled, because the error is `EAFNOSUPPORT` rather than `EADDRNOTAVAIL`. Check first whether 0.7.3 changed it. The maintainer approves anything posted publicly.
 
 ## Work packages
