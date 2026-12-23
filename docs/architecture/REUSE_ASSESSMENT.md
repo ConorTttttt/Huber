@@ -53,3 +53,19 @@ b1b5b60cf1f917b8871d283f1832897b77ef3e47. MIT, retain copyright and permission n
 | _lane_proof_of_service | **Reference implementation only**. Forwards spend allocations. Require private evidence checked independently of spender assertions |
 | __system_transaction_fee_collection | **Defer**. Adds unit maps and tracks sources. Separate system charges from co-op fees and test combined rounding and leakage across alliances |
 | __system_credit_limit_computation_fixed | **Defer**. Outputs configured limit. Require alliance governance, qualification and exposure controls. Never infer creditworthiness from a rating |
+
+## MAIN-01 · shared engineering opportunities
+
+Based on the pinned reviews above. The other repositories were not re-inspected for MAIN-01, and nothing was copied or integrated. Each row needs a fresh source, licence and version check before use. **Huber has no license**, so shared packages cannot be published from here yet.
+
+| Capability | Huber has | Possible partner | Next step |
+|---|---|---|---|
+| Conductor lifecycle | `int02/runtime.mjs` | HoloHomes, holochain-moq test harnesses | Extract after REL-01. Huber uses 0.7.2, both use 0.7.0 |
+| Identity and credentials | Pairing, pinned TLS, enrolment | HoloHomes identity_attestation (Apache-2.0) | Assess in SEC-02 |
+| Private evidence vault | `vault.py`, `recovery.py` | None reviewed | Strong candidate for a shared package |
+| Agreement verification | `int02/protocol` and vector | None reviewed | Generalise terms first. Keep v2 frozen |
+| Geospatial discovery | `crates/int01/src/lib.rs` | HoloHomes geo_utils (permission needed) | Compare in GEO-02. No shared durable index |
+| Real-time communication | None | holochain-moq (MIT or Apache-2.0) | RT-01 comparison |
+| Durable commands | Market outcome journal | None reviewed | Reuse the pattern, after AUTH-01 |
+| Recovery and test tooling | Browser journeys, HC-03 crash tests | All | Share test methods before code |
+| Settlement boundary | Port and simulation | Unyt sandbox (Apache-2.0 wrapper) | PAY-01 |

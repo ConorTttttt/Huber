@@ -2,6 +2,34 @@
 
 Baseline: 2026-12-19. Source summaries refer to the four supplied PDFs. No new report's assertions are independently validated simply by appearing here.
 
+## Status at MAIN-01
+
+This table is the current summary. Later sections keep the history. R01–R04 originals are in [reports/](reports/README.md), unchanged. MAIN-01 relied on their digests and earlier traceability, and did not re-read the long reports in full. **R05 has never been supplied**, so nothing here claims its conclusions. R05B to R10 are proposed topics, not missing files.
+
+| Recommendation | Source | Status | Evidence or reason |
+|---|---|---|---|
+| Hybrid: Holochain for accountability, separate booking service | R01, R02, R03 | Implemented (local) | INT-02, SEC-01 |
+| One authority reserves driver, request and passenger together | R03 | Implemented (one writer) | Seeded schedules, browser contention |
+| Durable outcome lookup after lost replies | R03, R04 | Implemented | INT-01, INT-02 |
+| Bilateral signed agreement, private evidence | R01, R03 | Implemented | INT-02, independent signature check |
+| Encrypted local vault instead of a second private DNA | R03, R04 | Implemented (software keys) | SQLCipher, restore and rotation |
+| Location off the DHT with short expiry | R01, R03 | Implemented (synthetic) | GEO-01 |
+| H3 candidate search | R01 | Implemented | Matches exhaustive search |
+| Offline progress after confirmation | R03, R04 | Partially implemented | Browser outbox tested in INT-01 and GEO-01, not in the Holochain modes |
+| Scoped credentials, revocation | R03, R04 | Partially implemented | SEC-01, one administrator |
+| Integer pricing | R01, R02 | Partially implemented | Rust only. The simulation keeps floating point |
+| Epoch fencing, retained witness | R02, R03 | Experimentally verified | HC-04. Not in the application |
+| Bounded formal model | R03 | Experimentally verified | HC-03 matched state counts. Re-run of the Python model in MAIN-01 |
+| ETA-ranked matching | R01 | Deferred | MATCH-01 |
+| Live position transport, MoQ | R04 | Deferred | RT-01 |
+| Native mobile shells | R03, R04 | Deferred | MOBILE-01. No device tested |
+| Payment rail | R01, R02 | Deferred | PAY-01 |
+| Driver-only source-chain lock | R01 | Rejected | One passenger could hold two rides. HC-03 negative control |
+| Tauri-first mobile | R01 | Rejected for now | Superseded by R04, keep the web prototype |
+| Exclusivity from DHT consistency | — | Rejected | Eventual consistency cannot serialise bookings |
+| Road routing, geocoding, map providers | R01, R05 | Awaiting research | R05 missing |
+| Matching fairness, safety, payments, federation | R07–R10 | Awaiting research | Reports do not exist |
+
 ## Evidence vocabulary
 
 - **Observed:** directly inspected repository files or report text. This says nothing about execution.

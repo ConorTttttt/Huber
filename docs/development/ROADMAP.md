@@ -1,18 +1,109 @@
 # Huber staged development roadmap
 
-Status: **Proposed**, 2026-12-19. Stages are exit-gated, not time promises. Implement reversible foundations while research continues. Do not await all reports before starting P1/P2; do not build production-sensitive features ahead of relevant gates.
+Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, not time promises. Implement reversible foundations while research continues. Do not await all reports before starting P1/P2; do not build production-sensitive features ahead of relevant gates.
 
 ## Current work
 
-[SEC-01](SEC01_IMPLEMENTATION.md) separates five participant services from Market under one administrator. Next, test independently administered enrollment and recovery, then review the retained authority head and adjudication transitions separately. Keep payment, live location and real users gated.
+[MAIN-01](MAIN01_INTEGRATION.md) consolidates [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md) into one baseline. [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-[INT-02](INT02_IMPLEMENTATION.md) adds local bilateral consent, private receipts and restart tests on GEO-01.
+**Recommended next: AUTH-01.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee.
 
-[BASE-01](BASE01_INTEGRATION.md) reproduces the journey without the labs. [GEO-01](GEO01_IMPLEMENTATION.md) adds local H3 discovery and synthetic benchmarks. P4-01 has index and lifecycle evidence. R05 intake is still blocked by the absent report. P4-03 still requires road routing and ETA evidence.
+## Next milestones
 
-[INT-01](INT01_IMPLEMENTATION.md) connects one immediate ride to a local Rust Market after the [Phase 1 baseline](CURRENT_IMPLEMENTATION_AUDIT.md). P1-04 and P2-06 have local evidence for this path. Remaining gates include independent custody, protected authority storage, independent fencing and dispute resolution. HC-01 through HC-04 remain separate experiments.
+All are proposals. None is implemented by MAIN-01.
 
-## Milestones
+```mermaid
+flowchart LR
+  MAIN01 --> AUTH01 --> SEC02 --> MOBILE01 --> PILOT01
+  MAIN01 --> REL01 --> MOBILE01
+  MAIN01 --> GEO02 --> MATCH01 --> PILOT01
+  SEC02 --> GEO03 --> MATCH01
+  REL01 --> RT01
+  GEO03 --> RT01 --> NAV01
+  GEO02 --> NAV01 --> PILOT01
+  AUTH01 --> PAY01
+```
+
+PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
+
+### AUTH-01 — retained authority history
+
+- **Scope:** give the Market an independently retained head that detects rollback. Rows instead of one JSON state, encrypted storage, a retention limit, and one shared definition of which phases hold a driver.
+- **Depends on:** MAIN-01. **Inputs:** HC-03, HC-04, R02 epoch fencing, R03 witness, [interface notes](../architecture/AGENT_KEY_CUSTODY.md).
+- **Accept when:** restoring any older Market store is refused while the witness survives. Two writers cannot both commit at one revision. Exact retries return the original outcome after failover and key rotation. Losing the witness stops new bookings and keeps active holds. Existing agreements still verify.
+- **Risks:** restoring every trust root at once stays undetectable. The witness becomes an availability dependency. HC-04's full-image format must not be reused.
+
+### SEC-02 — independent devices, identity recovery, adjudication
+
+- **Scope:** enrol participants administered separately from the Market. Recover or succeed a lost signing identity. Add an authorised, audited transition that can release holds. Add certificate renewal and DNA membership proof.
+- **Depends on:** AUTH-01, because a release decision must not be rolled back. **Inputs:** SEC-01, HC-04 review policy, R03, R04. R08 would help but does not exist.
+- **Accept when:** the Market administrator cannot read or sign for a participant on a second host. A replacement identity verifies old agreements and cannot erase obligations. Only an adjudicator separate from both parties can release a hold, once, bound to ride and revision. Timeouts never release a ride in progress.
+- **Risks:** social engineering of recovery, reviewer availability, passenger safety. Needs human policy as well as code.
+
+### REL-01 — Holochain runtime reliability
+
+- **Scope:** explain and reduce SQLite lock errors and closed connections. Test delayed and partitioned networking, long runs and restarts.
+- **Depends on:** MAIN-01. Can run alongside AUTH-01. **Inputs:** HC-03 runtime notes, INT-02 and MAIN-01 diagnostics, R02, R03.
+- **Accept when:** each error class is traced to a cause or an upstream issue. Retries carry identifiers. A multi-hour run with injected partitions loses no evidence. Publication delay is reported as a distribution. The IPv6-disabled exit is reported upstream.
+- **Risks:** causes may lie in Holochain itself. An upgrade changes the DNA and needs its own review.
+
+### GEO-02 — routing, geocoding, pickup and ETA
+
+- **Scope:** real road routes, address search, pickup choice and ETA behind the existing ports. Quotes based on the route. A v3 agreement that commits to the route privately.
+- **Depends on:** MAIN-01, plus **R05, which has not been supplied**. **Inputs:** ADR-005, R01.
+- **Accept when:** route and ETA error is measured on a stated test set for one area. Provider failure shows no estimate instead of an invented one. Attribution, licences and query privacy are documented. v2 agreements still verify.
+- **Risks:** map data quality, hosting cost, sending addresses to a third party.
+
+### GEO-03 — authenticated, distributed driver presence
+
+- **Scope:** signed, short-lived presence from real driver sessions, across more than one Market process. Coarse positions before booking.
+- **Depends on:** SEC-02 identities. **Inputs:** GEO-01, ADR-003, R01, R03, R05.
+- **Accept when:** forged, replayed and expired presence is rejected. Passengers see only coarse positions until confirmed. No position reaches disk, logs or the DHT. Losing the presence service cannot confirm or release a ride.
+- **Risks:** location inference from repeated queries, clock differences, GPS spoofing.
+
+### MATCH-01 — dispatch and reassignment
+
+- **Scope:** rank by ETA, send offers in turn, reassign after decline or timeout within one request.
+- **Depends on:** GEO-02 and GEO-03. **Inputs:** R01, R03, open questions Q02 and Q21. R07 does not exist.
+- **Accept when:** the same seed gives the same order. A request never has two live reservations. Seeded schedules cover reassignment races. Wait time and offer distribution are compared with nearest-driver ranking.
+- **Risks:** unfair allocation, holding drivers too long, ETA errors.
+
+### RT-01 — private live position
+
+- **Scope:** share live position between matched parties for one ride. Compare WebSocket relay, Holochain signals and MoQ.
+- **Depends on:** REL-01 and GEO-03. **Inputs:** ADR-006, R04, [holochain-moq review](../architecture/REUSE_ASSESSMENT.md).
+- **Accept when:** only the two parties can read the stream, and access ends with the ride. Delay, gaps and reconnects are measured per transport. Buffers are bounded and nothing is stored. Booking still works with the stream down.
+- **Risks:** draft MoQ interoperability, relay metadata, mobile background limits.
+
+### NAV-01 — turn-by-turn navigation
+
+- **Scope:** driver guidance and rerouting.
+- **Depends on:** GEO-02 and RT-01. **Inputs:** R04, R05.
+- **Accept when:** rerouting works on recorded synthetic traces, signal loss is shown clearly, and guidance never changes booking state.
+- **Risks:** driver distraction, stale maps, platform licence terms.
+
+### MOBILE-01 — physical device feasibility
+
+- **Scope:** diagnostic Android and iOS apps that run or remotely use a conductor.
+- **Depends on:** SEC-02 and REL-01. **Inputs:** ADR-004, R04 benchmark list.
+- **Accept when:** cold start, memory, battery, background survival and reconnect are measured on named phones. Keys use hardware-backed storage. A decision between embedded and remote conductor is recorded.
+- **Risks:** operating system background limits, store rules, conductor size. The answer may be no.
+
+### PAY-01 — sandboxed Unyt settlement
+
+- **Scope:** settle a completed synthetic ride in an isolated Unyt sandbox behind the payment port.
+- **Depends on:** AUTH-01. **Inputs:** [Unyt boundary](../architecture/UNYT_INTEGRATION.md), ADR-007. R09 does not exist.
+- **Accept when:** settlement needs an authoritative completion. Retries settle once. Failure leaves the ride completed and unpaid. Disputes block it. No real value moves.
+- **Risks:** engine version mismatch, undocumented external API, licence and regulation.
+
+### PILOT-01 — controlled physical journeys
+
+- **Scope:** a few consenting testers on a private route.
+- **Depends on:** all of AUTH-01, SEC-02, REL-01, MATCH-01, RT-01, NAV-01 and MOBILE-01, plus legal, insurance, safety and privacy approval.
+- **Accept when:** a written go decision names the responsible people, the stop conditions and incident contacts. Location data is deleted on schedule. Every ride is reconciled against observers' notes.
+- **Risks:** physical harm. No software milestone here establishes readiness on its own.
+
+## Original stage plan
 
 | Milestone | Scope | Exit evidence | Inputs |
 |---|---|---|---|

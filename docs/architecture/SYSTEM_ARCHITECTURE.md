@@ -1,6 +1,36 @@
 # Huber system architecture
 
-**Status:** proposed working architecture, synthesised from R01–R04, current frontend and related-project documentation. R05 onward not yet incorporated. None of the planned backend services are represented as implemented.
+**Status:** the first section describes what runs today. Everything after it is the proposed target, synthesised from R01–R04. R05 onward is not available.
+
+## Implemented today
+
+```mermaid
+flowchart LR
+    UI["React app"] -->|"default URL"| SIM["Browser simulation"]
+    UI -->|"int01, geo01"| MKT["Rust Market<br/>huber-core + SQLite + H3"]
+    UI -->|"int02"| BR["Shared local bridge"]
+    UI -->|"sec01, one-use pairing"| PS["One participant service each"]
+    BR --> HC1["Five conductors, vaults"]
+    BR -->|"private pipe"| MKT
+    PS --> HC2["Own conductor and vault"]
+    PS -->|"mutual TLS"| GW["Market gateway"]
+    GW -->|"private pipe"| MKT
+```
+
+| Concern | Where it lives | Limit |
+|---|---|---|
+| Booking decisions, exclusivity, expiry, outcomes | One Rust Market process and its SQLite file | One honest writer. Restoring an old file is undetected |
+| Driver presence | Market memory, 30-second lifetime, three fixed synthetic places | No real GPS, no distribution |
+| Consent and verification | Each participant's Holochain cell signs and checks canonical terms | Booking terms only, not route, fulfilment or payment |
+| Private evidence | SQLCipher vault per participant, salted digest on the private source chain | Market keeps its own plaintext copy |
+| DHT | Agent activity and hashes only | Never used to decide a booking |
+| Settlement | None. Rides end **Completed · Unpaid** | |
+
+A booking has four separate facts: the Market reserved it, both parties signed, the Market sealed it, and both parties retained the evidence. Travel starts only after all four in the Holochain modes. Details: [agreement protocol](RIDE_AGREEMENT_PROTOCOL.md), [service boundaries](AGENT_KEY_CUSTODY.md), [recovery](AGREEMENT_RECOVERY.md), [discovery](GEOSPATIAL_DISCOVERY.md).
+
+**Experimental, not in the application:** retained witness, epoch fencing, etcd failover ([HC-01 to HC-04](../../experiments/README.md)). **Unverified research:** mobile runtime, MoQ transport, routing providers, partial DHT arcs. **Future production infrastructure:** everything below that is not in the table above.
+
+## Proposed target
 
 ## Goals and MVP boundary
 
@@ -130,7 +160,9 @@ Names can evolve in implementation. Reuse existing files and contracts first. Do
 
 Desktop simulation → minimal independent real conductors → local edge stack → physical mobile diagnostic → closed controlled pilot only after explicit legal, safety, economic, privacy and operational approval. Test regional isolation and routing failure. No production endpoints, real payments or safety claims based on simulation. See [roadmap](../development/ROADMAP.md), [ADRs](decisions/README.md), [open questions](OPEN_QUESTIONS.md) and [reuse assessment](REUSE_ASSESSMENT.md).
 
-## Phase 1 implementation boundary
+## Phase 1 implementation boundary (historical)
+
+This section and the compatibility check describe Phase 1 only. Later milestones added the DNA, conductors and shared Market shown at the top.
 
 The diagram is a target. App.tsx uses one explicit simulation provider with narrow routing/search, discovery, pricing and wallet views over HolochainRideshareAdapter. Live selection is unsupported. Map rendering remains a separate component. Do not substitute a real provider until the mock-only controls and domain projections are separated.
 

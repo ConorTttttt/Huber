@@ -35,3 +35,24 @@ Recommended decisions now: allow docs as working proposals; keep existing web pr
 - Q04/Q09 — [Toolchain candidates](SYSTEM_ARCHITECTURE.md) still need a packaged two-conductor proof. Who can approve HoloHomes geographic code reuse?
 - Q10/Q11 — Compare exhaustive synthetic radius search with h3o and in-memory TTL first. Benchmark Valkey only with measured scale pressure. Evaluate OSM coverage and attribution, Protomaps tile licensing, MapLibre display, Valhalla road ETA and Ferrostar device navigation independently after R05.
 - Q17 — Which alliance defines accepted service evidence, rounding, maximum variance from quote, fee payer, partial acceptance, reversal and the reconciliation endpoint? See [Unyt gate](UNYT_INTEGRATION.md).
+
+## MAIN-01 status
+
+Partly answered by local evidence. None is closed for real use.
+
+| Question | Evidence so far | Still open |
+|---|---|---|
+| Q01, Q04 | UI maps pending, offline and recovery states. Toolchain pinned, CI added | Supported Node range |
+| Q02, Q03 | One Market enforces exclusivity under seeded schedules, retries and restarts | More than one writer, multi-device participants |
+| Q05 | Sampled chains and DHT operations held no ride payload | Metadata linkability, membership proof |
+| Q07, Q08 | HC-04 compared retained SQLite and etcd | Choice, custody and rotation: AUTH-01 |
+| Q10 | H3 matched exhaustive search, 30-second expiry | Real samples, distribution: GEO-03 |
+| Q14 | Vault backup, restore and rotation work offline | Signing identity recovery: SEC-02 |
+
+New questions:
+
+- Q23 (P0) — Which license applies? Nothing can be released or reused safely without one. Extends Q06.
+- Q24 (P1) — Who may adjudicate a ride when a participant never returns, and what evidence is enough to release holds?
+- Q25 (P1) — Should the next agreement version bind the route, and how can it do so without exposing it? Decide with GEO-02.
+- Q26 (P1) — How long may a Market keep routes, signatures and command outcomes?
+- Q27 (P1) — How precisely may a passenger see drivers before booking?

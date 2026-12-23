@@ -8,7 +8,7 @@ Build an original, reliable ride-hailing marketplace with a familiar rider/drive
 2. [Roadmap](docs/development/ROADMAP.md) — choose the first unfinished, unblocked milestone.
 3. [System architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and [open questions](docs/architecture/OPEN_QUESTIONS.md).
 4. [Research integration](docs/research/RESEARCH_INTEGRATION.md), [research index](docs/research/README.md), and relevant [ADRs](docs/architecture/decisions/README.md). Read individual report sections when needed; do not load all long reports indiscriminately.
-5. Inspect current source, tests, lockfiles, Git state and any nested AGENTS.md. These docs are a proposed baseline, not a claim that features exist.
+5. Inspect current source, tests, lockfiles, Git state and any nested AGENTS.md. Implementation records under docs/development state what exists; the roadmap and ADRs are proposals.
 
 ## Engineering boundaries
 - Retain the existing React/Vite/Tailwind/MapLibre web prototype and original UI assets. Refactor behind its adapter interface; do not replace it wholesale or silently rename CoRide/Huber. Real Android/iOS shells are later gated work.
@@ -31,6 +31,13 @@ Build an original, reliable ride-hailing marketplace with a familiar rider/drive
 ## Definition of done
 A reproducible slice, tested success and failure paths, no regression to original UX, privacy boundary respected, no false claims, documented limitations, migration/rollback implications noted, and a small reviewable diff. If implementation conflicts with a proposed research recommendation, pause to record the trade-off instead of silently hardcoding it.
 
-## Phase 1 handoff
+## Current baseline (MAIN-01)
 
-Read the [audit](docs/development/CURRENT_IMPLEMENTATION_AUDIT.md) and [next slice](docs/development/IMPLEMENTATION_PLAN.md). Use Bun with the frozen lock, Node for the tsx test runner and stable Rust for huber-core. Run the README checks in both languages when fixtures change. Keep the provider simulation-only until a real adapter is independently tested. Do not treat the trusted checkpoint test as a durable store or the web wallet as a settlement authority.
+- Read the [independent review](docs/development/INDEPENDENT_CODE_REVIEW.md) for open findings and the [README](README.md) for modes, commands and the repository map.
+- Use Bun with the frozen lock and the compiler in `rust-toolchain.toml`. Run the README checks in both languages when shared fixtures change.
+- Bookings are decided only by `crates/int01` over `huber-core`. Do not add booking rules to TypeScript, the bridge or a zome.
+- Every mode fails closed. Never substitute the simulation for a named mode, and never describe simulated data as signed, verified or settled.
+- `int02/protocol` is a frozen wire format. Changing signed bytes needs a new version and continued support for verifying old agreements.
+- Do not journal a transient rejection under a command ID that a client retries.
+- HC-01 to HC-04 are [pinned experiments](experiments/README.md). Do not copy them into the application or delete their branches.
+- Tests with real conductors, containers or devices are separate evidence. Never report a mock or skipped run as one of them.

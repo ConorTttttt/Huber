@@ -8,7 +8,7 @@ Research is input to engineering, not implementation instructions or proof. Star
 | R02 | Independent Technical Architecture Review and Research Advancement | R02-Technical-Architecture-Review | [R02](summaries/R02-Technical-Architecture-Review.md) | Reviewed from attached PDF (69 pp.) |
 | R03 | Advanced Agent-Centric Ride-Hailing Coordination | R03-Coordination-Architecture | [R03](summaries/R03-Coordination-Architecture.md) | Reviewed from attached PDF (46 pp.) |
 | R04 | Mobile Holochain Engineering and Deployment Architecture | R04-Mobile-Engineering | [R04](summaries/R04-Mobile-Engineering.md) | Reviewed from attached PDF (69 pp.) |
-| R05 | Geospatial Discovery, Mapping, Routing and Navigation | R05-Geospatial-Architecture | — | Commissioned; report not supplied for this pack |
+| R05 | Geospatial Discovery, Mapping, Routing and Navigation | R05-Geospatial-Architecture | — | **Missing.** Commissioned but never supplied. Checked again for MAIN-01 |
 | R05B | Realtime transport and mobile connectivity (optional follow-up) | R05B-Realtime-Networking | — | Proposed |
 | R06 | Product requirements, passenger/driver UX and accessibility | TBD | — | Proposed |
 | R07 | Matching, marketplace liquidity and simulation | TBD | — | Proposed |
