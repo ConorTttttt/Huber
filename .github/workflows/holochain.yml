@@ -1,14 +1,21 @@
-# Optional, manual. Five genuine local conductors with synthetic data. Slow and
-# timing-sensitive, so never a required check. SEC-01 needs rootless Docker: run it locally.
-# GitHub offers manual dispatch only once this file is on the default branch.
+# Optional, manual. Genuine local conductors with synthetic data. Slow and
+# timing-sensitive, so never a required check. Uses the unmodified, checksum-verified
+# Holochain release with no preload library.
 name: Holochain integration (manual)
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Which journeys to run
+        type: choice
+        options: [all, int02, sec01]
+        default: all
 permissions:
   contents: read
 
 jobs:
   int02:
+    if: inputs.suite != 'sec01'
     strategy:
       fail-fast: false
       matrix:
@@ -22,6 +29,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.3
+      - name: Record host networking
+        run: |
+          test -z "${LD_PRELOAD:-}"
+          uname -r
+          cat /proc/net/if_inet6
+          grep -q '^00000000000000000000000000000001 ' /proc/net/if_inet6
       - name: Install locked web dependencies
         run: |
           npm install --global bun@1.5.0
@@ -46,3 +59,87 @@ jobs:
           python -m pip install -r requirements.txt
           export PATH="$PWD/target/bin:$PATH" INT02_HOME="$(mktemp -d)"
           node ../tests/int02.mjs $DISCOVERY
+
+  sec01:
+    if: inputs.suite != 'int02'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Record host networking
+        run: |
+          test -z "${LD_PRELOAD:-}"
+          uname -r
+          cat /proc/net/if_inet6
+          grep -q '^00000000000000000000000000000001 ' /proc/net/if_inet6
+      - name: Install locked web dependencies
+        run: |
+          npm install --global bun@1.5.0
+          bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: rustup toolchain install
+      - run: cargo build --locked -p int01
+      - name: Package the hApp
+        working-directory: int02
+        run: |
+          ./bootstrap-linux.sh
+          ./build.sh
+      - name: Start a rootless Docker daemon
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends uidmap slirp4netns rootlesskit
+          # Ubuntu 24.04 otherwise blocks the user namespaces that rootless Docker needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          grep -q "^$USER:" /etc/subuid || sudo usermod --add-subuids 200000-265535 --add-subgids 200000-265535 "$USER"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/rootless"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"
+          nohup rootlesskit --state-dir="$XDG_RUNTIME_DIR/rk" --net=slirp4netns --mtu=65520 \
+            --slirp4netns-sandbox=auto --slirp4netns-seccomp=auto --disable-host-loopback \
+            --port-driver=builtin --copy-up=/etc --copy-up=/run --propagation=rslave \
+            sh -c 'rm -rf /run/docker /run/containerd /run/xtables.lock; exec dockerd --rootless --host="$DOCKER_HOST" --exec-opt native.cgroupdriver=cgroupfs' \
+            >"$RUNNER_TEMP/dockerd.log" 2>&1 &
+          timeout 60 bash -c 'until docker info >/dev/null 2>&1; do sleep 1; done' || { tail -40 "$RUNNER_TEMP/dockerd.log"; exit 1; }
+          docker info --format '{{json .SecurityOptions}}' | grep rootless
+          echo "DOCKER_HOST=$DOCKER_HOST" >>"$GITHUB_ENV"
+      - name: Isolated participants, revocation, recovery and a second ride
+        run: |
+          bunx vite --host 127.0.0.1 --port 3000 --strictPort &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
+          cd int02
+          # The fleet mounts Python separately from /usr, so use the tool cache copy.
+          python=$(ls -d "$RUNNER_TOOL_CACHE"/Python/3.12.*/x64/bin/python3 | tail -1)
+          "$python" -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install -r requirements.txt
+          export SEC01_HOME="$RUNNER_TEMP/sec01"
+          mkdir -m 700 "$SEC01_HOME"
+          agents() {
+            for i in 1 2 3 4 5; do
+              ./sec01/fleet.sh agent "$i"
+              timeout 180 bash -c "until docker logs sec01-$i 2>&1 | grep -q ready; do docker inspect sec01-$i >/dev/null || exit 1; sleep 1; done"
+            done
+          }
+          market() {
+            ./sec01/fleet.sh market
+            timeout 60 bash -c 'until docker logs sec01-market 2>&1 | grep -q ready; do sleep 1; done'
+          }
+          ./sec01/fleet.sh init
+          agents
+          # Synthetic actors created by this job. Real enrolment needs a human comparison.
+          for i in 1 2 3 4 5; do ./sec01/fleet.sh approve "$i"; done
+          market
+          node ../tests/sec01.mjs
+          docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market
+          # Driver shifts are 30-second leases that survive a restart. The repeat journey
+          # starts from offline drivers, so let them lapse.
+          sleep 31
+          PYTHONPATH=. python sec01/recovery.py rotate "$SEC01_HOME/2/cell"
+          agents
+          market
+          node ../tests/sec01.mjs --repeat

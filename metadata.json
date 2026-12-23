@@ -1,6 +1,6 @@
 {
-  "name": "CoRide",
-  "description": "Peer-to-peer co-operative rideshare powered by Holochain and Unyt Smart Agreements.",
+  "name": "Huber",
+  "description": "Development alpha of a peer-to-peer co-operative rideshare using Holochain. Synthetic trips, simulated payments.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

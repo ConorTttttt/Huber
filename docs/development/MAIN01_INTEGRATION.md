@@ -113,6 +113,8 @@ Both negative controls reproduced: restoring the entire store still accepts inco
 
 ## Not run
 
+State at MAIN-01. [MAIN-02](MAIN02_VERIFICATION.md) later ran the manual Holochain workflow.
+
 - HC-01 and HC-02 conductor campaigns, HC-03 runtime metrics and TLC, and HC-04 `cluster.py` (needs etcd).
 - Map tiles and any other external HTTPS. The browser tests block it on purpose.
 - The [manual Holochain workflow](../../.github/workflows/holochain.yml). GitHub offers it only after it reaches the default branch.

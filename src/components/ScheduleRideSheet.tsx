@@ -385,13 +385,13 @@ export function ScheduleRideSheet({
             <div className="grid grid-cols-12 gap-2">
               <div className="col-span-6">
                 <label
-                  htmlFor="coride-schedule-date"
+                  htmlFor="huber-schedule-date"
                   className="mb-1 block text-[10px] font-medium text-slate-500 dark:text-slate-400"
                 >
                   Date (next 90 days)
                 </label>
                 <select
-                  id="coride-schedule-date"
+                  id="huber-schedule-date"
                   aria-label="Select ride date"
                   value={dateKey}
                   onChange={(e) => {
@@ -410,13 +410,13 @@ export function ScheduleRideSheet({
 
               <div className="col-span-3">
                 <label
-                  htmlFor="coride-schedule-hour"
+                  htmlFor="huber-schedule-hour"
                   className="mb-1 block text-[10px] font-medium text-slate-500 dark:text-slate-400"
                 >
                   Hour
                 </label>
                 <select
-                  id="coride-schedule-hour"
+                  id="huber-schedule-hour"
                   aria-label="Select hour"
                   value={hour}
                   onChange={(e) => {
@@ -435,13 +435,13 @@ export function ScheduleRideSheet({
 
               <div className="col-span-3">
                 <label
-                  htmlFor="coride-schedule-minute"
+                  htmlFor="huber-schedule-minute"
                   className="mb-1 block text-[10px] font-medium text-slate-500 dark:text-slate-400"
                 >
                   Min (5m)
                 </label>
                 <select
-                  id="coride-schedule-minute"
+                  id="huber-schedule-minute"
                   aria-label="Select minute"
                   value={minute}
                   onChange={(e) => {

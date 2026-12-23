@@ -39,8 +39,8 @@ interface RideshareMapProps {
 const LIGHT_STYLE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 const DARK_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
-const ROUTE_SOURCE_ID = 'coride-route-src';
-const APPROACH_SOURCE_ID = 'coride-approach-src';
+const ROUTE_SOURCE_ID = 'huber-route-src';
+const APPROACH_SOURCE_ID = 'huber-approach-src';
 const TOP_PADDING = 90;
 
 const DASH_STEPS: number[][] = [
@@ -86,7 +86,7 @@ function buildVehicleElement(
   outer.style.cursor = onClick ? 'pointer' : 'default';
 
   const rot = document.createElement('div');
-  rot.className = 'coride-car-rot';
+  rot.className = 'huber-car-rot';
   rot.style.width = '30px';
   rot.style.height = '30px';
   rot.style.display = 'flex';
@@ -169,7 +169,7 @@ function buildPickupPinElement(label: string, darkMode: boolean): HTMLDivElement
       <span>${escapeHtml(shortLabel)}</span>
     </div>
     <div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">
-      <div class="coride-radar-ring" style="position:absolute;width:26px;height:26px;border-radius:9999px;background:rgba(16,185,129,0.38);"></div>
+      <div class="huber-radar-ring" style="position:absolute;width:26px;height:26px;border-radius:9999px;background:rgba(16,185,129,0.38);"></div>
       <div style="position:absolute;width:22px;height:22px;border-radius:9999px;background:rgba(16,185,129,0.22);"></div>
       <div style="position:relative;width:13px;height:13px;border-radius:9999px;background:#059669;border:2.5px solid #FFFFFF;box-shadow:0 2px 8px rgba(5,150,105,0.55);"></div>
     </div>
@@ -455,9 +455,9 @@ export function RideshareMap({
       routeGeoJson,
       routePts.length > 1,
       () => {
-        if (!map.getLayer('coride-route-glow')) {
+        if (!map.getLayer('huber-route-glow')) {
           map.addLayer({
-            id: 'coride-route-glow',
+            id: 'huber-route-glow',
             type: 'line',
             source: ROUTE_SOURCE_ID,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -470,9 +470,9 @@ export function RideshareMap({
           });
         }
 
-        if (!map.getLayer('coride-route-casing')) {
+        if (!map.getLayer('huber-route-casing')) {
           map.addLayer({
-            id: 'coride-route-casing',
+            id: 'huber-route-casing',
             type: 'line',
             source: ROUTE_SOURCE_ID,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -484,15 +484,15 @@ export function RideshareMap({
           });
         } else {
           map.setPaintProperty(
-            'coride-route-casing',
+            'huber-route-casing',
             'line-color',
             isDark ? '#0B0E11' : '#FFFFFF'
           );
         }
 
-        if (!map.getLayer('coride-route-core')) {
+        if (!map.getLayer('huber-route-core')) {
           map.addLayer({
-            id: 'coride-route-core',
+            id: 'huber-route-core',
             type: 'line',
             source: ROUTE_SOURCE_ID,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -513,9 +513,9 @@ export function RideshareMap({
           });
         }
 
-        if (!map.getLayer('coride-route-pulse')) {
+        if (!map.getLayer('huber-route-pulse')) {
           map.addLayer({
-            id: 'coride-route-pulse',
+            id: 'huber-route-pulse',
             type: 'line',
             source: ROUTE_SOURCE_ID,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -558,9 +558,9 @@ export function RideshareMap({
       approachGeoJson,
       approachPts.length > 1,
       () => {
-        if (!map.getLayer('coride-approach-line')) {
+        if (!map.getLayer('huber-approach-line')) {
           map.addLayer({
-            id: 'coride-approach-line',
+            id: 'huber-approach-line',
             type: 'line',
             source: APPROACH_SOURCE_ID,
             layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -573,7 +573,7 @@ export function RideshareMap({
           });
         } else {
           map.setPaintProperty(
-            'coride-approach-line',
+            'huber-approach-line',
             'line-color',
             isDark ? '#94A3B8' : '#334155'
           );
@@ -936,10 +936,10 @@ export function RideshareMap({
     let stepIdx = 0;
     const timer = setInterval(() => {
       const map = mapRef.current;
-      if (!map || !styleReadyRef.current || !map.getLayer('coride-route-pulse')) return;
+      if (!map || !styleReadyRef.current || !map.getLayer('huber-route-pulse')) return;
       stepIdx = (stepIdx + 1) % DASH_STEPS.length;
       try {
-        map.setPaintProperty('coride-route-pulse', 'line-dasharray', DASH_STEPS[stepIdx]);
+        map.setPaintProperty('huber-route-pulse', 'line-dasharray', DASH_STEPS[stepIdx]);
       } catch {
         // Ignore transient style swap
       }
@@ -1079,7 +1079,7 @@ export function RideshareMap({
         existing.set(drv.id, created);
       } else {
         existingMarker.setLngLat([drv.position.lng, drv.position.lat]);
-        const rot = existingMarker.getElement().querySelector('.coride-car-rot') as HTMLElement | null;
+        const rot = existingMarker.getElement().querySelector('.huber-car-rot') as HTMLElement | null;
         if (rot) {
           rot.style.transform = `rotate(${Math.round(drv.heading)}deg)`;
           rot.innerHTML = createVehicleSvg(isSelected, darkMode);
@@ -1116,7 +1116,7 @@ export function RideshareMap({
       ]);
       const rot = activeDriverMarkerRef.current
         .getElement()
-        .querySelector('.coride-car-rot') as HTMLElement | null;
+        .querySelector('.huber-car-rot') as HTMLElement | null;
       if (rot) {
         rot.style.transform = `rotate(${Math.round(activeDriverHeading)}deg)`;
         rot.innerHTML = createVehicleSvg(true, darkMode);

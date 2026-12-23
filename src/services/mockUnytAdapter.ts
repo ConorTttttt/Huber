@@ -51,6 +51,7 @@ const AVATARS = {
   claire: '/src/assets/images/driver_avatar_claire_1796796670823.jpg',
 };
 
+// Pre-Huber key, kept so existing demo state still loads.
 const STORAGE_KEY = 'coride_unyt_local_state_v1';
 
 const REGIONAL_ALLIANCES: RegionalAlliance[] = [

@@ -44,7 +44,7 @@ No Critical finding within the supported synthetic, single-host modes. One High 
 - `bun run dev` listens on all interfaces. Use the explicit loopback command on shared networks.
 - `@google/genai`, `express`, `dotenv`, `leaflet` and `autoprefixer` are declared but never imported. Left alone to keep the lockfile unchanged.
 - The INT-02 and SEC-01 adapter stores its test canary strings inside each vault record.
-- `package.json` still uses the template name `react-example`.
+- ~~`package.json` still uses the template name `react-example`.~~ Fixed in MAIN-02.
 
 ## Future improvement
 

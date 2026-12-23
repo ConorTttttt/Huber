@@ -4,13 +4,15 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 ## Current work
 
-[MAIN-01](MAIN01_INTEGRATION.md) consolidates [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md) into one baseline. [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
+**`main` is the authoritative application baseline**, from merge commit `1a5cf63` onward. Start every new branch from `main`. The earlier milestone branches are evidence and take no new work.
 
-**Recommended next: AUTH-01.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee.
+It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
+
+**Recommended next: AUTH-01.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
 
 ## Next milestones
 
-All are proposals. None is implemented by MAIN-01.
+All are proposals and none has started. Six have full [implementation specifications](specs/README.md): AUTH-01, REL-01, GEO-02, SEC-02, RT-01 and MOBILE-01.
 
 ```mermaid
 flowchart LR
@@ -28,12 +30,16 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 
 ### AUTH-01 — retained authority history
 
+[Full specification](specs/AUTH-01.md)
+
 - **Scope:** give the Market an independently retained head that detects rollback. Rows instead of one JSON state, encrypted storage, a retention limit, and one shared definition of which phases hold a driver.
 - **Depends on:** MAIN-01. **Inputs:** HC-03, HC-04, R02 epoch fencing, R03 witness, [interface notes](../architecture/AGENT_KEY_CUSTODY.md).
 - **Accept when:** restoring any older Market store is refused while the witness survives. Two writers cannot both commit at one revision. Exact retries return the original outcome after failover and key rotation. Losing the witness stops new bookings and keeps active holds. Existing agreements still verify.
 - **Risks:** restoring every trust root at once stays undetectable. The witness becomes an availability dependency. HC-04's full-image format must not be reused.
 
 ### SEC-02 — independent devices, identity recovery, adjudication
+
+[Full specification](specs/SEC-02.md)
 
 - **Scope:** enrol participants administered separately from the Market. Recover or succeed a lost signing identity. Add an authorised, audited transition that can release holds. Add certificate renewal and DNA membership proof.
 - **Depends on:** AUTH-01, because a release decision must not be rolled back. **Inputs:** SEC-01, HC-04 review policy, R03, R04. R08 would help but does not exist.
@@ -42,12 +48,16 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 
 ### REL-01 — Holochain runtime reliability
 
+[Full specification](specs/REL-01.md)
+
 - **Scope:** explain and reduce SQLite lock errors and closed connections. Test delayed and partitioned networking, long runs and restarts.
 - **Depends on:** MAIN-01. Can run alongside AUTH-01. **Inputs:** HC-03 runtime notes, INT-02 and MAIN-01 diagnostics, R02, R03.
 - **Accept when:** each error class is traced to a cause or an upstream issue. Retries carry identifiers. A multi-hour run with injected partitions loses no evidence. Publication delay is reported as a distribution. The IPv6-disabled exit is reported upstream.
 - **Risks:** causes may lie in Holochain itself. An upgrade changes the DNA and needs its own review.
 
 ### GEO-02 — routing, geocoding, pickup and ETA
+
+[Full specification](specs/GEO-02.md)
 
 - **Scope:** real road routes, address search, pickup choice and ETA behind the existing ports. Quotes based on the route. A v3 agreement that commits to the route privately.
 - **Depends on:** MAIN-01, plus **R05, which has not been supplied**. **Inputs:** ADR-005, R01.
@@ -70,6 +80,8 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 
 ### RT-01 — private live position
 
+[Full specification](specs/RT-01.md)
+
 - **Scope:** share live position between matched parties for one ride. Compare WebSocket relay, Holochain signals and MoQ.
 - **Depends on:** REL-01 and GEO-03. **Inputs:** ADR-006, R04, [holochain-moq review](../architecture/REUSE_ASSESSMENT.md).
 - **Accept when:** only the two parties can read the stream, and access ends with the ride. Delay, gaps and reconnects are measured per transport. Buffers are bounded and nothing is stored. Booking still works with the stream down.
@@ -83,6 +95,8 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 - **Risks:** driver distraction, stale maps, platform licence terms.
 
 ### MOBILE-01 — physical device feasibility
+
+[Full specification](specs/MOBILE-01.md)
 
 - **Scope:** diagnostic Android and iOS apps that run or remotely use a conductor.
 - **Depends on:** SEC-02 and REL-01. **Inputs:** ADR-004, R04 benchmark list.

@@ -12,6 +12,13 @@ Development alpha, subject to maintainer approval. Synthetic data only.
 - Seeded exclusivity schedules and an independently produced agreement-format vector.
 - Independent review, release readiness, consolidation record, ADR-010 and an index of pinned experiments.
 
+- A SEC-01 job in the manual Holochain workflow, and implementation specifications for six milestones.
+
+### Changed
+
+- The product name is Huber throughout. The visual design is unchanged.
+- Web and root Rust packages are versioned 0.1.0-alpha.1.
+
 ### Fixed
 
 - A suspension racing a retention acknowledgement no longer leaves a ride stuck in Recording after resume.
