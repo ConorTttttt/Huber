@@ -1,4 +1,4 @@
-import {hc, geo, isDriver, integrated, useBooking} from './services/useBooking';
+import {hc, geo, isDriver, integrated, misconfigured, useBooking} from './services/useBooking';
 import {closed, MarketJourney} from './components/MarketJourney';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -64,7 +64,7 @@ function createDefaultSchedule(): RideScheduleConfig {
 }
 
 export default function App() {
-  if (hc && !integrated) return <main>Unknown Holochain actor. Choose a configured session.</main>;
+  if (misconfigured) return <main role="alert">Unknown {hc ? 'Holochain actor' : 'booking actor'}. Choose a configured session.</main>;
   return <Marketplace />;
 }
 

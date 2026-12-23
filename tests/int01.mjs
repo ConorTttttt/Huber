@@ -37,6 +37,11 @@ const click = (p, name) => p.getByRole('button', {name,exact:true}).click();
 try {
   await start();
   browser = await chromium.launch({executablePath: process.env.CHROMIUM});
+  // A named mode with an unknown actor stops. It must never render the simulation.
+  const unknown = await page(9);
+  await unknown.getByRole('alert').waitFor();
+  assert.equal(await unknown.getByRole('navigation').count(), 0);
+  await unknown.close();
   driver = await page(geo ? 4 : 1);
   rider = await page(2);
   if (geo) await see(rider, 'No drivers available');

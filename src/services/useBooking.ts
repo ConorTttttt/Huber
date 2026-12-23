@@ -8,6 +8,8 @@ export const geo = hc || params.has('geo01');
 export const actor = Number(params.get(secure ? 'sec01' : hc ? 'int02' : geo ? 'geo01' : 'int01'));
 export const integrated = (geo ? [1,2,3,4,5] : [1,2,3]).includes(actor);
 export const isDriver = integrated && [1,4,5].includes(actor);
+// A named mode with an unknown actor must stop, never fall through to the simulation.
+export const misconfigured = !integrated && ['sec01', 'int02', 'geo01', 'int01'].some(mode => params.has(mode));
 const key = (secure ? 'sec01.v1.' : hc ? 'int02.v2.' : 'int01.v1.') + actor;
 const storage = hc ? sessionStorage : localStorage;
 const sessionKey = key + '.session';
