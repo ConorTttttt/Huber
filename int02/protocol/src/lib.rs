@@ -94,6 +94,29 @@ mod tests {
             outcome: "Confirmed".into(),
         };
         let s = encode(&t);
+        // Vector produced outside Rust. Changing it orphans every retained agreement, so
+        // introduce a new version instead of editing these bytes.
+        let expected = format!(
+            concat!(
+                r#"{{"domain":"huber.ride","version":2,"market":1,"epoch":7,"request":42,"#,
+                r#""reservation":"1-7-42","passenger":"{}","driver":"{}","quote":"{}","#,
+                r#""authority":"{}","revision":5,"expiry":100,"outcome":"Confirmed"}}"#
+            ),
+            t.passenger, t.driver, t.quote, t.authority
+        );
+        let hash = "1745a9765675faeb918dbe7eb8d45bef8d15edce135f0c9b4d912a5149889b35";
+        assert_eq!(s, expected);
+        assert_eq!(digest(&t), hash);
+        assert_eq!(
+            t.consent("driver"),
+            format!(r#"["huber.consent",2,"driver","{hash}"]"#)
+        );
+        let receipt = format!(r#"["huber.commit",2,"{hash}",5,"Confirmed"]"#);
+        assert_eq!(t.receipt(), receipt);
+        assert_eq!(
+            t.retained("passenger"),
+            encode(("huber.retained", 2, "passenger", receipt))
+        );
         assert_eq!(Terms::parse(&s), Some(t.clone()));
         for altered in [
             format!(" {s}"),
