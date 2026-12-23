@@ -1,3 +1,5 @@
+import {hc, geo, isDriver, integrated, misconfigured, useBooking} from './services/useBooking';
+import {closed, MarketJourney} from './components/MarketJourney';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Car,
@@ -33,8 +35,8 @@ import {
   UserPreferences,
   WalletSnapshot,
 } from './services/holochainAdapter';
-import { getHolochainAdapter } from './services/mockUnytAdapter';
-import { calculateFareSplit, FareBreakdown, GeoPoint } from './services/unytPricing';
+import { getProvider } from './services/provider';
+import { interpolatePointOnRoute, calculateFareSplit, FareBreakdown, GeoPoint } from './services/unytPricing';
 import { RideshareMap } from './components/RideshareMap';
 import { AllianceSwitcherModal } from './components/AllianceSwitcherModal';
 import { RiderBookingSheet } from './components/RiderBookingSheet';
@@ -42,7 +44,7 @@ import { PlanFieldTarget, PlanRideSheet } from './components/PlanRideSheet';
 import { ScheduleRideSheet } from './components/ScheduleRideSheet';
 import { UpcomingRidesDrawer } from './components/UpcomingRidesDrawer';
 import { SplitFareDrawer } from './components/SplitFareDrawer';
-import { LiveTripSheet } from './components/LiveTripSheet';
+import { LiveTripSheet, TripPanel } from './components/LiveTripSheet';
 import { VerifiedReceiptView } from './components/VerifiedReceiptView';
 import { DriverDashboard } from './components/DriverDashboard';
 import { WalletIdentityView } from './components/WalletIdentityView';
@@ -62,14 +64,19 @@ function createDefaultSchedule(): RideScheduleConfig {
 }
 
 export default function App() {
-  const adapter = useMemo(() => getHolochainAdapter(), []);
+  if (misconfigured) return <main role="alert">Unknown {hc ? 'Holochain actor' : 'booking actor'}. Choose a configured session.</main>;
+  return <Marketplace />;
+}
+
+function Marketplace() {
+  const { adapter, mode, routing, discovery, pricing, wallet: walletPort } = getProvider();
 
   // Theme & desktop panel state
   const [darkMode, setDarkMode] = useState(false);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
   // Navigation & mode state
-  const [activeTab, setActiveTab] = useState<MobileTab>('ride');
+  const [activeTab, setActiveTab] = useState<MobileTab>(isDriver ? 'driver' : 'ride');
   const [allianceModalOpen, setAllianceModalOpen] = useState(false);
   const [recenterTrigger, setRecenterTrigger] = useState(0);
 
@@ -91,6 +98,7 @@ export default function App() {
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>([]);
   const [pickup, setPickup] = useState<LocationOption | null>(null);
   const [stops, setStops] = useState<LocationOption[]>([]);
+  const booking = useBooking(pickup?.id);
   const [dropoff, setDropoff] = useState<LocationOption | null>(null);
   const [searchResults, setSearchResults] = useState<LocationOption[]>([]);
   const [pinTarget, setPinTarget] = useState<PlanFieldTarget | null>(null);
@@ -183,9 +191,9 @@ export default function App() {
     async (alliance: RegionalAlliance) => {
       const [places, defPickup, locations, nearby, idInfo] = await Promise.all([
         adapter.getSavedPlaces(alliance.id),
-        adapter.getDefaultPickup(alliance.id),
-        adapter.searchLocations(alliance.id, ''),
-        adapter.getNearbyDrivers(alliance.id),
+        routing.getDefaultPickup(alliance.id),
+        routing.searchLocations(alliance.id, ''),
+        discovery.getNearbyDrivers(alliance.id),
         adapter.getIdentity(),
       ]);
       setSavedPlaces(places);
@@ -208,7 +216,7 @@ export default function App() {
           adapter.getActiveAlliance(),
           adapter.getSyncHealth(),
           adapter.getDriverEarnings(),
-          adapter.getWalletSnapshot(),
+          walletPort.getWalletSnapshot(),
           adapter.getActiveTrip(),
           adapter.getUpcomingReservations(),
           adapter.getUserPreferences(),
@@ -217,11 +225,12 @@ export default function App() {
 
       if (!mounted) return;
       setAlliances(all);
-      setActiveAlliance(current);
+      const region = integrated ? all.find(a => a.id === 'lancaster-coop')! : current;
+      setActiveAlliance(region);
       setSyncHealth(health);
       setDriverEarnings(earnings);
       setWallet(walletSnap);
-      setActiveTrip(currentTrip);
+      if (!integrated) setActiveTrip(currentTrip);
       setReservations(upcoming);
       setUserPreferences(prefs);
       setRecentPeers(peers);
@@ -233,7 +242,7 @@ export default function App() {
       setDriverActiveJob(adapter.getDriverActiveJob());
       setWalletLoading(false);
 
-      await loadAllianceData(current);
+      await loadAllianceData(region);
     })();
 
     const unsubscribe = adapter.subscribe((event) => {
@@ -242,7 +251,7 @@ export default function App() {
           setDrivers(event.drivers);
           break;
         case 'trip_updated':
-          setActiveTrip(event.trip);
+          if (!integrated) setActiveTrip(event.trip);
           break;
         case 'reservations_updated':
           setReservations(event.reservations);
@@ -312,7 +321,7 @@ export default function App() {
     }
     let cancelled = false;
     setQuoteLoading(true);
-    adapter
+    pricing
       .quoteTrip(pickup, dropoff, {
         stops,
         applyVouchers,
@@ -398,7 +407,7 @@ export default function App() {
   const handlePinAdjusted = useCallback(
     (coords: GeoPoint) => {
       if (!activeAlliance || !pinTarget) return;
-      const resolved = adapter.reverseGeocode(activeAlliance.id, coords);
+      const resolved = routing.reverseGeocode(activeAlliance.id, coords);
       setPinPreviewLocation(resolved);
 
       if (pinTarget.type === 'pickup') {
@@ -450,7 +459,7 @@ export default function App() {
   const handleSearchAllianceLocations = useCallback(
     (query: string) => {
       if (!activeAlliance) return Promise.resolve([]);
-      return adapter.searchLocations(activeAlliance.id, query);
+      return routing.searchLocations(activeAlliance.id, query);
     },
     [adapter, activeAlliance]
   );
@@ -459,7 +468,7 @@ export default function App() {
     if (!activeAlliance) {
       return pickup!;
     }
-    const def = await adapter.getDefaultPickup(activeAlliance.id);
+    const def = await routing.getDefaultPickup(activeAlliance.id);
     setPickup(def);
     return def;
   }, [adapter, activeAlliance, pickup]);
@@ -499,6 +508,7 @@ export default function App() {
 
   const handleConfirmRide = async () => {
     if (!pickup || !dropoff) return;
+    if (adapter.getLatencyProfile() === 'offline' || activeTrip) return;
     await adapter.requestRide({
       pickup,
       stops,
@@ -631,6 +641,19 @@ export default function App() {
     }));
   };
 
+  const live = booking.snapshot?.trips.find(t => !closed(t));
+  useEffect(() => {
+    if (!live || isDriver || !searchResults.length) return;
+    setPickup(searchResults.find(p => p.id === live.route[0])!);
+    setDropoff(searchResults.find(p => p.id === live.route[1])!);
+  }, [live, searchResults]);
+  const journey = integrated ? <MarketJourney booking={booking} places={searchResults.slice(0, 4)}
+    pickup={pickup} dropoff={dropoff} select={(i, place) => i ? setDropoff(place) : setPickup(place)} /> : undefined;
+
+  const onRoute = live && ['InProgress', 'Halfway', 'Reported'].includes(live.phase);
+  const marker = onRoute && quoteData?.routePolyline.length
+    ? interpolatePointOnRoute(quoteData.routePolyline, live.phase === 'Reported' ? 1 : live.phase === 'Halfway' ? 0.5 : 0)
+    : live && ['DriverArrived', 'PickupVerified'].includes(live.phase) ? pickup?.coords : null;
   const appMode: AppMode = activeTab === 'driver' ? 'driver' : 'rider';
   const showReceiptScreen =
     activeTab === 'ride' && activeTrip?.phase === 'arrived_settled' && Boolean(activeTrip.receipt);
@@ -780,20 +803,23 @@ export default function App() {
         aria-label="CoRide mobile application"
         className="relative flex h-dvh w-full flex-col overflow-hidden bg-white dark:bg-[#0B0E11] lg:h-[844px] lg:w-[390px] lg:shrink-0 lg:rounded-[40px] lg:border-[7px] lg:border-slate-900 lg:shadow-[0_24px_70px_rgba(15,23,42,0.22)] dark:lg:border-[#1E242E] dark:lg:shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
       >
+        <div className="shrink-0 bg-slate-900 py-1 text-center text-[11px] font-semibold text-white">
+          {hc ? 'Holochain development · Synthetic trips · No payment' : integrated ? 'Local Rust booking · Wallet & maps simulated' : mode === 'simulation' && 'Simulation · Demo identities and trips · No real payments'}
+        </div>
         {/* Resilient Zero-Arc Offline / Reconnecting Banner (never blocks UI) */}
-        {syncHealth.status === 'reconnecting' && (
+        {!integrated && syncHealth.status === 'reconnecting' && (
           <div
             role="status"
             className="z-40 flex items-center justify-between gap-2 bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 select-none"
           >
             <span className="inline-flex items-center gap-1.5 truncate">
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
-              Peer network offline · Actions queued locally
+              Offline · New bookings unavailable
             </span>
             <button
               type="button"
               onClick={() => {
-                setLatencyProfile('normal');
+                handleLatencyChange('normal');
                 adapter.triggerManualPeerSync();
               }}
               className="shrink-0 rounded-md bg-slate-950/15 px-2 py-0.5 text-[11px] font-bold hover:bg-slate-950/25"
@@ -818,7 +844,9 @@ export default function App() {
               <RideshareMap
                 alliance={activeAlliance}
                 darkMode={darkMode}
-                drivers={drivers}
+                drivers={integrated ? (live ? [] : booking.candidates.map(c => ({
+                  id: String(c.driver), heading: 0, position: {lat: c.lat, lng: c.lng},
+                }))) : drivers}
                 pickupCoords={activeTrip?.pickup.coords ?? pickup.coords}
                 pickupLabel={activeTrip?.pickup.name ?? pickup.name}
                 stops={activeTrip?.stops ?? stops}
@@ -837,24 +865,25 @@ export default function App() {
                 activeDriverPosition={
                   activeTrip && activeTrip.phase !== 'searching'
                     ? activeTrip.driverPosition
-                    : null
+                    : marker
                 }
                 activeDriverHeading={activeTrip?.driverHeading ?? 0}
                 selectedDriverId={
-                  matchingMode === 'choose_driver' ? selectedDriverId : null
+                  geo && booking.choice ? String(booking.choice.driver) : matchingMode === 'choose_driver' ? selectedDriverId : null
                 }
-                tripPhase={activeTrip?.phase ?? 'idle'}
+                tripPhase={onRoute ? 'in_progress' : activeTrip?.phase ?? 'idle'}
                 adjustingPickup={Boolean(pinTarget)}
                 pinModeLabel={pinModeLabel}
                 pinPreviewLabel={pinPreviewLocation?.name ?? pickup.name}
                 pinTargetCoords={pinPreviewLocation?.coords ?? pickup.coords}
-                bottomPadding={mapBottomPadding}
+                bottomPadding={live ? 305 : mapBottomPadding}
                 recenterTrigger={recenterTrigger}
                 isVisible={
                   activeTab === 'ride' && !(showReceiptScreen && activeTrip && activeTrip.receipt)
                 }
                 onPickupAdjusted={handlePinAdjusted}
                 onSelectDriver={(id) => {
+                  if (geo) return booking.choose(Number(id));
                   setSelectedDriverId(id);
                   if (dropoff) setMatchingMode('choose_driver');
                 }}
@@ -888,6 +917,7 @@ export default function App() {
                     {activeAlliance && (
                       <button
                         type="button"
+                        disabled={integrated}
                         onClick={() => setAllianceModalOpen(true)}
                         aria-label="Switch Regional Rideshare Alliance"
                         className="pointer-events-auto flex h-11 max-w-[82%] items-center gap-2 rounded-full border border-slate-200/80 bg-white/95 px-3.5 text-left shadow-md backdrop-blur-md transition-colors hover:bg-white dark:border-slate-700/80 dark:bg-[#12161C]/95 dark:hover:bg-[#181E27]"
@@ -912,7 +942,7 @@ export default function App() {
 
                   {/* Collapsible Floating Demo Simulation Pill (Rider Profile, Low-Supply, Splits & Trip shortcuts) */}
                   <div className="pointer-events-auto">
-                    <FloatingSimPill
+                    {!integrated && <FloatingSimPill
                       actions={simActions}
                       toggles={simToggles}
                       riderProfile={userPreferences.riderProfile}
@@ -920,7 +950,7 @@ export default function App() {
                         handleUpdatePreferences({ riderProfile: profile });
                       }}
                       topOffsetClass="top-16"
-                    />
+                    />}
                   </div>
 
                   {/* Subtle peer syncing indicator (only during high-latency fetches) */}
@@ -943,7 +973,11 @@ export default function App() {
                     >
                       <LocateFixed className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     </button>
-                    {activeTrip ? (
+                    {live ? (
+                      <TripPanel>
+                        <div className="sheet-scroll max-h-[52dvh] overflow-y-auto">{journey}</div>
+                      </TripPanel>
+                    ) : activeTrip ? (
                       <LiveTripSheet
                         trip={activeTrip}
                         onSendMessage={(text) => adapter.sendTripMessage(text)}
@@ -957,6 +991,8 @@ export default function App() {
                       activeAlliance &&
                       pickup && (
                         <RiderBookingSheet
+                          journey={journey}
+                          offline={latencyProfile === 'offline'}
                           alliance={activeAlliance}
                           pickup={pickup}
                           stops={stops}
@@ -1092,9 +1128,11 @@ export default function App() {
           {activeTab === 'driver' && activeAlliance && driverEarnings && (
             <div className="relative z-10 h-full bg-white dark:bg-[#0B0E11]">
               <DriverDashboard
+                journey={journey}
+                offline={latencyProfile === 'offline'}
                 alliance={activeAlliance}
-                online={driverOnline}
-                togglingOnline={togglingOnline}
+                online={integrated ? !!booking.snapshot?.available : driverOnline}
+                togglingOnline={integrated ? !booking.connected || !!booking.queue.length : togglingOnline}
                 earnings={driverEarnings}
                 incomingRequest={incomingRequest}
                 activeJob={driverActiveJob}
@@ -1102,17 +1140,17 @@ export default function App() {
                 onToggleWomenRiderPreference={(next) => {
                   handleUpdatePreferences({ driverWomenRiderPreference: next });
                 }}
-                onToggleOnline={handleToggleDriverOnline}
+                onToggleOnline={integrated ? next => booking.send(next ? 'Available' : 'Away') : handleToggleDriverOnline}
                 onAcceptRequest={(id) => adapter.acceptIncomingRequest(id)}
                 onDeclineRequest={(id) => adapter.declineIncomingRequest(id)}
                 onAdvanceJob={() => adapter.advanceDriverJobStage()}
                 onSettleRaveBatch={async () => {
-                  await adapter.settlePendingRaveBatch();
+                  return Boolean(await walletPort.settlePendingRaveBatch());
                 }}
                 onOpenAllianceSwitcher={() => setAllianceModalOpen(true)}
               />
               {/* Collapsible Floating Demo Simulation Pill (Driver incoming request trigger) */}
-              <FloatingSimPill actions={simActions} placement="bottom-right" />
+              {!integrated && <FloatingSimPill actions={simActions} placement="bottom-right" />}
             </div>
           )}
 
@@ -1127,6 +1165,7 @@ export default function App() {
                 loading={walletLoading}
                 onUpdatePreferences={handleUpdatePreferences}
                 onManualSync={async () => {
+                  handleLatencyChange('normal');
                   await adapter.triggerManualPeerSync();
                 }}
               />
@@ -1152,7 +1191,8 @@ export default function App() {
         >
           <button
             type="button"
-            onClick={() => setActiveTab('ride')}
+            disabled={hc && isDriver}
+            onClick={() => isDriver ? location.assign(geo ? '?geo01=2' : '?int01=2') : setActiveTab('ride')}
             aria-current={activeTab === 'ride' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
               activeTab === 'ride'
@@ -1166,7 +1206,8 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('driver')}
+            disabled={hc && !isDriver}
+            onClick={() => integrated && !isDriver ? location.assign(geo ? '?geo01=1' : '?int01=1') : setActiveTab('driver')}
             aria-current={activeTab === 'driver' ? 'page' : undefined}
             className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
               activeTab === 'driver'
@@ -1176,13 +1217,14 @@ export default function App() {
           >
             <Car className="h-5 w-5" />
             <span>Driver</span>
-            {incomingRequest && activeTab !== 'driver' && (
+            {!integrated && incomingRequest && activeTab !== 'driver' && (
               <span className="absolute top-2 right-[32%] h-2 w-2 rounded-full bg-emerald-600" />
             )}
           </button>
 
           <button
             type="button"
+            disabled={hc}
             onClick={() => setActiveTab('wallet')}
             aria-current={activeTab === 'wallet' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
@@ -1198,7 +1240,7 @@ export default function App() {
       </main>
 
       {/* Collapsible Desktop Side Simulation Panel */}
-      {activeAlliance && (
+      {!integrated && activeAlliance && (
         <DesktopSimPanel
           collapsed={panelCollapsed}
           onToggleCollapse={() => setPanelCollapsed((c) => !c)}

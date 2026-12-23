@@ -499,7 +499,7 @@ export function SplitFareDrawer({
                               {isSigned ? (
                                 <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400">
                                   <CheckCircle2 className="h-3 w-3" />
-                                  Accepted · Signed
+                                  Accepted · Simulated
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-amber-700 dark:text-amber-400">

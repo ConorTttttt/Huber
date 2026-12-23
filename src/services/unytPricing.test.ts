@@ -297,3 +297,17 @@ test('Custom % and Custom £ split modes validate totals and return clear errors
 });
 
 
+
+test('Lancaster quote matches the shared Rust minor-unit fixture', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const file = new URL('../../fixtures/lancaster.json', import.meta.url);
+  const { estimate, fare } = JSON.parse(await readFile(file, 'utf8'));
+  const result = calculateSmartAgreementFare(
+    estimate.metres / 1000, estimate.travel_seconds / 60, lancasterSheet
+  );
+  assert.deepEqual({
+    driver: Math.round(result.driverNetPayout * 100),
+    cooperative: Math.round(result.coopFeeAmount * 100),
+    total: Math.round(result.totalPaymentUnits * 100),
+  }, fare);
+});

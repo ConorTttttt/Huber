@@ -51,6 +51,7 @@ function driverCoopBadge(driver: PeerDriver): string {
 }
 
 interface RiderBookingSheetProps {
+  journey?: React.ReactNode;
   alliance: RegionalAlliance;
   pickup: LocationOption;
   stops: LocationOption[];
@@ -99,11 +100,13 @@ interface RiderBookingSheetProps {
   onMatchingModeChange: (mode: 'quick_match' | 'choose_driver') => void;
   onSelectDriver: (driverId: string) => void;
   onToggleVouchers: () => void;
+  offline: boolean;
   onConfirmRide: () => void;
   onConfirmReserve: () => void;
 }
 
 export function RiderBookingSheet({
+  journey,
   alliance,
   pickup,
   stops,
@@ -145,6 +148,7 @@ export function RiderBookingSheet({
   onMatchingModeChange,
   onSelectDriver,
   onToggleVouchers,
+  offline,
   onConfirmRide,
   onConfirmReserve,
 }: RiderBookingSheetProps) {
@@ -181,6 +185,13 @@ export function RiderBookingSheet({
     }
     return [...base].sort((a, b) => a.driver.etaMinutes - b.driver.etaMinutes);
   }, [quoteData?.driverQuotes, effectiveFilter, matchingMode, preferWomanDriver]);
+
+  if (journey) return (
+    <div className="sheet-scroll max-h-[57dvh] overflow-y-auto rounded-t-3xl bg-white px-5 pb-5 pt-3 shadow-xl dark:bg-[#12161C]">
+      <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
+      {journey}
+    </div>
+  );
 
   // Mode 1: Centre-locked "Set on map" sheet (supports Pickup, Stop 1-3, or Drop-off)
   if (pinTarget) {
@@ -923,7 +934,7 @@ export function RiderBookingSheet({
         <div className="border-t border-slate-100 px-5 pt-3 pb-4 dark:border-slate-800/80">
           <button
             type="button"
-            disabled={quoteLoading || !displayBreakdown || showWomenLowSupplyFallback}
+            disabled={offline || quoteLoading || !displayBreakdown || showWomenLowSupplyFallback}
             onClick={isReservedSchedule ? onConfirmReserve : onConfirmRide}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
           >

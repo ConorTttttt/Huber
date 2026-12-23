@@ -1,0 +1,6 @@
+# Compiler used for the recorded evidence. The WASM target is only needed for int02/.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]
