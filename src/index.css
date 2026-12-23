@@ -76,7 +76,7 @@
 }
 
 /* Pickup emerald radar ring pulse */
-@keyframes coride-radar {
+@keyframes huber-radar {
   0% {
     transform: scale(0.75);
     opacity: 0.7;
@@ -91,12 +91,12 @@
   }
 }
 
-.coride-radar-ring {
-  animation: coride-radar 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+.huber-radar-ring {
+  animation: huber-radar 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .coride-radar-ring {
+  .huber-radar-ring {
     animation: none;
   }
 }

@@ -9,7 +9,7 @@ All items are open unless recorded as decided in a maintainer-approved ADR. Prio
 | Q03 | P0 | Driver and passenger multi-device/recovery policy | Simulate duplicate requests, restart after commit, stale leases; explicit reconcile and release transitions |
 | Q04 | P0 | Local development toolchain and tests | Record exact supported Bun/Rust/Holochain versions, run baseline, pin reproducible test commands |
 | Q05 | P0 | Minimal DNA and public data allow-list | Review actions, link tags, authors, grants and timing; inspect real public DHT across conductors with synthetic records |
-| Q06 | P0 | Naming/branding and repository license | Maintainer decides Huber vs CoRide and license; do not overwrite existing design or adopt report license silently |
+| Q06 | P0 | Repository license | Name decided 2026-12-23: Huber. License still needs a maintainer decision; do not adopt a report's license silently |
 | Q07 | P1 | Witness backend (single process → OpenRaft/etcd/transactional alternative) | Race and crash test; operational comparison, linearizable read/write semantics, quorum outage behaviour |
 | Q08 | P1 | Witness trust and operator changes | Define trust root, signing-key rotation, revocation, incident/partition response, authority for drivers across markets |
 | Q09 | P1 | Holochain runtime and versions | Verify selected release, supported SDK pairing, issues/patch applicability, zero-arc and clone upgrades empirically |

@@ -68,13 +68,13 @@ export function DesktopSimPanel({
 
   return (
     <aside
-      aria-label="CoRide simulation controls"
+      aria-label="Huber simulation controls"
       className="hidden w-[308px] shrink-0 flex-col rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm lg:flex dark:border-slate-800 dark:bg-[#12161C]"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-            CoRide
+            Huber
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Holochain & Unyt peer sandbox

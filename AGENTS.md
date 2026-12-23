@@ -11,7 +11,7 @@ Build an original, reliable ride-hailing marketplace with a familiar rider/drive
 5. Inspect current source, tests, lockfiles, Git state and any nested AGENTS.md. Implementation records under docs/development state what exists; the roadmap and ADRs are proposals.
 
 ## Engineering boundaries
-- Retain the existing React/Vite/Tailwind/MapLibre web prototype and original UI assets. Refactor behind its adapter interface; do not replace it wholesale or silently rename CoRide/Huber. Real Android/iOS shells are later gated work.
+- Retain the existing React/Vite/Tailwind/MapLibre web prototype and original UI assets. Refactor behind its adapter interface; do not replace it wholesale. The product name is Huber. Real Android/iOS shells are later gated work.
 - Separate UI, pure domain/protocol logic, persistence, booking coordination, discovery, Holochain and realtime adapters. Keep Holochain APIs out of pure domain logic.
 - Keep exact location, passenger identifiers, contact/vehicle details, push tokens, credentials and private receipts out of public DHT entries, link tags, action metadata where applicable, telemetry, and Git. Never publish continuous presence/GPS history to the DHT. Public data must be deliberately minimised and reviewed for linkability.
 - Booking is an explicit state machine. Offer/acceptance is not confirmation. Atomically reserve both the driver and request; guard the passenger's active ride separately or make one-active-request creation a coordinator invariant. Enforce idempotency, epochs/fences, expiry, cancellation, and durable recovery. No new confirmed bookings offline or without the authority. Never infer exclusivity from gossip, source-chain timestamps or a cache.
@@ -31,8 +31,9 @@ Build an original, reliable ride-hailing marketplace with a familiar rider/drive
 ## Definition of done
 A reproducible slice, tested success and failure paths, no regression to original UX, privacy boundary respected, no false claims, documented limitations, migration/rollback implications noted, and a small reviewable diff. If implementation conflicts with a proposed research recommendation, pause to record the trade-off instead of silently hardcoding it.
 
-## Current baseline (MAIN-01)
+## Current baseline
 
+- `main` is the authoritative application baseline. Branch from it, not from the milestone branches.
 - Read the [independent review](docs/development/INDEPENDENT_CODE_REVIEW.md) for open findings and the [README](README.md) for modes, commands and the repository map.
 - Use Bun with the frozen lock and the compiler in `rust-toolchain.toml`. Run the README checks in both languages when shared fixtures change.
 - Bookings are decided only by `crates/int01` over `huber-core`. Do not add booking rules to TypeScript, the bridge or a zome.

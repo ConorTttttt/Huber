@@ -89,7 +89,7 @@ export function SplitFareDrawer({
 
   useEffect(() => {
     if (!open) return;
-    const inviteUri = `coride://split/${draft.inviteToken}?total=${totalAmount.toFixed(2)}`;
+    const inviteUri = `huber://split/${draft.inviteToken}?total=${totalAmount.toFixed(2)}`;
     QRCode.toDataURL(inviteUri, {
       width: 196,
       margin: 1,
@@ -237,7 +237,7 @@ export function SplitFareDrawer({
 
   const handleCopyInvite = async () => {
     try {
-      await navigator.clipboard.writeText(`coride://split/${draft.inviteToken}`);
+      await navigator.clipboard.writeText(`huber://split/${draft.inviteToken}`);
       setCopiedInvite(true);
       setTimeout(() => setCopiedInvite(false), 1800);
     } catch {

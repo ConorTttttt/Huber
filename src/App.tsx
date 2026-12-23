@@ -800,7 +800,7 @@ function Marketplace() {
     <div className="min-h-dvh w-full bg-slate-100 text-slate-900 transition-colors dark:bg-[#07090C] dark:text-slate-100 lg:flex lg:items-center lg:justify-center lg:gap-8 lg:px-8 lg:py-6">
       {/* Main Responsive Mobile Viewport (edge-to-edge on mobile, centred 390x844 phone frame on desktop) */}
       <main
-        aria-label="CoRide mobile application"
+        aria-label="Huber mobile application"
         className="relative flex h-dvh w-full flex-col overflow-hidden bg-white dark:bg-[#0B0E11] lg:h-[844px] lg:w-[390px] lg:shrink-0 lg:rounded-[40px] lg:border-[7px] lg:border-slate-900 lg:shadow-[0_24px_70px_rgba(15,23,42,0.22)] dark:lg:border-[#1E242E] dark:lg:shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
       >
         <div className="shrink-0 bg-slate-900 py-1 text-center text-[11px] font-semibold text-white">
