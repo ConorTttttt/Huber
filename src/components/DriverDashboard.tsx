@@ -21,6 +21,7 @@ import {
 import { formatGBP, pluralise, truncateKey } from '../services/unytPricing';
 
 interface DriverDashboardProps {
+  journey?: React.ReactNode;
   alliance: RegionalAlliance;
   online: boolean;
   togglingOnline: boolean;
@@ -30,14 +31,16 @@ interface DriverDashboardProps {
   womenRiderPreference: boolean;
   onToggleWomenRiderPreference: (next: boolean) => void;
   onToggleOnline: (next: boolean) => void;
+  offline: boolean;
   onAcceptRequest: (requestId: string) => void;
   onDeclineRequest: (requestId: string) => void;
   onAdvanceJob: () => void;
-  onSettleRaveBatch: () => Promise<void>;
+  onSettleRaveBatch: () => Promise<boolean>;
   onOpenAllianceSwitcher: () => void;
 }
 
 export function DriverDashboard({
+  journey,
   alliance,
   online,
   togglingOnline,
@@ -47,6 +50,7 @@ export function DriverDashboard({
   womenRiderPreference,
   onToggleWomenRiderPreference,
   onToggleOnline,
+  offline,
   onAcceptRequest,
   onDeclineRequest,
   onAdvanceJob,
@@ -60,8 +64,8 @@ export function DriverDashboard({
   const handleSettleBatch = async () => {
     setSettling(true);
     try {
-      await onSettleRaveBatch();
-      setSettledToast('Aggregated RAVE batch settled to your Payment Units balance.');
+      if (!await onSettleRaveBatch()) return;
+      setSettledToast('Simulated payout added to the demo balance.');
       setTimeout(() => setSettledToast(null), 3500);
     } finally {
       setSettling(false);
@@ -78,6 +82,7 @@ export function DriverDashboard({
           </h1>
           <button
             type="button"
+            disabled={!!journey}
             onClick={onOpenAllianceSwitcher}
             className="mt-0.5 text-left text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
           >
@@ -137,7 +142,7 @@ export function DriverDashboard({
             </button>
           </div>
 
-          {online && !incomingRequest && !activeJob && (
+          {!journey && online && !incomingRequest && !activeJob && (
             <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               <span>Listening on {alliance.name} local peer dispatch…</span>
@@ -145,6 +150,7 @@ export function DriverDashboard({
           )}
         </div>
 
+        {journey ?? <>
         {/* Two-Way Women Rider Preference Setting */}
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 dark:border-slate-800 dark:bg-[#12161C]">
           <div className="flex items-center justify-between gap-3">
@@ -270,6 +276,7 @@ export function DriverDashboard({
                 </button>
                 <button
                   type="button"
+                  disabled={offline}
                   onClick={() => onAcceptRequest(incomingRequest.id)}
                   className="flex h-11 items-center justify-center rounded-xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
@@ -312,7 +319,7 @@ export function DriverDashboard({
             >
               <CheckCircle2 className="h-4 w-4" />
               {activeJob.stage === 'heading_to_pickup'
-                ? 'Verify PIN & start trip'
+                ? 'Simulate PIN check & start'
                 : 'Complete trip & issue RAVE'}
             </button>
           </div>
@@ -362,7 +369,7 @@ export function DriverDashboard({
                   Aggregated RAVE Payouts
                 </div>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Bundle signed trip receipts into a single settlement into your{' '}
+                  Bundle demo trip receipts into a simulated payout to your{' '}
                   {earnings.paymentUnitCode} balance.
                 </p>
               </div>
@@ -384,7 +391,7 @@ export function DriverDashboard({
 
             <button
               type="button"
-              disabled={settling || earnings.pendingAggregatedRavePayout <= 0}
+              disabled={offline || settling || earnings.pendingAggregatedRavePayout <= 0}
               onClick={handleSettleBatch}
               className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-950"
             >
@@ -457,6 +464,7 @@ export function DriverDashboard({
             </div>
           )}
         </div>
+        </>}
       </div>
     </div>
   );

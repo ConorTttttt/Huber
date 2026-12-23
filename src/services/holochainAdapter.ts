@@ -173,7 +173,7 @@ export interface RaveReceipt {
   signedByDriver: boolean;
   ratingGiven?: number;
   endorsementsGiven?: string[];
-  status: 'verified' | 'pending_peer_sync';
+  status: 'simulated' | 'pending_peer_sync';
 }
 
 export interface ActiveTrip {

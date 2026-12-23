@@ -1,0 +1,35 @@
+# Architecture decision records (ADRs)
+
+These are proposed decisions for maintainer review, not approved architecture or implementation claims. They capture initial working boundaries and the experiments that must validate them.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [001](ADR-001-hybrid-architecture.md) | Hybrid agent-centric control/accountability and regional services | Proposed |
+| [002](ADR-002-booking-coordination.md) | Atomic fenced booking authority | Proposed |
+| [003](ADR-003-location-privacy.md) | Off-DHT presence and data minimisation | Proposed |
+| [004](ADR-004-mobile-platform.md) | Retain web prototype; shared Rust, native candidate | Proposed |
+| [005](ADR-005-geospatial-stack.md) | Geospatial ports and open-source candidate stack | Proposed; awaiting R05 |
+| [006](ADR-006-realtime-transport.md) | Replaceable realtime transport; MoQ experiment | Proposed |
+| [007](ADR-007-payments.md) | Explicit simulated settlement and payment port | Proposed |
+| [008](ADR-008-private-agreements.md) | Conditional signatures and bilateral retention for local rides | Proposed |
+| [009](ADR-009-participant-custody.md) | Participant containers, device revocation and loss handling | Proposed |
+
+## Decision lifecycle
+
+Proposed → Accepted (maintainer approval and rationale recorded) → Implemented → Verified (evidence) or Superseded/Rejected. An accepted decision can still have unresolved implementation gates. Record author/date, decision, context, alternatives, trade-offs, test evidence and reconsideration criteria. Never rewrite an accepted ADR to erase history; create a superseding one.
+
+## Template for next ADR
+
+```markdown
+# ADR-00X — Title
+Status: Proposed
+Date:
+Decision owner:
+## Context and sources
+## Decision
+## Alternatives considered
+## Consequences and limits
+## Validation / acceptance gate
+## Reconsider if
+## Approval / evidence
+```
