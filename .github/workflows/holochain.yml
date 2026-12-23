@@ -1,0 +1,48 @@
+# Optional, manual. Five genuine local conductors with synthetic data. Slow and
+# timing-sensitive, so never a required check. SEC-01 needs rootless Docker: run it locally.
+# GitHub offers manual dispatch only once this file is on the default branch.
+name: Holochain integration (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  int02:
+    strategy:
+      fail-fast: false
+      matrix:
+        discovery: ["", "--delayed"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Install locked web dependencies
+        run: |
+          npm install --global bun@1.5.0
+          bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: rustup toolchain install
+      - run: cargo build --locked -p int01
+      - name: Package the hApp
+        working-directory: int02
+        run: |
+          ./bootstrap-linux.sh
+          ./build.sh
+      - name: Signed journey, recovery and sampled privacy checks
+        env:
+          DISCOVERY: ${{ matrix.discovery }}
+        run: |
+          bunx vite --host 127.0.0.1 --port 3000 --strictPort &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
+          cd int02
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install -r requirements.txt
+          export PATH="$PWD/target/bin:$PATH" INT02_HOME="$(mktemp -d)"
+          node ../tests/int02.mjs $DISCOVERY

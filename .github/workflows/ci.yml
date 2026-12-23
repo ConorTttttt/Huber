@@ -1,0 +1,103 @@
+# Lightweight checks only. Conductor campaigns are in holochain.yml and never run here.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Install locked web dependencies
+        run: |
+          npm install --global bun@1.5.0
+          bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run test
+      - run: bun run build
+
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+
+  # Canonical agreement bytes, the pinned HDK/HDI build and offline custody contracts.
+  protocol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Zome formatting, lint and canonical vectors
+        working-directory: int02
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --release --target wasm32-unknown-unknown --all-targets -- -D warnings
+          cargo test --locked -p int02_protocol
+      - name: Package the hApp with checksum-verified Holochain tools
+        working-directory: int02
+        run: |
+          ./bootstrap-linux.sh
+          ./build.sh
+          target/bin/hc dna hash bundle/int02.dna
+      - name: Vault, recovery and session contracts
+        working-directory: int02
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install -r requirements.txt
+          python vault_test.py
+          PYTHONPATH=. python sec01/recovery_test.py
+          node --test sec01/*.test.mjs
+
+  # One Rust Market and Chromium. No conductor, container or real signature.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Install locked web dependencies
+        run: |
+          npm install --global bun@1.5.0
+          bun install --frozen-lockfile
+      - run: rustup toolchain install
+      - run: cargo build --locked -p int01
+      - run: bunx playwright install --with-deps chromium
+      - name: INT-01 and GEO-01 journeys
+        run: |
+          bunx vite --host 127.0.0.1 --port 3000 --strictPort &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
+          node tests/int01.mjs
+          node tests/int01.mjs --geo
