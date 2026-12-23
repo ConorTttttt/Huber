@@ -8,11 +8,12 @@ Provisional. No tag, release or deployment has been made. Subject to maintainer 
 
 | Blocker | Owner |
 |---|---|
-| Maintainer review and approval of the consolidation pull request | Maintainer |
-| All CI jobs passing on that pull request | Automated |
 | **No license.** Others have no clear right to use or contribute | Maintainer |
-| Decide the public name. The app shows CoRide, the repository says Huber | Maintainer |
-| Set versions at release time. `package.json` is `react-example` 0.0.0 and crates are 0.1.0 | Maintainer approval, then a small commit |
+| Approve publishing, then tag a `main` commit with passing CI | Maintainer |
+
+Resolved: MAIN-01 is merged with passing CI, the name is Huber, and package versions are set.
+
+Accepted for a synthetic, single-machine alpha, but blocking any wider use: findings H2 to H4 in the [review](INDEPENDENT_CODE_REVIEW.md#high).
 
 ## Proposed release notes
 
@@ -32,6 +33,8 @@ Simulation, INT-01, GEO-01, INT-02 and SEC-01. See the [README](../../README.md#
 
 ## Versions
 
+Huber's web package and root Rust crates are `0.1.0-alpha.1`. The crates in `int02/` stay at their existing versions: they are part of the pinned hApp build, and a version change could alter the DNA hash for no benefit.
+
 | Component | Version | Pinned by |
 |---|---|---|
 | Holochain, `hc` | 0.7.2 | checksums in `int02/bootstrap-linux.sh` |
@@ -45,7 +48,7 @@ Simulation, INT-01, GEO-01, INT-02 and SEC-01. See the [README](../../README.md#
 
 ## Verification
 
-[Results, commands and what was not run](MAIN01_INTEGRATION.md#results). [Review findings](INDEPENDENT_CODE_REVIEW.md). The Holochain runs needed an [IPv6 workaround](MAIN01_INTEGRATION.md#ipv6-disabled-hosts) specific to the test machine.
+[Post-merge results](MAIN02_VERIFICATION.md), without the earlier IPv6 workaround. [Pre-merge results and what was not run](MAIN01_INTEGRATION.md#results). [Review findings](INDEPENDENT_CODE_REVIEW.md).
 
 ## Known limitations
 
@@ -69,18 +72,14 @@ Consolidation resolved none of these.
 - Coming from a milestone branch: the database schema and signed format are unchanged since SEC-01. State is still disposable. Use fresh state and never open it in another mode.
 - A SEC-01 ride already stuck by finding H1 is not repaired, because its rejection is already stored.
 
-## Recommended merge
+## Publishing, once approved
 
-1. Review the draft pull request and wait for CI.
-2. Use **Create a merge commit**. Do not squash or rebase: evidence documents cite the original commits.
-3. GitHub should then mark #1 and #7 as merged, since their commits reach `main`.
-4. Close #8, #9 and #10 with a link to the merged pull request. Their commits are included. Check that no new commits were added first.
-5. Keep #2 to #5 and their branches as experiments. #6 duplicates BASE-01 but sits on the experiment line. Close it only if you want fewer open PRs, and keep its branch.
-6. Run the manual Holochain workflow once from `main`.
-7. Resolve the blockers above, then tag.
+1. Add the license chosen by the maintainer.
+2. Check that CI passes on the `main` commit to be tagged, and run the manual Holochain workflow on it.
+3. Move the changelog entry from proposed to released, with the date.
+4. Tag `v0.1.0-alpha.1` and create a GitHub **pre-release** with the notes above.
 
 ## Rollback
 
-- **Before merging:** close the pull request. Nothing else changed.
-- **After merging:** `git revert -m 1 <merge commit>` on a new branch. This restores the old tree and keeps history. To bring the work back later, revert that revert.
+- **Undo the consolidation:** `git revert -m 1 1a5cf63` on a new branch. This restores the old tree and keeps history. To bring the work back later, revert that revert.
 - **Running services:** stop them and keep their state directories. Do not open that state with older code. Unfinished rides stay held.

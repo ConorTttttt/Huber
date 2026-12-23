@@ -48,7 +48,7 @@ Follow the runbooks. Both build a pinned hApp and keep private keys in a directo
 - [INT-02 guide](docs/development/INT02_IMPLEMENTATION.md): one operator, five conductors
 - [SEC-01 guide](docs/development/SEC01_IMPLEMENTATION.md): separate participant containers, revocation, backup and restore
 
-Holochain 0.7.2 needs IPv6 loopback. [Details and workaround](docs/development/MAIN01_INTEGRATION.md#ipv6-disabled-hosts).
+Both can also run on GitHub from the manual **Holochain integration** workflow. Holochain 0.7.2 needs IPv6 loopback. [Details and workaround](docs/development/MAIN01_INTEGRATION.md#ipv6-disabled-hosts).
 
 ## Checks
 

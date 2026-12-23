@@ -1,6 +1,6 @@
 # ADR-010 — Consolidate the application line by merge, keep experiments pinned
 
-Status: Proposed
+Status: Accepted 2026-12-23, when the maintainer approved merging pull request #11
 Date: 2026-12-23
 Decision owner: repository maintainer
 
