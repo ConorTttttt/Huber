@@ -222,6 +222,109 @@ fn stale_presence_cannot_confirm_or_reappear_after_restart() {
     assert_eq!(status(&mut db, 35)["available"], false);
 }
 
+// Seeded schedules over every action, clock jumps, duplicate delivery and lost presence.
+// Exclusivity is recomputed here from stored rides, not from the authority's own helper.
+#[test]
+fn random_schedules_never_overlap_holds() {
+    use std::collections::{BTreeMap, BTreeSet};
+    const ACTIONS: [&str; 13] = [
+        "Available",
+        "Away",
+        "Request",
+        "Accept",
+        "Decline",
+        "Cancel",
+        "Approach",
+        "Arrive",
+        "Verify",
+        "Start",
+        "Progress",
+        "Report",
+        "Acknowledge",
+    ];
+    let (mut confirmed, mut finished) = (0, 0);
+    for seed in 1..=8u64 {
+        let mut rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = |n: u64| {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng % n
+        };
+        let mut db = open(":memory:").unwrap();
+        let mut revisions = BTreeMap::new();
+        let mut now = 1;
+        for step in 0..120 {
+            now += [0, 0, 0, 1, 1, 1, 2, 2, 6, 6, 6, 31][next(12) as usize];
+            let actor = 1 + next(5);
+            // Mostly follow an offered step so journeys finish; otherwise try anything.
+            let view = handle(&mut db, &format!("/v1/status/{actor}"), "", now).unwrap();
+            let offered = view["trips"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find_map(|t| t["steps"][0][0].as_str().map(str::to_owned))
+                .filter(|step| step != "Cancel");
+            let action = match offered {
+                Some(step) if next(4) != 0 => step,
+                None if [1, 4, 5].contains(&actor) && next(2) == 0 => "Available".into(),
+                None if [2, 3].contains(&actor) && next(2) == 0 => "Request".into(),
+                _ => ACTIONS[next(13) as usize].to_owned(),
+            };
+            let action = action.as_str();
+            let id = match action {
+                "Available" | "Away" => 0,
+                "Request" => 100 + step,
+                _ => {
+                    let trips = view["trips"].as_array().unwrap();
+                    let target = trips
+                        .iter()
+                        .find(|t| t["steps"][0][0] == action)
+                        .or_else(|| trips.last());
+                    let Some(target) = target else { continue };
+                    target["terms"]["request"].as_u64().unwrap()
+                }
+            };
+            let mut c = command(&mut db, actor, id, action, now);
+            c["id"] = json!(format!("{seed}-{step}"));
+            let reply = submit(&mut db, &c, now);
+            if next(4) == 0 {
+                assert_eq!(submit(&mut db, &c, now), reply);
+            }
+            if next(30) == 0 {
+                db.spatial = Default::default();
+            }
+            let mut rides = BTreeMap::new();
+            for viewer in [1, 4, 5] {
+                let s = handle(&mut db, &format!("/v1/status/{viewer}"), "", now).unwrap();
+                for t in s["trips"].as_array().unwrap() {
+                    rides.insert(t["terms"]["request"].as_u64().unwrap(), t.clone());
+                }
+            }
+            let (mut drivers, mut passengers) = (BTreeSet::new(), BTreeSet::new());
+            for (id, t) in rides {
+                let phase = t["phase"].as_str().unwrap();
+                let revision = t["revision"].as_u64().unwrap();
+                assert!(revision >= revisions.insert(id, revision).unwrap_or(0));
+                if ["Offered", "Cancelled", "Declined", "Expired"].contains(&phase) {
+                    continue;
+                }
+                if phase == "Completed" {
+                    finished += 1;
+                    continue;
+                }
+                confirmed += u32::from(phase != "ReservationPending");
+                assert!(drivers.insert(t["terms"]["driver"].as_u64()), "seed {seed}");
+                assert!(
+                    passengers.insert(t["terms"]["passenger"].as_u64()),
+                    "seed {seed}"
+                );
+            }
+        }
+    }
+    assert!(confirmed > 0 && finished > 0, "schedules must reach travel");
+}
+
 // Native contract tests use disposable Ed25519 keys. The conductor test uses embedded Lair.
 mod signed {
     use super::*;
@@ -314,6 +417,30 @@ mod signed {
         assert!(proof(&mut db, 2, t.retained("passenger"), 12, "Retain")["error"].is_null());
         assert_eq!(status(&mut db, 13)["trips"][0]["phase"], "Recording");
         assert!(proof(&mut db, 1, t.retained("driver"), 14, "Retain")["error"].is_null());
+        assert_eq!(status(&mut db, 15)["trips"][0]["phase"], "Confirmed");
+    }
+
+    // The participant retries retention under one deterministic command ID. A rejection
+    // that races a suspension must not become that ID's permanent outcome.
+    #[test]
+    fn rejected_retention_can_be_retried_after_resume() {
+        let (mut db, t) = reserved();
+        for (actor, role) in [(1, "driver"), (2, "passenger")] {
+            assert!(proof(&mut db, actor, t.consent(role), 5, "Sign")["error"].is_null());
+        }
+        let mut retain = command(&mut db, 1, 20, "Retain", 9);
+        retain["signature"] = json!(hex::encode(
+            signer(1).sign(t.retained("driver").as_bytes()).to_bytes()
+        ));
+        db.suspended = vec![2];
+        assert_eq!(submit(&mut db, &retain, 10)["error"], "Invalid");
+        db.suspended.clear();
+        assert!(submit(&mut db, &retain, 11)["error"].is_null());
+        // Success is still recorded once, and a changed payload still conflicts.
+        assert!(submit(&mut db, &retain, 12)["error"].is_null());
+        retain["signature"] = json!("00");
+        assert_eq!(submit(&mut db, &retain, 13)["error"], "Conflict");
+        assert!(proof(&mut db, 2, t.retained("passenger"), 14, "Retain")["error"].is_null());
         assert_eq!(status(&mut db, 15)["trips"][0]["phase"], "Confirmed");
     }
 

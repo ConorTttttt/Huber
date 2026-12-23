@@ -116,11 +116,16 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
                     }
                     Err(e) => Some(format!("{e:?}")),
                 };
+                // Participants retry retention under one deterministic ID. Journaling a
+                // transient rejection (such as a racing suspension) would strand both holds.
+                let durable = error.is_none() || c.action != "Retain";
                 let result = outcome(error, &state);
-                tx.execute(
-                    "INSERT INTO outcomes VALUES(?,?,?)",
-                    params![c.id, payload, result.to_string()],
-                )?;
+                if durable {
+                    tx.execute(
+                        "INSERT INTO outcomes VALUES(?,?,?)",
+                        params![c.id, payload, result.to_string()],
+                    )?;
+                }
                 result
             }
         }
