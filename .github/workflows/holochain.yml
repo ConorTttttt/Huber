@@ -136,6 +136,9 @@ jobs:
           market
           node ../tests/sec01.mjs
           docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market
+          # Driver shifts are 30-second leases that survive a restart. The repeat journey
+          # starts from offline drivers, so let them lapse.
+          sleep 31
           PYTHONPATH=. python sec01/recovery.py rotate "$SEC01_HOME/2/cell"
           agents
           market

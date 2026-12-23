@@ -47,7 +47,7 @@ docker logs sec01-market
 node ../tests/sec01.mjs
 ```
 
-The live harness acts as a privileged test operator. It revokes sessions, suspends and restores synthetic participants, stops the passenger, replaces its TLS credential, restarts Market and verifies historical evidence. Run only on disposable state. To repeat after exactly one completed ride, stop all containers, optionally rotate the stopped passenger vault, restart all participants and Market on those same directories, wait for ready, then run `node ../tests/sec01.mjs --repeat`. The repeat expects two recorded rides. Stop the fleet when done.
+The live harness acts as a privileged test operator. It revokes sessions, suspends and restores synthetic participants, stops the passenger, replaces its TLS credential, restarts Market and verifies historical evidence. Run only on disposable state. To repeat after exactly one completed ride, stop all containers, optionally rotate the stopped passenger vault, restart all participants and Market on those same directories, wait for ready, then run `node ../tests/sec01.mjs --repeat`. Leave at least 30 seconds between the two runs. Driver shifts are leases that survive a quick restart, and the harness expects drivers to start offline. The repeat expects two recorded rides. Stop the fleet when done.
 
 ```sh
 docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market
