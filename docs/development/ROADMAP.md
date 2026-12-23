@@ -4,11 +4,11 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 ## Current work
 
-**`main` is the authoritative application baseline**, from merge commit `1a5cf63` onward. Start every new branch from `main`. The earlier milestone branches are evidence and take no new work.
+**`main` is the authoritative application baseline**, since merge commit `1a5cf63`. Start every new branch from `main`. The earlier milestone branches are evidence and take no new work.
 
 It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-**Recommended next: AUTH-01.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
+**Recommended next: AUTH-01.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it. The [parallel session guide](specs/PARALLEL_SESSIONS.md) divides the work and has a starting prompt for each.
 
 ## Next milestones
 
@@ -53,7 +53,7 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 - **Scope:** explain and reduce SQLite lock errors and closed connections. Test delayed and partitioned networking, long runs and restarts.
 - **Depends on:** MAIN-01. Can run alongside AUTH-01. **Inputs:** HC-03 runtime notes, INT-02 and MAIN-01 diagnostics, R02, R03.
 - **Accept when:** each error class is traced to a cause or an upstream issue. Retries carry identifiers. A multi-hour run with injected partitions loses no evidence. Publication delay is reported as a distribution. The IPv6-disabled exit is reported upstream.
-- **Risks:** causes may lie in Holochain itself. An upgrade changes the DNA and needs its own review.
+- **Risks:** causes may lie in Holochain itself. An HDI upgrade can change the DNA and needs its own review.
 
 ### GEO-02 — routing, geocoding, pickup and ETA
 

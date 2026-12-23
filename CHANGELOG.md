@@ -2,7 +2,7 @@
 
 ## Unreleased — proposed 0.1.0-alpha.1
 
-Development alpha, subject to maintainer approval. Synthetic data only.
+Development alpha. Name and version approved, not published. Synthetic data only.
 
 ### Added
 
@@ -16,6 +16,7 @@ Development alpha, subject to maintainer approval. Synthetic data only.
 
 ### Changed
 
+- Corrected milestone specifications: changing `int02/protocol` alters signed messages but not the DNA hash.
 - The product name is Huber throughout. The visual design is unchanged.
 - Web and root Rust packages are versioned 0.1.0-alpha.1.
 

@@ -11,7 +11,7 @@ Provisional. No tag, release or deployment has been made. Subject to maintainer 
 | **No license.** Others have no clear right to use or contribute | Maintainer |
 | Approve publishing, then tag a `main` commit with passing CI | Maintainer |
 
-Resolved: MAIN-01 is merged with passing CI, the name is Huber, and package versions are set.
+Resolved: MAIN-01 and MAIN-02 are merged with passing CI. The maintainer approved the name Huber and development version 0.1.0-alpha.1 on 2026-12-23. That is not approval to publish.
 
 Accepted for a synthetic, single-machine alpha, but blocking any wider use: findings H2 to H4 in the [review](INDEPENDENT_CODE_REVIEW.md#high).
 

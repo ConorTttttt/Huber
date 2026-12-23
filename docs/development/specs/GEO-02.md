@@ -43,7 +43,7 @@ Live traffic, turn-by-turn guidance (NAV-01), real driver positions (GEO-03), ra
 2. Comparison harness and a stated test set of synthetic trips.
 3. Provider comparison and ADR.
 4. Live adapter and address search in the existing request screen, without a redesign.
-5. v3 terms, vector and zome change. This changes the DNA hash.
+5. v3 terms, vector and coordinator zome change. The DNA hash changes only if the integrity zome does, so check signed bytes with the vector, not the hash.
 
 ## Acceptance tests
 
