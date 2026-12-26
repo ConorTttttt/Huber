@@ -1,0 +1,41 @@
+# GEO-02 fixture coverage and provenance
+
+Each line in a `*-cases.jsonl` file is one case with its own ID, directed request parameters, provenance, expected status and scoped error codes where applicable. `assertions` records the check or evidence a case needs. `metrics_verification` describes the current evidence, and `empirical_required` marks cases that need a real run. A `pending` reason makes a case unexecuted. A new fixture with a new assertion needs an implementation of that assertion in the harness before it can serve as evidence.
+
+| Category | Cases | Evidence and limits |
+| --- | ---: | --- |
+| Valid road-routing candidates | 110 | 11 demo anchors, all ordered pairs with distinct endpoints. 90 pairs exclude Morecambe. 20 exercise the regional Morecambe anchor in one direction or the other. All need routing and area review. |
+| One-way streets | 2 | Opposite directions between existing demo anchors. Actual turn/direction rules are unverified. |
+| River and bridge crossing | 1 | Station origin. Opposite-bank pickup and legal bridge path are unresolved. |
+| Unreachable points | 1 | Candidate for a disconnected road component. Need a reproducible graph and destination. |
+| Outside service area | 1 | Destination and boundary are unresolved. Huber layer only. |
+| Snap-distance boundary | 3 | Below, exactly at and above the chosen limit. Geographic points and policy are unresolved. Numeric limit behavior is covered in unit tests. |
+| Identical endpoints | 1 | Exact repeated demo coordinate, proposed Huber rejection. |
+| Invalid coordinates | 9 | Latitude/longitude bounds, booleans, text, null and arity. Proposed Huber rejections. NaN and Infinity are covered as malformed provider responses. |
+| Geocoding edges | 5 | Empty and whitespace searches, invalid reversal, and pending ambiguity and no-match cases. |
+| Direct mock faults | 14 | Runnable locally. Covers transport and response handling in the benchmark. |
+| Real adapter-through-upstream faults | 14 | Pending real Huber adapter, agreed errors and isolated fault routing. |
+| **Total** | **161** | **110 distinct directed trip candidates, 23 geographic/application edge cases, 28 fault cases.** |
+
+## Coordinate provenance
+
+The request coordinates are synthetic demo anchors listed in `LOCATIONS_BY_ALLIANCE['lancaster-coop']` at the reviewed main commit. The Rust authority uses four of the same synthetic locations (Dalton Square, station, university and infirmary). Huber's prototype labels are useful for identifying inputs. Landmark identity, location precision, kerb access, connectivity and geographic claims need independent verification. Direction-specific rows are explicit, with no jitter or invented distance, duration, snap measurement or geometry. Morecambe is included because it is an existing regional demo anchor. It has no established service-area membership. [Web demo anchors](https://github.com/ConorTttttt/Huber/blob/9e2229ed612d5eb4c1c6444a2f49f8215d6e7abe/src/services/mockUnytAdapter.ts#L135-L224) · [Rust authority](https://github.com/ConorTttttt/Huber/blob/9e2229ed612d5eb4c1c6444a2f49f8215d6e7abe/crates/int01/src/authority.rs#L15-L25)
+
+The existing [Lancaster fare fixture](../lancaster.json) holds a PriceSheet, MeteredService and expected FareBreakdown. Its metre and second quantities are inputs to a fare arithmetic test. GEO-01's H3 resolution-8 cell boundaries index ephemeral presence. A service-area boundary is a policy decision, and road reachability depends on the graph, access rules and snapping. Each requires its own evidence. [GEO-01 discovery architecture](../../docs/architecture/GEOSPATIAL_DISCOVERY.md)
+
+## Boundary fixture interface
+
+[`service-area.json`](service-area.json) reserves `lancaster-service-area` in schema version 1. Its `unresolved` state has null geometry and no boundary-inclusion rule. A future resolved fixture uses a GeoJSON Polygon or MultiPolygon in WGS84 longitude–latitude order, with closed rings and a recorded inclusion rule for edges and holes. Record the original source URL, immutable revision, licence and approved marketplace decision together. Validate the polygon and record reviewed points on each side of the boundary before enabling related tests. There is no Lancaster service-area approximation in this fixture set.
+
+## Missing-data register
+
+| Missing input | Impact |
+| --- | --- |
+| Approved service-area polygon and inclusion policy | Outside-area case stays unexecuted. All 110 candidates require membership review. If only the 90 non-Morecambe candidates qualify, at least 10 additional qualifying trips are needed. |
+| Pinned PBF, provider builds, profile manifests and real local endpoints | Zero live-provider trips verified. Demo anchors can yield distant snaps, shared road access or no route. |
+| Directed road constraints, bridge approaches and disconnected points from a reviewed graph | One-way, bridge and unreachable behavior is unverified. Add exact references and matching assertions before enabling. |
+| Snap policy and sufficiently controlled pickup/access coordinates | Geographic snap boundary coverage is unexecuted. |
+| Huber route/geocoding shim, agreed error codes and genuine upstream wiring | Application validation and intermediary failure mapping are unexecuted. The codes and HTTP statuses are fixture proposals. |
+| Pinned address index and reviewed geocoding behavior | Address ambiguity and no-match expectations remain pending. |
+| Independent distance/time ledger and predeclared comparison thresholds | No acceptance, accuracy, or provider-selection claims. See the [reference procedure](../../tools/geo-benchmark/README.md#independent-reference-and-straight-line-baseline). |
+| Original Gemini test cases and R05 | The original cases were unavailable. This fixture set was constructed from repository evidence and deliberate synthetic cases. |
