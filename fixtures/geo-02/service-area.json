@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "lancaster-service-area",
+  "status": "unresolved",
+  "geometry": null,
+  "provenance": {
+    "source_url": null,
+    "source_revision": null,
+    "source_license": null,
+    "approved_decision": null
+  },
+  "coordinate_order": "longitude_latitude",
+  "boundary_inclusion": null,
+  "reason": "Huber has not selected a Lancaster service area. fixtures/lancaster.json is a fare fixture and H3 discovery cells do not define a service area."
+}
