@@ -1,0 +1,485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GEO-02 route response",
+  "description": "Successful road route or provider-independent failure envelope. The Market computes quotes separately.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RouteSuccess"
+    },
+    {
+      "$ref": "#/$defs/Error"
+    }
+  ],
+  "$defs": {
+    "MarketplaceId": {
+      "description": "Canonical decimal JSON string for the Rust u64 marketplace ID. Validate uint64-decimal before converting losslessly.",
+      "type": "string",
+      "maxLength": 20,
+      "pattern": "^(?:0|[1-9][0-9]*)(?![\\s\\S])",
+      "format": "uint64-decimal"
+    },
+    "Latitude": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "Longitude": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "Point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "lat": {
+          "$ref": "#/$defs/Latitude"
+        },
+        "lon": {
+          "$ref": "#/$defs/Longitude"
+        }
+      }
+    },
+    "SnappedEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point",
+        "snap_distance_metres"
+      ],
+      "properties": {
+        "point": {
+          "$ref": "#/$defs/Point"
+        },
+        "snap_distance_metres": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "Position": {
+      "description": "Two-dimensional WGS84 [longitude, latitude].",
+      "type": "array",
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/Longitude"
+        },
+        {
+          "$ref": "#/$defs/Latitude"
+        }
+      ],
+      "items": false
+    },
+    "Geometry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "format",
+            "value"
+          ],
+          "properties": {
+            "format": {
+              "const": "polyline6"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[?-~]+(?![\\s\\S])",
+              "minLength": 4,
+              "maxLength": 120000,
+              "format": "polyline6",
+              "description": "Canonical precision-6 encoded polyline, with 2 to 10000 WGS84 points."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "format",
+            "value"
+          ],
+          "properties": {
+            "format": {
+              "const": "geojson"
+            },
+            "value": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "coordinates"
+              ],
+              "properties": {
+                "type": {
+                  "const": "LineString"
+                },
+                "coordinates": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 10000,
+                  "items": {
+                    "$ref": "#/$defs/Position"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "software_version",
+        "map_dataset_version",
+        "map_attribution"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+-]*(?![\\s\\S])"
+        },
+        "software_version": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+-]*(?![\\s\\S])"
+        },
+        "map_dataset_version": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+-]*(?![\\s\\S])"
+        },
+        "map_attribution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "RouteSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "marketplace_id",
+        "road_distance_metres",
+        "estimated_duration_seconds",
+        "from_snap",
+        "to_snap",
+        "geometry",
+        "provider",
+        "routing_profile"
+      ],
+      "properties": {
+        "marketplace_id": {
+          "$ref": "#/$defs/MarketplaceId"
+        },
+        "road_distance_metres": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "estimated_duration_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "from_snap": {
+          "$ref": "#/$defs/SnappedEndpoint"
+        },
+        "to_snap": {
+          "$ref": "#/$defs/SnappedEndpoint"
+        },
+        "geometry": {
+          "$ref": "#/$defs/Geometry"
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        },
+        "routing_profile": {
+          "enum": [
+            "auto",
+            "taxi"
+          ]
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "authentication_failed",
+                "authorisation_failed",
+                "excessive_snap_distance",
+                "identical_endpoints",
+                "invalid_coordinates",
+                "invalid_request",
+                "malformed_response",
+                "no_route",
+                "outside_service_area",
+                "payload_too_large",
+                "provider_authentication_failed",
+                "provider_authorisation_failed",
+                "provider_rate_limited",
+                "provider_unavailable",
+                "rate_limited",
+                "timeout",
+                "unsupported_media_type"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "BadRequest": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "invalid_request",
+                    "invalid_coordinates"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Unauthenticated": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "authentication_failed"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Forbidden": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "authorisation_failed"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "PayloadTooLarge": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "payload_too_large"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "UnsupportedMediaType": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "unsupported_media_type"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Unprocessable": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "outside_service_area",
+                    "identical_endpoints",
+                    "excessive_snap_distance",
+                    "no_route"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "GeocodeUnprocessable": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "outside_service_area"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "RateLimited": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "rate_limited"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "UpstreamFailure": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "malformed_response",
+                    "provider_authentication_failed",
+                    "provider_authorisation_failed"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Unavailable": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "provider_unavailable",
+                    "provider_rate_limited"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Timeout": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Error"
+        },
+        {
+          "properties": {
+            "error": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "timeout"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
