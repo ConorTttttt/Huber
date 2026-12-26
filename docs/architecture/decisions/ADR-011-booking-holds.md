@@ -13,3 +13,9 @@ Separate lists already drifted. Persisting another flag in the JSON snapshot wou
 ## Gate
 
 See the [matrix and verification](../../development/AUTH01_IMPLEMENTATION.md). Revisit when WP2 backs the rules with unique transactional rows, or when SEC-02 defines adjudication. This decision gives no protection against database rollback.
+
+## WP2 addendum — SQLite enforcement
+
+Proposed for review. Persist the [format 2 projection](../../development/AUTH01_STORAGE.md) under BEGIN IMMEDIATE. The authority derives hold rows from the shared classification, validates them on every load and uses unique passenger and driver constraints as a second line of defence. A nullable driver represents passenger-only admission. Keeping membership in Rust avoids embedding another phase list in partial indexes or triggers. The alternative of retaining just the JSON checkpoint would leave SQLite unable to enforce party uniqueness directly.
+
+This preserves the existing transaction boundary and replay contract at the cost of reading every ride. Revisit loading strategy with larger measured workloads. A complete restore still defeats exclusivity. Independent retention requires the later signed-history work.

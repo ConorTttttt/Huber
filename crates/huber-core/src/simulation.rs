@@ -61,7 +61,7 @@ pub enum Error {
     Conflict,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ride {
     pub terms: RideAgreement,
     pub phase: Phase,
@@ -70,7 +70,7 @@ pub struct Ride {
     pub needs_sync: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Market {
     sheet: PriceSheet,
     now: u64,
@@ -162,6 +162,28 @@ impl Market {
             presence: BTreeMap::new(),
         }
     }
+    /// Restore a serialized writer's durable data. Presence must be refreshed locally.
+    pub fn restore(
+        sheet: PriceSheet,
+        now: u64,
+        rides: BTreeMap<u64, Ride>,
+        sequence: BTreeMap<u64, u64>,
+    ) -> Result<Self, Error> {
+        if rides.iter().any(|(&id, ride)| id != ride.terms.request) {
+            return Err(Error::Invalid);
+        }
+        Ok(Self {
+            now,
+            rides,
+            sequence,
+            ..Self::new(sheet)
+        })
+    }
+
+    pub fn high_water(&self, driver: u64) -> Option<u64> {
+        self.sequence.get(&driver).copied()
+    }
+
     pub fn connection(&mut self, online: bool) {
         self.online = online;
     }

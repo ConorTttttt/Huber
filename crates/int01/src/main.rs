@@ -2,9 +2,10 @@
 mod agreement;
 mod authority;
 use agreement::Registry;
-use authority::{Command, State};
+use authority::{Command, State, storage};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::sync::Arc;
 use std::{
     error::Error,
@@ -26,27 +27,11 @@ fn open(path: &str) -> Result<Service> {
 }
 fn open_mode(path: &str, registry: Option<Arc<Registry>>) -> Result<Service> {
     let mut db = Connection::open(path)?;
-    let pin = registry.as_ref().map(|r| r.pin()).unwrap_or_default();
-    db.execute_batch("PRAGMA synchronous=FULL;
- CREATE TABLE IF NOT EXISTS head(singleton INTEGER PRIMARY KEY CHECK(singleton=1), state TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS outcomes(id TEXT PRIMARY KEY, command TEXT NOT NULL, result TEXT NOT NULL);")?;
+    db.execute_batch("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;")?;
+    let fresh = db.query_row("PRAGMA page_count", [], |r| r.get::<_, i64>(0))? == 0;
     let epoch = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    tx.execute_batch("CREATE TABLE IF NOT EXISTS binding(pin TEXT NOT NULL)")?;
-    let saved: Option<String> = tx
-        .query_row("SELECT pin FROM binding", [], |r| r.get(0))
-        .optional()?;
-    let existing: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM head)", [], |r| r.get(0))?;
-    if existing && saved.as_deref().unwrap_or("") != pin || !existing && saved.is_some() {
-        return Err("market binding mismatch".into());
-    }
-    if saved.is_none() {
-        tx.execute("INSERT INTO binding VALUES(?)", [pin])?;
-    }
-    tx.execute(
-        "INSERT OR IGNORE INTO head VALUES(1,?)",
-        [serde_json::to_string(&State::new(epoch))?],
-    )?;
+    storage::initialize(&tx, registry.as_deref(), epoch, fresh)?;
     tx.commit()?;
     Ok(Service {
         suspended: Vec::new(),
@@ -60,8 +45,8 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
     let tx = service
         .db
         .transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let original: String = tx.query_row("SELECT state FROM head", [], |r| r.get(0))?;
-    let mut state: State = serde_json::from_str(&original)?;
+    let original = storage::load(&tx, service.registry.as_deref())?;
+    let mut state = original.clone();
     state.suspended.clone_from(&service.suspended);
     state.registry = service.registry.clone();
     state.spatial = service.spatial.clone();
@@ -92,10 +77,11 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
             return Err("invalid command id".into());
         }
         let payload = serde_json::to_string(&c)?;
+        let digest = Sha256::digest(payload.as_bytes());
         let prior: Option<(String, String)> = tx
             .query_row(
-                "SELECT command,result FROM outcomes WHERE id=?",
-                [&c.id],
+                "SELECT CASE WHEN digest=? THEN command ELSE '' END,result FROM outcomes WHERE id=?",
+                params![&digest[..],c.id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
@@ -105,10 +91,7 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
             Some(_) => outcome(Some("Conflict".into()), &state),
             None => {
                 // Discard *all* staged mutations on failure, including acceptance before Busy.
-                let mut staged: State = serde_json::from_value(serde_json::to_value(&state)?)?;
-                staged.suspended.clone_from(&service.suspended);
-                staged.registry = service.registry.clone();
-                staged.spatial = state.spatial.clone();
+                let mut staged = state.clone();
                 let error = match staged.apply(&c) {
                     Ok(()) => {
                         state = staged;
@@ -122,8 +105,8 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
                 let result = outcome(error, &state);
                 if durable {
                     tx.execute(
-                        "INSERT INTO outcomes VALUES(?,?,?)",
-                        params![c.id, payload, result.to_string()],
+                        "INSERT INTO outcomes VALUES(?,?,?,?)",
+                        params![c.id, &digest[..], payload, result.to_string()],
                     )?;
                 }
                 result
@@ -132,11 +115,12 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
     } else {
         return Err("unknown path".into());
     };
-    let next = serde_json::to_string(&state)?;
-    if next != original {
-        tx.execute("UPDATE head SET state=? WHERE singleton=1", [next])?;
-    }
+    storage::save(&tx, &original, &state)?;
+    #[cfg(test)]
+    tests::persistence::crash_point(path, "before");
     tx.commit()?;
+    #[cfg(test)]
+    tests::persistence::crash_point(path, "after");
     service.spatial = state.spatial;
     Ok(response)
 }
