@@ -283,3 +283,135 @@ fn restart_after_lost_confirmation_response() {
     std::fs::remove_file(path).unwrap();
     assert!(status.success());
 }
+
+fn completed_market(contender: RideAgreement) -> Market {
+    let mut m = market();
+    accepted(&mut m, terms(1, 1, 1));
+    accepted(&mut m, contender);
+    steps(
+        &mut m,
+        1,
+        &[
+            ReservationPending,
+            Confirmed,
+            DriverEnRoute,
+            DriverArrived,
+            PickupVerified,
+            InProgress,
+            Completed,
+        ],
+    );
+    m
+}
+
+#[test]
+fn disputed_holds_survive_restart_and_reconciliation() {
+    for contender in [terms(2, 2, 1), terms(2, 1, 2)] {
+        let mut m = completed_market(contender);
+        steps(&mut m, 1, &[Disputed]);
+        let mut m = restart(m);
+        m.publish(contender.driver, sample(2)).unwrap();
+        m.reconcile(1, 11).unwrap();
+        assert_eq!(m.transition(2, 3, ReservationPending), Err(Error::Busy));
+        assert_eq!(m.ride(2).unwrap().phase, Accepted);
+        assert_eq!(m.transition(1, 11, Cancelled), Err(Error::Invalid));
+    }
+}
+
+#[test]
+fn late_dispute_cannot_reclaim_rebooked_participants() {
+    for contender in [terms(2, 2, 1), terms(2, 1, 2)] {
+        for pending in [false, true] {
+            let mut m = completed_market(contender);
+            if pending {
+                m.execute(SettlementRequest {
+                    request: 1,
+                    measured: SERVICE,
+                })
+                .unwrap();
+            }
+            steps(&mut m, 2, &[ReservationPending, Confirmed]);
+            let r = m.ride(1).unwrap();
+            let (phase, rev) = (r.phase, r.revision);
+            assert_eq!(m.transition(1, rev, Disputed), Err(Error::Busy));
+            assert_eq!(m.ride(1).unwrap().phase, phase);
+            assert_eq!(m.ride(1).unwrap().revision, rev);
+        }
+    }
+}
+
+#[test]
+fn hold_matrix_and_unsynced_override() {
+    for (expected, phases) in [
+        (
+            Holds::Passenger,
+            &[Requested, Searching, Offered, Accepted][..],
+        ),
+        (
+            Holds::Both,
+            &[
+                ReservationPending,
+                Confirmed,
+                DriverEnRoute,
+                DriverArrived,
+                PickupVerified,
+                InProgress,
+                Disputed,
+            ],
+        ),
+        (
+            Holds::Released,
+            &[
+                Completed,
+                SettlementPending,
+                Settled,
+                Cancelled,
+                Declined,
+                Expired,
+            ],
+        ),
+    ] {
+        for &phase in phases {
+            let mut ride = Ride {
+                terms: terms(1, 1, 1),
+                phase,
+                revision: 0,
+                settlement: None,
+                needs_sync: false,
+            };
+            assert_eq!(ride.holds(), expected, "{phase:?}");
+            ride.needs_sync = true;
+            assert_eq!(ride.holds(), Holds::Both, "{phase:?} awaiting sync");
+        }
+    }
+}
+
+#[test]
+fn only_successful_precommit_release_allows_reassignment() {
+    for outcome in [Cancelled, Expired, Confirmed] {
+        let mut m = market();
+        accepted(&mut m, terms(1, 1, 1));
+        accepted(
+            &mut m,
+            RideAgreement {
+                deadline: 25,
+                ..terms(2, 2, 1)
+            },
+        );
+        steps(&mut m, 1, &[ReservationPending]);
+        if outcome != Expired {
+            steps(&mut m, 1, &[outcome]);
+        }
+        m.advance(20);
+        assert_eq!(m.ride(1).unwrap().phase, outcome);
+        for delayed in [Cancelled, Confirmed] {
+            assert_eq!(m.transition(1, 4, delayed), Err(Error::Stale));
+        }
+        if outcome == Confirmed {
+            assert_eq!(m.transition(1, 5, Cancelled), Err(Error::Invalid));
+            assert_eq!(m.transition(2, 3, ReservationPending), Err(Error::Busy));
+        } else {
+            steps(&mut m, 2, &[ReservationPending, Confirmed]);
+        }
+    }
+}

@@ -1,7 +1,7 @@
 use crate::agreement::{Agreement, Registry};
 use huber_core::{
     fare::FareQuote,
-    simulation::{Error, Market, Phase::*, RealtimePort, RideAgreement, Sample},
+    simulation::{Error, Holds, Market, Phase::*, RealtimePort, RideAgreement, Sample},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -102,18 +102,7 @@ impl State {
     fn busy(&self, driver: u64, except: Option<u64>) -> bool {
         self.trips.keys().any(|&id| {
             let r = self.market.ride(id).unwrap();
-            Some(id) != except
-                && r.terms.driver == driver
-                && matches!(
-                    r.phase,
-                    ReservationPending
-                        | Confirmed
-                        | DriverEnRoute
-                        | DriverArrived
-                        | PickupVerified
-                        | InProgress
-                        | Disputed
-                )
+            Some(id) != except && r.terms.driver == driver && r.holds() == Holds::Both
         })
     }
 
@@ -277,9 +266,7 @@ impl State {
             }
             for &k in self.trips.keys() {
                 let r = self.market.ride(k)?;
-                if r.terms.passenger == c.actor
-                    && !matches!(r.phase, Completed | Expired | Cancelled | Declined)
-                {
+                if r.terms.passenger == c.actor && r.holds() != Holds::Released {
                     return Err(Error::Busy);
                 }
             }
@@ -446,7 +433,7 @@ impl State {
             // Suspension is an online policy overlay. Keep the underlying phase and both holds.
             if (self.suspended.contains(&r.terms.driver)
                 || self.suspended.contains(&r.terms.passenger))
-                && !matches!(r.phase, Completed | Expired | Cancelled | Declined)
+                && r.holds() != Holds::Released
             {
                 trip["recovery_required"] = json!(true);
                 trip["steps"] = json!([]);
