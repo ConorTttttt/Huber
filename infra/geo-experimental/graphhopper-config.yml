@@ -1,0 +1,27 @@
+graphhopper:
+  # The routing entrypoint supplies the shared read-only PBF and cache path.
+  datareader.file: /input/lancashire.osm.pbf
+  graph.location: /state/graph-cache
+  graph.encoded_values: car_access, car_average_speed, road_access
+  import.osm.ignored_highways: footway,construction,cycleway,path,steps
+  profiles:
+    - name: car
+      custom_model_files: [car.json]
+  profiles_ch:
+    - profile: car
+  profiles_lm: []
+server:
+  application_connectors:
+    - type: http
+      bind_host: 0.0.0.0
+      port: 8989
+  admin_connectors:
+    - type: http
+      bind_host: 127.0.0.1
+      port: 8990
+  request_log:
+    appenders: []
+logging:
+  level: INFO
+  appenders:
+    - type: console
