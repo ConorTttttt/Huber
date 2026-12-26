@@ -40,7 +40,7 @@ impl Registry {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub struct Agreement {
     pub terms: Terms,
     pub consents: [Option<String>; 2],

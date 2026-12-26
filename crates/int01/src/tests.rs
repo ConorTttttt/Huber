@@ -187,7 +187,11 @@ fn discovery_is_advisory_and_driver_scoped() {
     let state = discover(&mut db, 15);
     assert_eq!(state["trips"][1]["phase"], "Confirmed");
     assert_eq!(state["trips"][1]["terms"]["driver"], 4);
-    for query in ["SELECT state FROM head", "SELECT result FROM outcomes"] {
+    for query in [
+        "SELECT sheet FROM authority",
+        "SELECT quote || coalesce(agreement,'') || coalesce(settlement,'') FROM ride",
+        "SELECT command || result FROM outcomes",
+    ] {
         let mut stmt = db.db.prepare(query).unwrap();
         for row in stmt.query_map([], |r| r.get::<_, String>(0)).unwrap() {
             let stored = row.unwrap();
@@ -528,3 +532,5 @@ fn simultaneous_requests_for_different_drivers_and_delayed_retry() {
         assert_eq!(s["trips"][1]["phase"], "Offered");
     }
 }
+
+pub(super) mod persistence;
