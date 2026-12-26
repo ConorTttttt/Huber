@@ -31,6 +31,8 @@ Open http://127.0.0.1:3000. Nothing else is needed for frontend work. `bun run d
 
 ### Rust booking and driver discovery
 
+[Booking holds and release rules](docs/development/AUTH01_IMPLEMENTATION.md) apply within one Market history. Restoring an older database can still break exclusivity.
+
 `rustup` installs the compiler pinned in `rust-toolchain.toml`. Run these in two terminals:
 
 ```sh

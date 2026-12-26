@@ -14,6 +14,7 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [008](ADR-008-private-agreements.md) | Conditional signatures and bilateral retention for local rides | Proposed |
 | [009](ADR-009-participant-custody.md) | Participant containers, device revocation and loss handling | Proposed |
 | [010](ADR-010-main01-baseline.md) | Consolidate the application by merge, keep experiments pinned | Accepted |
+| [011](ADR-011-booking-holds.md) | Classify booking holds in core | Proposed |
 
 ## Decision lifecycle
 

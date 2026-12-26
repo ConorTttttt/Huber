@@ -129,6 +129,8 @@ fn no_manual_confirmation_or_release() {
     assert!(run(&mut db, 2, 10, "Dispute", 13).is_null());
     assert_eq!(status(&mut db, 14)["trips"][0]["phase"], "Disputed");
     assert_eq!(run(&mut db, 3, 13, "Request", 15), "Busy");
+    assert!(run(&mut db, 4, 0, "Available", 16).is_null());
+    assert_eq!(run(&mut db, 2, 14, "Request", 17), "Busy");
 }
 
 #[test]
@@ -306,19 +308,21 @@ fn random_schedules_never_overlap_holds() {
                 let phase = t["phase"].as_str().unwrap();
                 let revision = t["revision"].as_u64().unwrap();
                 assert!(revision >= revisions.insert(id, revision).unwrap_or(0));
-                if ["Offered", "Cancelled", "Declined", "Expired"].contains(&phase) {
+                if ["Cancelled", "Declined", "Expired"].contains(&phase) {
                     continue;
                 }
                 if phase == "Completed" {
                     finished += 1;
                     continue;
                 }
-                confirmed += u32::from(phase != "ReservationPending");
-                assert!(drivers.insert(t["terms"]["driver"].as_u64()), "seed {seed}");
                 assert!(
                     passengers.insert(t["terms"]["passenger"].as_u64()),
                     "seed {seed}"
                 );
+                if phase != "Offered" {
+                    confirmed += u32::from(phase != "ReservationPending");
+                    assert!(drivers.insert(t["terms"]["driver"].as_u64()), "seed {seed}");
+                }
             }
         }
     }
@@ -483,5 +487,44 @@ mod signed {
                 s["trips"][0]["phase"]
             );
         }
+    }
+}
+
+#[test]
+fn suspended_driver_does_not_free_passenger_for_another_driver() {
+    let mut db = offer();
+    assert!(run(&mut db, 1, 10, "Accept", 4).is_null());
+    assert_eq!(status(&mut db, 9)["trips"][0]["phase"], "Confirmed");
+    db.suspended = vec![1];
+    assert!(run(&mut db, 4, 0, "Available", 10).is_null());
+    let s = handle(&mut db, "/v1/status/2", "", 11).unwrap();
+    assert_eq!(s["trips"][0]["recovery_required"], true);
+    assert_eq!(run(&mut db, 2, 11, "Request", 12), "Busy");
+    db.suspended.clear();
+    assert_eq!(run(&mut db, 2, 12, "Request", 13), "Busy");
+    assert_eq!(status(&mut db, 14)["trips"][0]["phase"], "Confirmed");
+}
+
+#[test]
+fn simultaneous_requests_for_different_drivers_and_delayed_retry() {
+    for (first, second) in [(1, 4), (4, 1)] {
+        let mut db = open(":memory:").unwrap();
+        for driver in [1, 4] {
+            assert!(run(&mut db, driver, 0, "Available", 1).is_null());
+        }
+        let mut a = command(&mut db, 2, 10, "Request", 2);
+        let mut b = command(&mut db, 2, 11, "Request", 2);
+        a["driver"] = json!(first);
+        b["driver"] = json!(second);
+        let reply = submit(&mut db, &a, 2);
+        assert!(reply["error"].is_null());
+        assert_eq!(submit(&mut db, &b, 2)["error"], "Busy");
+        assert!(run(&mut db, 2, 10, "Cancel", 3).is_null());
+        assert!(run(&mut db, 2, 12, "Request", 4).is_null());
+        assert_eq!(submit(&mut db, &a, 5), reply);
+        let s = handle(&mut db, "/v1/status/2", "", 6).unwrap();
+        assert_eq!(s["trips"].as_array().unwrap().len(), 2);
+        assert_eq!(s["trips"][0]["phase"], "Cancelled");
+        assert_eq!(s["trips"][1]["phase"], "Offered");
     }
 }
