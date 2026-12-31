@@ -102,3 +102,4 @@ jobs:
           timeout 60 bash -c 'until curl -sf http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
           node tests/int01.mjs
           node tests/int01.mjs --geo
+          node tests/int01.mjs --paris
