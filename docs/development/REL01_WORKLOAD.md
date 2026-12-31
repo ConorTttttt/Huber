@@ -2,9 +2,7 @@
 
 Work package 2 of [REL-01](specs/REL-01.md), on `main` `0cc1a2e`, 2026-12-31. It repeats INT-02 journeys with real conductors and synthetic data, checks every receipt independently, and reports every run. It uses the [WP1 diagnostics](REL01_IMPLEMENTATION.md).
 
-**The figures below are from before signed ride commands (AUTH-01, [#41](https://github.com/ConorTttttt/Huber/pull/41)).** The workload now runs on that code and checks every signed command, but the 20-run campaign has not been repeated on it.
-
-**Result on the older protocol: 120 of 120 runs passed, 20 for each of six configurations. All 240 receipts were held once and verified, and all 600 vaults were read. None was lost, duplicated or conflicting.** That is not proof of long-term reliability: with no failure in 20 runs, the true failure rate of one configuration could still be about 14%, and about 2.5% if all 120 are pooled (95% confidence). WP3 to WP6 are not started and the milestone is not complete.
+**Result with signed ride commands (AUTH-01, [#41](https://github.com/ConorTttttt/Huber/pull/41)): 120 of 120 runs passed, 20 for each of six configurations. All 240 receipts were held once and verified, all 600 vaults were read, and all 2,040 stored commands carried their own participant's signature. No receipt was lost, duplicated or conflicting.** That is not proof of long-term reliability: with no failure in 20 runs, the true failure rate of one configuration could still be about 14%, and about 2.5% if all 120 are pooled (95% confidence). WP3 to WP6 are not started and the milestone is not complete.
 
 ## Run it
 
@@ -105,69 +103,67 @@ The check covers what the store holds. It cannot see a command that the witness 
 
 A run is recorded as interrupted before it starts and replaced when it ends, so a crash of the runner is visible. Missing runs appear as not run. Percentiles are nearest rank with sample counts, and p95 is left blank under 20 samples. Durations from failed runs are included and counted. Campaigns with different commits, seeds or Holochain versions cannot be pooled, and neither can runs in an older format.
 
-## Measured before signed commands
+## Measured
 
-[GitHub run 53016349063](https://github.com/ConorTttttt/Huber/actions/runs/53016349063), commit `7476197`, seed `rel01`, 24 Ubuntu 24.04 machines with five runs each, Holochain 0.7.2 unmodified, IPv6 on, no preload library, diagnostics on. Later commits change documentation only. The [full report](evidence/rel01-wp2/report.md) has every table. It checked receipts, not command signatures. Per-run files are in the run's artifacts until GitHub expires them.
+[GitHub run 53045183270](https://github.com/ConorTttttt/Huber/actions/runs/53045183270), commit `3a4fd9d`, seed `rel01`, 24 Ubuntu 24.04 machines with five runs each, Holochain 0.7.2 unmodified, no preload library, diagnostics on. Later commits on the branch change documentation only. The [full report](evidence/rel01-wp2/report-signed-commands.md) has every table. Per-run files are in the run's artifacts until GitHub expires them.
 
-| Configuration | Passed | Receipts | Locks p50 / p95 / max | Closed connections p50 / p95 / max |
-|---|---:|---:|---:|---:|
-| normal | 20 of 20 | 40 of 40 | 8 / 14 / 14 | 40 / 41 / 42 |
-| delayed | 20 of 20 | 40 of 40 | 3 / 4 / 4 | 43 / 54 / 56 |
-| restart | 20 of 20 | 40 of 40 | 6 / 13 / 15 | 66 / 93 / 94 |
-| clean-restart | 20 of 20 | 40 of 40 | 7 / 13 / 15 | 36 / 37 / 39 |
-| conductor-kill | 20 of 20 | 40 of 40 | 9 / 13 / 15 | 62 / 93 / 95 |
-| lost-response | 20 of 20 | 40 of 40 | 5 / 8 / 12 | 36 / 39 / 40 |
+| Configuration | Passed | Receipts | Commands verified | Locks p50 / p95 / max | Closed connections p50 / p95 / max |
+|---|---:|---:|---:|---:|---:|
+| normal | 20 of 20 | 40 of 40 | 380 of 380 | 13 / 17 / 18 | 39 / 41 / 42 |
+| delayed | 20 of 20 | 40 of 40 | 380 of 380 | 3 / 5 / 5 | 53 / 65 / 65 |
+| restart | 20 of 20 | 40 of 40 | 320 of 320 | 7 / 12 / 12 | 64 / 81 / 93 |
+| clean-restart | 20 of 20 | 40 of 40 | 320 of 320 | 6 / 9 / 12 | 37 / 38 / 40 |
+| conductor-kill | 20 of 20 | 40 of 40 | 320 of 320 | 12 / 14 / 15 | 61 / 81 / 82 |
+| lost-response | 20 of 20 | 40 of 40 | 320 of 320 | 7 / 13 / 15 | 36 / 38 / 39 |
 
 | Milliseconds | n | p50 | p95 | Max |
 |---|---:|---:|---:|---:|
-| Marker reaches another conductor, `lost-response` | 160 | 1,355 | 5,926 | 10,457 |
-| The same, `clean-restart` (measured before its restart) | 160 | 1,333 | 5,895 | 5,944 |
-| The same, `restart` | 160 | 5,405 | 115,307 | 126,524 |
-| The same, `conductor-kill` | 160 | 4,837 | 109,689 | 116,697 |
-| Killed conductor to agreement established | 20 | 6,278 | 7,467 | 7,479 |
-| All five conductors and the Market reopened | 20 | 8,390 | 12,246 | 12,495 |
-| Dropped reply to confirmed exact retry | 60 | 10 | 29 | 32 |
+| Marker reaches another conductor, `lost-response` | 160 | 1,327 | 5,920 | 10,420 |
+| The same, `clean-restart` (measured before its restart) | 160 | 811 | 5,905 | 6,408 |
+| The same, `restart` | 160 | 4,853 | 113,301 | 122,466 |
+| The same, `conductor-kill` | 160 | 3,926 | 110,742 | 122,132 |
+| Killed conductor to agreement established | 20 | 6,144 | 6,906 | 6,913 |
+| All five conductors and the witness reopened | 20 | 8,380 | 10,047 | 10,094 |
+| Dropped reply to confirmed exact retry | 60 | 22 | 33 | 36 |
+| Agent signs a command, `normal` | 340 | 12 | 29 | 394 |
+| The same, `lost-response` | 320 | 4 | 6 | 14 |
 
+- All 120 completed rides had each of the 13 steps once, from the right person. 40 of the 2,040 commands were refused by the witness, one in each browser run, and were signed too.
 - All 240 planned recoveries happened. No conductor exited unexpectedly and no process was left behind.
-- 2,160 zome calls were made. The 160 failures are the forged requests the browser journey sends on purpose. The harness saw no zome retry, because nothing in Huber retries a zome call on its own.
-- Peak memory was at most 380 MiB per conductor. Database growth is over minutes and says nothing about a soak.
+- 4,440 zome calls were made. The 320 failures are the forged requests the browser journeys send on purpose. The harness saw no zome retry, because nothing in Huber retries a zome call on its own.
+- Peak memory was at most 372 MiB per conductor. Database growth is over minutes and says nothing about a soak.
 
-GitHub machines are shared, so use the times as a guide, not a benchmark. Publication values can be up to one polling round too long. The browser scenarios do not wait for publication: at the end, `normal` had 200 of 200 marker copies and `delayed` had 116 of 200. Receipts do not depend on it.
+GitHub machines are shared, so use the times as a guide, not a benchmark. Publication values can be up to one polling round too long. The browser scenarios do not wait for publication: at the end, `normal` had 200 of 200 marker copies and `delayed` had 120 of 200. Receipts do not depend on it.
 
-### The first campaign used a weaker audit
+### Earlier campaigns
 
-[Run 52956419181](https://github.com/ConorTttttt/Huber/actions/runs/52956419181) at `8535f72` also passed 120 of 120. An external review then found two gaps, both confirmed:
+Both also passed 120 of 120, before signed commands. They are kept unchanged, use an older format and are not pooled with the figures above.
 
-- The audit opened only the passenger's and driver's vaults, so a stray record held by anyone else went unseen. It now opens all five, and a run fails if one cannot be read.
-- Node's hexadecimal decoder ignores trailing characters and accepts capitals, so altered signature text could pass. The exact lowercase length is now required before decoding, and extra evidence fields are refused.
-
-That [first report](evidence/rel01-wp2/report-first-audit.md) stays as evidence for what it measured. The figures above come only from the rerun, and the two are not pooled.
+- [Run 53016349063](https://github.com/ConorTttttt/Huber/actions/runs/53016349063) at `7476197`, [report](evidence/rel01-wp2/report.md): the same receipt audit as now, no command audit.
+- [Run 52956419181](https://github.com/ConorTttttt/Huber/actions/runs/52956419181) at `8535f72`, [report](evidence/rel01-wp2/report-first-audit.md): a weaker receipt audit. An external review found that it skipped the vaults of the three participants outside the ride, and accepted signature text with trailing characters or capitals. Both are fixed, and extra evidence fields are refused.
 
 ### Controls
 
-`node workload/control.mjs --out <new directory>` causes damage with real conductors running and passes only if the audit reports it.
+`node workload/control.mjs --out <new directory>` causes damage with real conductors running and passes only if the audit reports it. All three were caught in the GitHub run above.
 
 | Damage | Reported as | Caught |
 |---|---|---|
-| A record in an uninvolved participant's vault | `conflicting-evidence` | GitHub, and locally with signed commands |
-| A deleted vault | `lost-receipt` | GitHub, and locally with signed commands |
-| Another real agent's signature on the passenger's completion | `unproven-command` | Locally |
+| A record in an uninvolved participant's vault | `conflicting-evidence` | Yes |
+| A deleted vault | `lost-receipt` | Yes |
+| Another real agent's signature on the passenger's completion | `unproven-command` | Yes |
 
 The last one is planted after the witness reopens, because the witness refuses to open such a store itself. Duplicate markers and altered consents are covered by unit tests only, because the zome and the witness refuse to create them.
 
 ### Other checks
 
-The rows with a GitHub link are from before signed commands.
-
 | Check | Result |
 |---|---|
-| INT-02 normal and delayed, SEC-01 first and repeat journey, [run 53016351880](https://github.com/ConorTttttt/Huber/actions/runs/53016351880) | Pass |
+| INT-02 normal and delayed, SEC-01 first and repeat journey, [run 53043899757](https://github.com/ConorTttttt/Huber/actions/runs/53043899757) at `3a4fd9d` | Pass |
 | Diagnostics and workload tests, no conductor | 36 pass |
 | SEC-01 session, vault, recovery and vault audit contracts | Pass |
-| TypeScript check, 20 web tests, build | Pass |
+| Web, Rust, protocol and browser checks in CI | Pass |
 | All six scenarios once on the development VM, which needs the [IPv6 preload workaround](MAIN01_INTEGRATION.md#ipv6-disabled-hosts) | Pass, not in the figures above |
-| `lost-response` once there with diagnostics off, before the audit changed | Pass |
-| Root Rust tests | Not run locally. No Rust changed. CI runs them |
+| `lost-response` once there with diagnostics off, before signed commands and the audit changes | Pass |
 
 Not executed: a 20-run matrix with diagnostics off, and SEC-01 inside the workload.
 
@@ -184,11 +180,12 @@ Not executed: a 20-run matrix with diagnostics off, and SEC-01 inside the worklo
 
 | Finding | Where | Basis |
 |---|---|---|
-| Closed connections come from another conductor starting | Upstream, probably harmless | All 4,911 dropped connections outside `delayed` were logged while a different conductor was starting. In `delayed`, 607 of 858 were. Reading kitsune2 0.5.4, a conductor that dials a peer before its own agent has joined drops the connection without a close code, and the other side logs an error. The timing fits. The dial itself was not observed |
-| A marker can take about two minutes to reach a peer after its author restarts alone | Upstream default, relevant to Huber | p95 of 110 to 115 s in `restart` and `conductor-kill`, 6 s elsewhere. The default gossip interval is 120 s. 37 of those 40 runs logged four connection timeouts, one for each peer. Peers may be dialling the old address, which WP3 should test |
-| SQLite locks | Upstream, no effect seen | 808 locks, all in Holochain's workflow queue. Seven overlapped a call and none a failed call |
-| 15 failed dependency fetches at `sys_validation_workflow.rs:529` | Upstream | `dependency-fetch-failed`, only in `restart` and `conductor-kill` |
-| One connection error stays unclassified | Unknown | `normal`, `connection_context.rs:470` |
+| Closed connections come from another conductor starting | Upstream, probably harmless | All 4,786 dropped connections outside `delayed` were logged while a different conductor was starting. In `delayed`, 758 of 1,075 were. Reading kitsune2 0.5.4, a conductor that dials a peer before its own agent has joined drops the connection without a close code, and the other side logs an error. The timing fits. The dial itself was not observed |
+| A marker can take about two minutes to reach a peer after its author restarts alone | Upstream default, relevant to Huber | p95 of 111 to 113 s in `restart` and `conductor-kill`, 6 s elsewhere. The default gossip interval is 120 s. 35 of those 40 runs logged four connection timeouts, one for each peer. Peers may be dialling the old address, which WP3 should test |
+| SQLite locks | Upstream, no effect seen | 947 locks, all in Holochain's workflow queue. Seven overlapped a call and none a failed call |
+| Eight failed dependency fetches at `sys_validation_workflow.rs:529` | Upstream | `dependency-fetch-failed`, only in `restart` and `conductor-kill` |
+| Two gossip errors | Upstream, no effect seen | `gossip-error`, both in one `normal` run |
+| One connection error was unclassified in the previous campaign | Unknown | `normal`, `connection_context.rs:470`. Not seen in this one |
 | No Huber fault found | – | Within these scenarios |
 
 The restarted conductor does not get fresh peer records from the harness in `restart` and `conductor-kill`. That is deliberate, because a real participant has no helper either. Huber must not treat a missing DHT operation as a missing agreement. It does not today.
