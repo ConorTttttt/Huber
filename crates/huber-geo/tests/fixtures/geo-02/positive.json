@@ -1,0 +1,237 @@
+{
+  "route_request": {
+    "marketplace_id": "1",
+    "from": {
+      "lat": 54.010123,
+      "lon": -2.810456
+    },
+    "to": {
+      "lat": 54.023456,
+      "lon": -2.820789
+    }
+  },
+  "route_geojson": {
+    "marketplace_id": "1",
+    "road_distance_metres": 5200,
+    "estimated_duration_seconds": 840,
+    "from_snap": {
+      "point": {
+        "lat": 54.010123,
+        "lon": -2.810456
+      },
+      "snap_distance_metres": 0
+    },
+    "to_snap": {
+      "point": {
+        "lat": 54.023456,
+        "lon": -2.820789
+      },
+      "snap_distance_metres": 3
+    },
+    "geometry": {
+      "format": "geojson",
+      "value": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.810456,
+            54.010123
+          ],
+          [
+            -2.820789,
+            54.023456
+          ]
+        ]
+      }
+    },
+    "provider": {
+      "id": "recorded",
+      "software_version": "1.0",
+      "map_dataset_version": "synthetic-1",
+      "map_attribution": "Huber synthetic contract fixture"
+    },
+    "routing_profile": "auto"
+  },
+  "route_polyline6": {
+    "marketplace_id": "1",
+    "road_distance_metres": 5200,
+    "estimated_duration_seconds": 840,
+    "from_snap": {
+      "point": {
+        "lat": 54.010123,
+        "lon": -2.810456
+      },
+      "snap_distance_metres": 0
+    },
+    "to_snap": {
+      "point": {
+        "lat": 54.023456,
+        "lon": -2.820789
+      },
+      "snap_distance_metres": 3
+    },
+    "geometry": {
+      "format": "polyline6",
+      "value": "uoo_fBndpjDi`YxdS"
+    },
+    "provider": {
+      "id": "recorded",
+      "software_version": "1.0",
+      "map_dataset_version": "synthetic-1",
+      "map_attribution": "Huber synthetic contract fixture"
+    },
+    "routing_profile": "taxi"
+  },
+  "search_request": {
+    "marketplace_id": "1",
+    "text": "Synthetic pickup A",
+    "area": {
+      "west": -2.9,
+      "south": 54.0,
+      "east": -2.7,
+      "north": 54.1
+    }
+  },
+  "search_result": {
+    "marketplace_id": "1",
+    "provider": {
+      "id": "recorded",
+      "software_version": "1.0",
+      "map_dataset_version": "synthetic-1",
+      "map_attribution": "Huber synthetic contract fixture"
+    },
+    "results": [
+      {
+        "point": {
+          "lat": 54.010123,
+          "lon": -2.810456
+        },
+        "label": "Synthetic pickup A"
+      }
+    ]
+  },
+  "reverse_request": {
+    "marketplace_id": "1",
+    "point": {
+      "lat": 54.010123,
+      "lon": -2.810456
+    }
+  },
+  "reverse_result": {
+    "marketplace_id": "1",
+    "provider": {
+      "id": "recorded",
+      "software_version": "1.0",
+      "map_dataset_version": "synthetic-1",
+      "map_attribution": "Huber synthetic contract fixture"
+    },
+    "result": null
+  },
+  "failures": {
+    "400": [
+      {
+        "error": {
+          "code": "invalid_request"
+        }
+      },
+      {
+        "error": {
+          "code": "invalid_coordinates"
+        }
+      }
+    ],
+    "401": [
+      {
+        "error": {
+          "code": "authentication_failed"
+        }
+      }
+    ],
+    "403": [
+      {
+        "error": {
+          "code": "authorisation_failed"
+        }
+      }
+    ],
+    "413": [
+      {
+        "error": {
+          "code": "payload_too_large"
+        }
+      }
+    ],
+    "415": [
+      {
+        "error": {
+          "code": "unsupported_media_type"
+        }
+      }
+    ],
+    "422": [
+      {
+        "error": {
+          "code": "outside_service_area"
+        }
+      },
+      {
+        "error": {
+          "code": "identical_endpoints"
+        }
+      },
+      {
+        "error": {
+          "code": "excessive_snap_distance"
+        }
+      },
+      {
+        "error": {
+          "code": "no_route"
+        }
+      }
+    ],
+    "429": [
+      {
+        "error": {
+          "code": "rate_limited"
+        }
+      }
+    ],
+    "502": [
+      {
+        "error": {
+          "code": "malformed_response"
+        }
+      },
+      {
+        "error": {
+          "code": "provider_authentication_failed"
+        }
+      },
+      {
+        "error": {
+          "code": "provider_authorisation_failed"
+        }
+      }
+    ],
+    "503": [
+      {
+        "error": {
+          "code": "provider_unavailable"
+        }
+      },
+      {
+        "error": {
+          "code": "provider_rate_limited"
+        }
+      }
+    ],
+    "504": [
+      {
+        "error": {
+          "code": "timeout"
+        }
+      }
+    ]
+  }
+}
