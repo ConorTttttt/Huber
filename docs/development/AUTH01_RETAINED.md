@@ -2,6 +2,8 @@
 
 [Contract crate](../../crates/huber-authority/src/lib.rs) · [In-process implementation](../../crates/int01/src/authority/retained.rs) · [Extra tables](../../crates/int01/src/authority/retained.sql) · [Decision](../architecture/decisions/ADR-013-signed-authority-head.md)
 
+> **Superseded in part by [WP4](AUTH01_WITNESS.md).** The store is now format 4, `submit` also needs the participant's signature, and INT-02 and SEC-01 use it. This page records WP3 as it was reviewed.
+
 ## What this does and does not prove
 
 | Claim | Status |

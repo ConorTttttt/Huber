@@ -1,6 +1,6 @@
 // Enrollment bundles contain only public material. A local administrator approves the mapping.
 import { execFileSync } from "node:child_process";
-import { createPrivateKey, createPublicKey, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import {
   unlinkSync,
   readFileSync,
@@ -8,6 +8,7 @@ import {
   existsSync,
   renameSync,
 } from "node:fs";
+import { charter, publicKey, sha256 } from "../authority.mjs";
 process.umask(0o077);
 export const read = (name) => readFileSync("/state/" + name, "utf8");
 export const fresh = () => randomBytes(32).toString("hex");
@@ -38,7 +39,9 @@ export function credential(name, replace = false) {
         "-addext",
         "basicConstraints=critical,CA:FALSE",
         "-addext",
-        "extendedKeyUsage=" + (name === "market" ? "serverAuth" : "clientAuth"),
+        "extendedKeyUsage=" +
+          ({ market: "serverAuth,clientAuth", witness: "serverAuth" }[name] ??
+            "clientAuth"),
       ],
       { encoding: "utf8" },
     );
@@ -47,29 +50,35 @@ export function credential(name, replace = false) {
   }
   return JSON.parse(read("tls"));
 }
-if (process.argv[2] === "init") {
-  const { cert } = credential("market");
-  if (!existsSync("/state/signer")) {
-    if (existsSync("/state/market.sqlite")) throw Error("Missing signer");
-    publish("signer", fresh());
+if (process.argv[2] === "market")
+  publish("public", JSON.stringify({ cert: credential("market").cert }));
+if (process.argv[2] === "witness") {
+  const { cert } = credential("witness");
+  if (!existsSync("/state/founding")) {
+    if (existsSync("/state/witness.sqlite")) throw Error("Missing keys");
+    const signer = fresh();
+    const heads = fresh();
+    const epoch = Date.now();
     publish("network", fresh());
     publish("suspended", "[]");
+    publish(
+      "founding",
+      JSON.stringify({ signer, heads, epoch, ...charter(signer, heads) }),
+    );
   }
-  const signer = createPrivateKey({
-    key: Buffer.from(
-      "302e020100300506032b657004220420" + read("signer"),
-      "hex",
-    ),
-    type: "pkcs8",
-    format: "der",
-  });
-  const authority = createPublicKey(signer)
-    .export({ type: "spki", format: "der" })
-    .subarray(-32)
-    .toString("hex");
+  const { signer, heads, epoch, genesis } = JSON.parse(read("founding"));
+  // Participants pin this at setup. Nothing the Market says later can change it.
   publish(
     "public",
-    JSON.stringify({ cert, authority, network: read("network") }),
+    JSON.stringify({
+      cert,
+      authority: publicKey(signer),
+      witness: publicKey(heads),
+      key_version: 1,
+      marketplace: sha256(genesis),
+      epoch,
+      network: read("network"),
+    }),
   );
 }
 if (process.argv[2] === "replace") {

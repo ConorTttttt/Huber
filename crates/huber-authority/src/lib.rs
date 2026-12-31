@@ -11,6 +11,8 @@ use std::{error::Error, fmt};
 pub const DOMAIN: &str = "huber.head";
 pub const VERSION: u8 = 1;
 const OUTCOME: &str = "huber.outcome";
+/// Version 2 added `authorship`. No running mode ever wrote version 1.
+const OUTCOME_VERSION: u8 = 2;
 /// Integers must survive a JavaScript verifier unchanged.
 const SAFE: u64 = 9_007_199_254_740_991;
 
@@ -20,6 +22,10 @@ fn encode(v: impl Serialize) -> String {
 /// Lowercase hexadecimal SHA-256 of exact bytes.
 pub fn digest(bytes: &str) -> String {
     hex::encode(Sha256::digest(bytes.as_bytes()))
+}
+/// Binds a participant's signed statement and signature into the outcome they caused.
+pub fn authorship(statement: &str, signature: &str) -> String {
+    digest(&encode((statement, signature)))
 }
 fn lower_hex(s: &str, len: usize) -> bool {
     s.len() == len && s.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f'))
@@ -213,6 +219,8 @@ pub struct Outcome {
     pub id: String,
     /// Digest of the canonical command.
     pub command: String,
+    /// [`authorship`] of the statement and signature that the authority verified.
+    pub authorship: String,
     /// Exact stored result bytes.
     pub result: String,
 }
@@ -224,13 +232,15 @@ impl Outcome {
             version: u8,
             id: &'a str,
             command: &'a str,
+            authorship: &'a str,
             result: String,
         }
         encode(Record {
             domain: OUTCOME,
-            version: VERSION,
+            version: OUTCOME_VERSION,
             id: &self.id,
             command: &self.command,
+            authorship: &self.authorship,
             result: digest(&self.result),
         })
     }
@@ -311,6 +321,10 @@ pub struct Submission {
     pub expected: HeadRef,
     /// Canonical command bytes.
     pub command: String,
+    /// Canonical `huber.command` statement naming this command and its author.
+    pub statement: String,
+    /// The author's agent signature. Nobody who relays a submission can supply it.
+    pub signature: String,
 }
 
 /// Unsigned. None of these is evidence about committed history.
@@ -323,7 +337,8 @@ pub enum Refusal {
     Stale,
     /// No such outcome in this store. Not proof that it never existed.
     Unknown,
-    /// A retryable domain rejection that was deliberately not journalled.
+    /// Not proved to come from the participant, or a retryable domain rejection. Deliberately
+    /// not journalled, so a forged copy cannot use up a genuine command's ID.
     Rejected(String),
     /// Storage failed or is inconsistent. A write may have committed: retry the same submission.
     Unavailable(Box<dyn Error + Send + Sync>),
@@ -335,7 +350,7 @@ impl fmt::Display for Refusal {
 }
 impl Error for Refusal {}
 
-/// The writer that validates, commits and signs. WP4 can place it behind a process boundary.
+/// The writer that validates, commits and signs. It runs in the witness process.
 pub trait RetainedAuthority {
     fn head(&mut self, nonce: &str) -> Result<FreshHead, Refusal>;
     fn submit(&mut self, submission: &Submission) -> Result<Receipt, Refusal>;

@@ -1,9 +1,10 @@
 // Loopback only. Browser requests never select a conductor by an untrusted actor ID.
 import { request } from "./participant.mjs";
 export { vault } from "./participant.mjs";
-import { spawn } from "node:child_process";
+import { charter, front, sha256 } from "./authority.mjs";
+import { found, open } from "./witness.mjs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 import { once } from "node:events";
 import {
@@ -12,51 +13,43 @@ import {
   cleanup,
   measure,
   network,
+  random,
   root,
   sync,
 } from "./runtime.mjs";
 
 export const agents = new Map();
-let worker, lines, server;
-let pending = Promise.resolve();
+let witness, server;
 const slots = [1, 2, 3, 4, 5];
-export async function startMarket() {
-  worker = spawn(resolve("../target/debug/int01"), ["--int02"], {
-    stdio: ["pipe", "pipe", "inherit"],
-  });
-  lines = createInterface({ input: worker.stdout })[Symbol.asyncIterator]();
-  worker.stdin.on("error", () => {});
-  worker.stdin.write(
-    JSON.stringify([
-      resolve(root, "market.sqlite"),
-      slots.map((i) => agents.get(i).raw),
-      authoritySeed,
-    ]) + "\n",
-  );
-  if ((await lines.next()).value !== "true")
-    throw Error("Market binding failed");
-}
-export async function stopMarket() {
-  if (worker && worker.exitCode === null && !worker.signalCode) {
-    const exit = once(worker, "exit");
-    worker.kill("SIGKILL");
-    await exit;
+const store = resolve(root, "witness.sqlite");
+const founding = resolve(root, "founding");
+/// Runs once for each state directory. A store that later goes missing is never replaced.
+function foundOnce() {
+  if (existsSync(resolve(root, "market.sqlite")))
+    throw Error("Use fresh state");
+  if (!existsSync(founding)) {
+    const heads = random();
+    const made = { heads, epoch: Date.now(), ...charter(authoritySeed, heads) };
+    writeFileSync(founding, JSON.stringify(made), { flag: "wx", mode: 0o600 });
+    const { epoch, genesis, roster, policy } = made;
+    const keys = slots.map((i) => agents.get(i).raw);
+    found(config(heads), { epoch, agents: keys, genesis, roster, policy });
   }
+  const { epoch, genesis } = JSON.parse(readFileSync(founding, "utf8"));
+  const trust = { epoch, marketplace: sha256(genesis) };
+  for (const agent of agents.values()) agent.trust = trust;
 }
-export function market(path, command) {
-  const job = pending.then(async () => {
-    if (worker.exitCode !== null || worker.signalCode) throw Error("offline");
-    worker.stdin.write(
-      JSON.stringify(["/v1/" + path, command ? JSON.stringify(command) : ""]) +
-        "\n",
-    );
-    const reply = JSON.parse((await lines.next()).value);
-    if (!reply) throw Error("unavailable");
-    return reply;
-  });
-  pending = job.catch(() => {});
-  return job;
+const config = (heads) => ({
+  path: store,
+  receipts: authoritySeed,
+  heads,
+  key_version: 1,
+});
+export async function startMarket() {
+  witness = await open(config(JSON.parse(readFileSync(founding)).heads));
 }
+export const stopMarket = async () => witness?.stop();
+export const market = front((request) => witness.rpc(request));
 
 export async function restart(id) {
   const agent = agents.get(id);
@@ -130,6 +123,7 @@ export async function boot(isolated = false) {
     console.log("Connected actor", i);
   }
   if (!isolated) await sync([...agents.values()]);
+  foundOnce();
   await startMarket();
   server = createServer(serve);
   server.listen(4318, "127.0.0.1");
