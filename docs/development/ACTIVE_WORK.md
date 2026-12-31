@@ -17,19 +17,23 @@ Merged since the first snapshot: #14 to #19, #22 to #24 and #26. That covers AUT
 | [#30](https://github.com/ConorTttttt/Huber/pull/30) | REL-01 package 2: repeatable workload | `claude/rel01-wp02-workload` | `int02/runtime.mjs`, `int02/workload`, workflows |
 | [#31](https://github.com/ConorTttttt/Huber/pull/31) | GEO-02 package 3: provider benchmark, moving to Valencia | `claude/project-thread-7tzj8i` | `tools/geo-benchmark`, `infra/geo-experimental`, `fixtures/geo-02` |
 | [#32](https://github.com/ConorTttttt/Huber/pull/32) | Original R05 and R05B reports | `research/r05-r05b-reports-20261231` | `docs/research/reports`. Contained in the integration branch, and the same R05 file as #31 |
-| Integration | R05B review, ownership, Valencia record, ADR index, corrected records | [`claude/integration-r05b-stabilisation`](https://github.com/ConorTttttt/Huber/tree/claude/integration-r05b-stabilisation) | Documents, one new test, one new fixture |
+| [#33](https://github.com/ConorTttttt/Huber/pull/33) | Integration: R05B review, ownership, Valencia record, ADR index, corrected records | [`claude/integration-r05b-stabilisation`](https://github.com/ConorTttttt/Huber/tree/claude/integration-r05b-stabilisation) | Documents, one new test, one new fixture |
 
-**Newer drafts, not in the combined test:**
+**An external review on 2026-12-31 asked for changes in #27, #28, #30, #35, #37 and #38.** Their owners are making them. Do not merge or build on those six until the fixes are in. The [findings and merge order](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/STABILISATION_REPORT.md#external-review-2026-12-31) are in the stabilisation report.
+
+**Newer drafts, not in the first combined test:**
 
 | Package | Files | Pull request |
 |---|---|---|
 | GEO-03 package 1: observations and shift sessions | `crates/huber-presence`, with its own lock and workflow | [#34](https://github.com/ConorTttttt/Huber/pull/34) |
 | SEC-02 package 2a: signed statement library | `crates/huber-statements`, with its own lock and workflow | [#35](https://github.com/ConorTttttt/Huber/pull/35) |
+| RT-01 package 1: synthetic transport, no network or encryption | `crates/huber-rt`, with its own lock and workflow | [#37](https://github.com/ConorTttttt/Huber/pull/37) |
+| GEO-02 package 4a: Valhalla and Photon adapters | `crates/huber-geo-providers`, with its own lock and workflows, and one file in `huber-geo` | [#38](https://github.com/ConorTttttt/Huber/pull/38). **Hold** until #31 is reviewed and ADR-005 is accepted |
 | RT-01: transport comparison lab | `experiments/rt01-transport` | [#36](https://github.com/ConorTttttt/Huber/pull/36), **not for merge**. The maintainer deferred MoQ. RT-01 starts with a WebSocket relay |
 
 - [#13](https://github.com/ConorTttttt/Huber/pull/13) is **superseded**. Its useful corrections are in the integration branch, and its ownership table is replaced. It conflicts with `main`.
 - [#2](https://github.com/ConorTttttt/Huber/pull/2) to [#5](https://github.com/ConorTttttt/Huber/pull/5) are [pinned experiments](../../experiments/README.md). Leave them open and unmerged.
-- The [stabilisation report](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/STABILISATION_REPORT.md) has exact commits, test evidence and the recommended merge order. No remaining draft conflicts with another in Git, except #13.
+- The [stabilisation report](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/STABILISATION_REPORT.md) has the test evidence, readiness and the recommended merge order. No remaining draft conflicts with another in Git, except #13.
 
 ## Primary test location
 
@@ -50,9 +54,9 @@ The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/inte
 
 | Evidence | State |
 |---|---|
-| Real road routing, any provider, any city | **Not run.** The Valencia map file downloads on GitHub runners, and #31 is preparing the run |
+| Provider comparison on real roads | **Not finished.** #38 routed 241 Valencia trips through Valhalla. The comparison and legality checks belong to #31 |
 | Independent road distances and timed drives | None. No distance or arrival-time accuracy can be claimed |
-| Address search in Valencia | Not run. Lancaster was measured in #31 |
+| Address search in Valencia | 15 of 16 known places first, on the author's machine only, in #38. Lancaster was measured in #31 |
 | Physical phone of any kind | None |
 | Multi-hour run, network partition, slow disk | Not run. REL-01 packages 3 and 4 |
 | Two hosts with separate administrators | Not run. Containers on one host do not show independent custody |
@@ -75,9 +79,9 @@ The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/inte
 | AUTH-01 package 4: separate witness process | #27 merged |
 | SEC-02 package 2c: signature on every ride command | AUTH-01 package 4, same owner's agreement |
 | GEO-02 package 3b: real Valencia routing run | In progress in #31 |
-| GEO-02 package 4: provider adapter, new crate | Can be drafted now. Merge after ADR-005 is accepted |
-| RT-01 package 1: synthetic port, new crate | Nothing for a draft. Not connected to the Market |
-| REL-01 package 3: faults | #30 merged |
+| GEO-02 package 4b: Market endpoints | #38 merged. The Valencia default also needs the database to record its city |
+| RT-01 package 2: encryption | #37 merged, and a reviewed design |
+| REL-01 package 3: faults | #30 merged, and its campaign repeated with the stronger audit |
 
 ## Updating this page
 
