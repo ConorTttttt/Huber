@@ -109,6 +109,10 @@ try {
   await click(rider,'Acknowledge completion');
   await both('Completed · Unpaid');
   assert.equal(await rider.getByText(/^Ride #/).count(),geo ? 2 : 1);
+  // The newest outcome comes first, above the booking form, whatever its random request ID.
+  assert.equal(await rider.getByText(/^Ride #/).first().innerText(),ride);
+  const top = async loc => (await loc.boundingBox()).y;
+  assert.ok(await top(rider.getByText('Completed · Unpaid',{exact:true})) < await top(rider.getByText('Plan your ride',{exact:true})));
   console.log('PASS lost reply, pending outage, restart, refresh, offline outbox, completed unpaid');
 } catch (error) {
   for (const p of [driver,rider]) if (p) console.error(await p.locator('body').innerText());
