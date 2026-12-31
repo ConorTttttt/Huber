@@ -5,6 +5,9 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 compose=(docker compose -f compose.experimental.yaml)
 state=$("${compose[@]}" config --format json |
     jq -er '.services.photon.volumes[] | select(.target == "/jars") | .source | rtrimstr("/jars")')
+area=${GEO_AREA:-valencia}
+pin() { jq -er --arg area "$area" ".[\$area]$1" areas.json; }
+pin "" > /dev/null || { echo "Unknown GEO_AREA: $area" >&2; exit 2; }
 mkdir -p -- "$state"/{downloads,input,jars,tiles}
 # The managed daemon may run as a separate host user. The only shared
 # bind-mount inputs are public files. Keep the parent cache directory private.
@@ -25,7 +28,7 @@ download() (
     fi
     part=$(mktemp "$target.XXXXXX")
     trap 'rm -f -- "$part"' EXIT
-    curl --fail --silent --show-error --location --retry 2 --max-time 1800 \
+    curl --fail --silent --show-error --location --retry 5 --retry-delay 15 --retry-connrefused --max-time 1800 \
         --proto '=https' --proto-redir '=https' "$url" -o "$part"
     check_sha "$sha" "$part"
     chmod 0644 "$part"
@@ -47,7 +50,7 @@ install_photon() {
         trap "rm -rf -- \"$stage\"" EXIT
         case "$1" in
             import)
-                java -Xmx1536m -jar /jars/photon-1.3.0.jar import -languages en \
+                java -Xmx1536m -jar /jars/photon-1.3.0.jar import -languages "$2" \
                     -data-dir "$stage" -import-file -
                 index="$stage/photon_data"
                 ;;
@@ -61,35 +64,36 @@ install_photon() {
         esac
         [ -d "$index" ] && [ -n "$(ls -A "$index")" ]
         mv -T "$index" /data/photon_data
-    ' sh "$1"
+    ' sh "$@"
 }
 
 case "${1:-}" in
     routing)
-        url=https://download.geofabrik.de/europe/united-kingdom/england/lancashire/lancashire-261225.osm.pbf
-        pbf="$state/input/lancashire.osm.pbf"
-        sha=ddfd8a516aa38be6410b4922a49462f6a73ab5d579cec5b3ba26cb881bb1e4bf
+        url=$(pin .map.url)
+        pbf="$state/input/$area.osm.pbf"
+        sha=$(pin .map.sha256)
         download "$url" "$pbf" "$sha"
+        download https://raw.githubusercontent.com/valhalla/valhalla/3.9.3/lua/graph.lua \
+            "$state/jars/valhalla-graph-3.9.3.lua" e594750d6dd407a55d627a5165da0901b7c1900411de96326bf2d4c1e7b2fe6e
         jq -n --arg url "$url" --arg sha "$sha" --arg verified "$(date -u +%FT%TZ)" \
-            --argjson bytes "$(wc -c < "$pbf")" \
+            --arg published "$(pin .map.published)" --argjson bytes "$(wc -c < "$pbf")" \
             '{source_url: $url, verified_locally_at: $verified, sha256: $sha,
-              size_bytes: $bytes, osm_replication_timestamp: "2026-12-25T21:21:35Z",
-              source_last_modified: "2026-12-26T00:24:35Z",
+              size_bytes: $bytes, source_last_modified: $published,
               licence: "ODbL 1.0", attribution: "© OpenStreetMap contributors"}' \
-            > "$state/input/source.json"
+            > "$state/input/$area.json"
         ;;
     graphhopper)
-        download https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar \
-            "$state/jars/graphhopper-web-11.1.jar" 8462f758d9ea49edaded557cec5c687a0a24f004ec371cd4daaeb0534824ea33
+        download https://github.com/graphhopper/graphhopper/releases/download/11.2/graphhopper-web-11.2.jar \
+            "$state/jars/graphhopper-web-11.2.jar" d896ca70d4623131d8e1afff0f839ce7c5a3640ed3043c87e6c53193e6719136
         ;;
     photon-jar)
         photon_jar
         ;;
     photon)
         photon_jar
-        file=photon-dump-british-islands-release-261220.jsonl.zst
-        source="https://download1.graphhopper.com/public/europe/british-islands/$file"
-        sha=9ac13e712c1fcd5e007bada640e2000fa80e7f8682d1ea5886df6c5471d246b3
+        source=$(pin .photon.url)
+        file=${source##*/}
+        sha=$(pin .photon.sha256)
         if [[ $# == 2 ]]; then
             archive=$2
             check_sha "$sha" "$archive"
@@ -97,14 +101,15 @@ case "${1:-}" in
             archive="$state/downloads/$file"
             download "$source" "$archive" "$sha"
         fi
-        filtered=$(mktemp "$state/downloads/.lancaster.XXXXXX")
+        filtered=$(mktemp "$state/downloads/.$area.XXXXXX")
         trap 'rm -f -- "$filtered"' EXIT
-        zstd -dc -- "$archive" | python3 filter-photon.py > "$filtered"
-        install_photon import < "$filtered"
+        zstd -dc -- "$archive" | python3 filter-photon.py "$area" > "$filtered"
+        install_photon import "$(pin .photon.languages)" < "$filtered"
         jq -n --arg url "$source" --arg sha "$sha" --arg installed "$(date -u +%FT%TZ)" \
+            --argjson bounds "$(jq -c --arg area "$area" '.[$area].bounds' areas.json)" \
             '{source_url: $url, sha256: $sha, installed_at: $installed,
-              bounds_wgs84: [-2.92, 53.98, -2.67, 54.12], licence: "ODbL 1.0",
-              attribution: "© OpenStreetMap contributors"}' > "$state/downloads/photon-source.json"
+              bounds_wgs84: $bounds, licence: "ODbL 1.0",
+              attribution: "© OpenStreetMap contributors"}' > "$state/downloads/photon-$area.json"
         ;;
     photon-archive)
         [[ $# == 3 && $2 = /* && $3 =~ ^[0-9a-f]{64}$ ]] ||

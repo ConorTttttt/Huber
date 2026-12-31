@@ -8,7 +8,7 @@ Branch from `main`, the authoritative application baseline. The [roadmap](../ROA
 |---|---|---|
 | [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Packages 1 to 3 merged. Package 3 is not connected to any mode. Detection arrives with packages 4 and 5 |
 | [REL-01](REL-01.md) | Explain and reduce Holochain runtime errors | Package 1 merged. Package 2 in review in #30. Faults, long run and release comparison not started |
-| [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Packages 1 and 2 merged. Benchmark in #31 and adapters in #38 are drafts. No provider chosen |
+| [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Packages 1 and 2 merged. Benchmark in #31 and adapters in #38 are drafts. Valhalla and Photon chosen for experiments. [WP4b planned](../GEO02_WP04B_PLAN.md) |
 | [SEC-02](SEC-02.md) | Participants the Market operator cannot impersonate | Design and statement library merged, not connected. **Blocks any independent participant**, see the [blocker register](../SECURITY_BLOCKERS.md) |
 | [GEO-03](GEO-03.md) | Authenticated driver presence, dependencies only | Synthetic package 1 merged, not connected to the Market |
 | [RT-01](RT-01.md) | Private live position for one ride | Synthetic package 1 merged, with no network or encryption. Real sessions wait for GEO-03 |

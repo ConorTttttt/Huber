@@ -6,6 +6,8 @@
 
 The supplied [report inventory](../research/reports/README.md) ends at R04 and marks R05 pending. No R05 text, contents, sections, figures, recommendations or results were available to check. The proposed ADR and roadmap cannot establish what the missing author recommended. Obtain the complete report before closing the comparison gate.
 
+**Update, 2026-12-31:** R05 has since arrived. Its recommendations are [reviewed separately](../development/GEO02_R05_REVIEW.md). The analysis below predates it.
+
 R01 discusses ephemeral H3 discovery and a mapping stack. R02 compares DHT indexing with temporary relays and identifies risks in unfenced booking. R03 separates volatile regional presence from strongly coordinated allocations. R04 discusses coarse beacons and mobile lifecycle constraints. GEO-01 tests that separation with synthetic actors on loopback. Frequencies, radius limits and ranking below are development choices.
 
 Reviewed [HoloHomes geo_utils](https://github.com/ConorTttttt/HoloHomes/tree/54ff31d8eac20d3beb98bcf0ec2d3d487726342e/crates/geo_utils) at 54ff31d8eac20d3beb98bcf0ec2d3d487726342e. Its eight tests passed with `cargo test --locked -p geo_utils` in a separate checkout. They cover H3 and geohash reference values, coordinate checks, distance, antimeridian handling and search coverage. No applicable repository or geo_utils licence was found. No code, tests or fixtures were copied. The durable property links would expose vehicle movement over time.

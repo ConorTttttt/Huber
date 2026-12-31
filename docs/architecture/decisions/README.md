@@ -1,6 +1,6 @@
 # Architecture decision records (ADRs)
 
-These are proposed decisions for maintainer review, not approved architecture or implementation claims. They capture initial working boundaries and the experiments that must validate them.
+Most are proposed decisions for maintainer review. The status column shows which are accepted. None is an implementation claim. They capture initial working boundaries and the experiments that must validate them.
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -8,7 +8,7 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [002](ADR-002-booking-coordination.md) | Atomic fenced booking authority | Proposed |
 | [003](ADR-003-location-privacy.md) | Off-DHT presence and data minimisation | Proposed |
 | [004](ADR-004-mobile-platform.md) | Retain web prototype; shared Rust, native candidate | Proposed |
-| [005](ADR-005-geospatial-stack.md) | Geospatial ports and open-source candidate stack | Proposed; awaiting R05 |
+| [005](ADR-005-geospatial-stack.md) | Geospatial ports and open-source candidate stack | Accepted for experiments and synthetic demonstrations only |
 | [006](ADR-006-realtime-transport.md) | Replaceable realtime transport; MoQ experiment | Proposed |
 | [007](ADR-007-payments.md) | Explicit simulated settlement and payment port | Proposed |
 | [008](ADR-008-private-agreements.md) | Conditional signatures and bilateral retention for local rides | Proposed |

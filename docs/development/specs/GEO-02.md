@@ -1,8 +1,8 @@
 # GEO-02 — road routing and geocoding
 
-Status: **Proposed**. Depends on: MAIN-01. Addresses finding M9.
+Status: **In progress**. Package 4b is planned, not started. Depends on: MAIN-01. Addresses finding M9.
 
-**Status, 2026-12-31:** packages 1 and 2 are merged. R05 has arrived and is being reviewed in [#31](https://github.com/ConorTttttt/Huber/pull/31). Provider selection waits for the full comparison on real Valencia roads. No provider is chosen.
+**Status, 2026-12-31:** packages 1 and 2 are merged. Package 3 is in review in [#31](https://github.com/ConorTttttt/Huber/pull/31) and 4a in [#38](https://github.com/ConorTttttt/Huber/pull/38). [ADR-005](../../architecture/decisions/ADR-005-geospatial-stack.md) selects Valhalla and Photon for experiments in Valencia only. Next is the [WP4b plan](../GEO02_WP04B_PLAN.md).
 
 ## Problem
 
