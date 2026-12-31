@@ -72,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["android-26;default", "android-37.0;google_apis_ps16k"]
+        image: ["android-26;default", "android-36;google_apis_ps16k", "android-37.0;google_apis_ps16k"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,7 +101,9 @@ jobs:
           scripts/run-android.sh apks/release/app-release.apk
           adb emu kill
       - if: failure()
-        run: tail -50 "$RUNNER_TEMP/emulator.log"
+        run: |
+          tail -20 "$RUNNER_TEMP/emulator.log"
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d -b crash | head -150
 
   ios:
     runs-on: macos-26
