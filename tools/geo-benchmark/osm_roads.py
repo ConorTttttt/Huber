@@ -15,7 +15,8 @@ import zlib
 from pathlib import Path
 
 WAY_TAGS = ("highway", "oneway", "junction", "access", "vehicle", "motor_vehicle", "motorcar",
-            "bridge", "name", "ref")
+            "motorcar:conditional", "motor_vehicle:conditional", "access:conditional", "taxi", "psv",
+            "bridge", "tunnel", "name", "ref", "route", "waterway")
 
 
 def varint(buf, pos):
@@ -107,7 +108,9 @@ def ways_and_restrictions(path):
             if number == 3:
                 message = dict(fields(value))
                 tags = tags_of(message, strings)
-                if "highway" in tags:
+                # Ferries and rivers show when a route takes a boat, or crosses water without a bridge.
+                river = tags.get("waterway") == "river" and "tunnel" not in tags
+                if "highway" in tags or tags.get("route") == "ferry" or river:
                     ways[message[1]] = {
                         "nodes": list(running(packed(message.get(8, b""), signed=True))),
                         "tags": {k: tags[k] for k in WAY_TAGS if k in tags},
@@ -176,12 +179,16 @@ def extract(path, bbox=None):
     # Ways can cross the extract boundary. Their missing nodes are dropped.
     for way in ways.values():
         way["nodes"] = [n for n in way["nodes"] if n in positions]
+    rivers = {k: w for k, w in ways.items() if "highway" not in w["tags"] and "waterway" in w["tags"]}
+    ways = {k: w for k, w in ways.items() if k not in rivers}
     kept = {n for w in ways.values() for n in w["nodes"]}
     return {
         "pbf_sha256": digest.hexdigest(), "bbox": bbox,
         "attribution": "© OpenStreetMap contributors, ODbL 1.0",
         "nodes": {str(n): positions[n] for n in sorted(kept)},
-        "ways": {str(k): ways[k] for k in sorted(ways)}, "restrictions": restrictions,
+        "ways": {str(k): ways[k] for k in sorted(ways)},
+        "rivers": [[positions[n] for n in rivers[k]["nodes"]] for k in sorted(rivers)],
+        "restrictions": restrictions,
     }
 
 

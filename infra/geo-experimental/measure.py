@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -120,8 +121,11 @@ def measure(service, state, out, runs, legality=None):
     run(*COMPOSE, "rm", "-sf", service)
     started = time.monotonic()
     if service == "osrm":
-        run(*COMPOSE, "run", "--rm", "--no-deps", "osrm", "osrm-build")
+        built = run(*COMPOSE, "run", "--rm", "--no-deps", "osrm", "osrm-build")
         result["osrm_build_s"] = round(time.monotonic() - started, 2)
+        # The build container is gone, so use the peak that each OSRM step prints.
+        peaks = re.findall(r"peak bytes used: (\d+)", built.stdout + built.stderr)
+        result["osrm_build_peak_bytes"] = max(map(int, peaks), default=None)
         started = time.monotonic()
     run(*COMPOSE, "up", "-d", "--no-deps", service)
     result["first_start_to_answer_s"] = wait_ready(service, started)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check benchmark route geometry against raw OSM road tags. Standard library only.
 
-Counts travel against a one-way street, on ways closed to cars and through forbidden turns.
+Counts travel against a one-way street, on ways closed to cars, through forbidden turns, by
+ferry, and over a river without a bridge or tunnel.
 OSM is also the engines' input, so a clean audit shows the graph was built and used
 correctly. It says nothing about whether OSM, the distance or the duration is right.
 """
@@ -60,6 +61,18 @@ def closed_to_cars(tags):
     return tags.get("highway") in NOT_FOR_CARS
 
 
+def cross(a, b, c, d):
+    """Whether segment ab properly crosses segment cd."""
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
+
+
+def cells_between(a, b, size=0.002):
+    xs, ys = (sorted((int(a[k] // size), int(b[k] // size))) for k in (0, 1))
+    return [(x, y) for x in range(xs[0], xs[1] + 1) for y in range(ys[0], ys[1] + 1)]
+
+
 class Network:
     def __init__(self, data):
         self.sha256 = data["pbf_sha256"]
@@ -75,6 +88,15 @@ class Network:
         self.restrictions = defaultdict(list)
         for r in data["restrictions"]:
             self.restrictions[r["via"]].append(r)
+        self.water = defaultdict(set)     # cell -> river segments
+        for line in data.get("rivers", ()):
+            for a, b in zip(line, line[1:]):
+                for cell in cells_between(a, b):
+                    self.water[cell].add((*a, *b))
+
+    def crosses_river(self, a, b):
+        return any(cross(a, b, s[:2], s[2:]) for cell in cells_between(a, b)
+                   for s in self.water.get(cell, ()))
 
     @staticmethod
     def cell(p):
@@ -108,11 +130,17 @@ class Network:
         for n in self.nodes_at(vertex):
             for w, i in self.on[n]:
                 nodes = self.ways[w]["nodes"]
-                for j in (i - 1, i + 1):
-                    if 0 <= j < len(nodes) and segment_metres(
-                            p, self.nodes[n], self.nodes[nodes[j]]) <= SEGMENT_M:
-                        towards = 1 if j > i else -1
-                        found.add((w, towards if leaving else -towards, n, n))
+                for towards in (1, -1):
+                    # Walk outwards while the skipped nodes stay on the straight line to p.
+                    j = i + towards
+                    while 0 <= j < len(nodes):
+                        here = self.nodes[nodes[j]]
+                        if segment_metres(p, self.nodes[nodes[j - towards]], here) <= SEGMENT_M:
+                            found.add((w, towards if leaving else -towards, n, n))
+                            break
+                        if segment_metres(here, self.nodes[n], p) > SEGMENT_M:
+                            break
+                        j += towards
         return sorted(found)
 
     def within_one_segment(self, a, b):
@@ -139,9 +167,9 @@ def forbidden(network, before, after):
             continue
         if r["kind"].startswith("no_") and way_out in r["to"] and (
                 way_in != way_out or before[1] != after[1]):
-            broken.append(r["id"])
+            broken.append(r)
         elif r["kind"].startswith("only_") and way_out not in r["to"] and way_out != way_in:
-            broken.append(r["id"])
+            broken.append(r)
     return broken
 
 
@@ -149,7 +177,7 @@ def audit(network, coordinates):
     """Return matched share and violations. An ambiguous step counts only if every reading fails."""
     last = len(coordinates) - 2
     matched, total = 0.0, 0.0
-    violations, previous = [], None
+    violations, previous, crossings = [], None, 0
     for index, (a, b) in enumerate(zip(coordinates, coordinates[1:])):
         length = metres(a, b)
         total += length
@@ -169,12 +197,26 @@ def audit(network, coordinates):
             violations.append({"kind": "against_oneway", "way": options[0][0], "metres": length})
         if all(closed_to_cars(t) for _, t in tags):
             violations.append({"kind": "closed_to_cars", "way": options[0][0], "metres": length})
+        if all(t.get("route") == "ferry" for _, t in tags):
+            violations.append({"kind": "ferry", "way": options[0][0], "metres": length})
+        if network.crosses_river(a, b):
+            crossings += 1
+            if not any(t.get(k, "no") != "no" for _, t in tags for k in ("bridge", "tunnel")):
+                violations.append({"kind": "river_without_bridge", "way": options[0][0], "metres": length})
         if previous:
             turns = [forbidden(network, p, o) for p in previous for o in options if p[3] == o[2]]
             if turns and all(turns):
-                violations.append({"kind": "forbidden_turn", "restriction": turns[0][0], "metres": 0})
+                violations.append({"kind": "forbidden_turn", "restriction": turns[0][0]["id"],
+                                   "rule": turns[0][0]["kind"], "metres": 0})
         previous = options
-    return {"matched_share": matched / total if total else 0.0, "violations": violations}
+    grouped = {}
+    for v in violations:
+        same = grouped.setdefault((v["kind"], v.get("way", v.get("restriction"))), {**v, "metres": 0})
+        same["metres"] = round(same["metres"] + v["metres"], 1)
+        if "way" in v:
+            same["tags"] = network.ways[v["way"]]["tags"]
+    return {"matched_share": matched / total if total else 0.0, "river_crossings": crossings,
+            "violations": list(grouped.values())}
 
 
 def audit_report(network, report):
@@ -192,6 +234,7 @@ def audit_report(network, report):
     return {
         "provider": report["configuration"]["provider"], "pbf_sha256": network.sha256,
         "routes": len(rows), "routes_with": dict(sorted(kinds.items())),
+        "routes_crossing_a_river": sum(r["river_crossings"] > 0 for r in rows),
         "lowest_matched_share": min((r["matched_share"] for r in rows), default=None),
         "routes_matched_under_95_percent": sum(r["matched_share"] < 0.95 for r in rows),
         "rows": rows,

@@ -25,8 +25,9 @@ def load(name):
     return module
 
 
-roads, auditor, compare, geocoding, export = map(load, (
-    "osm_roads", "audit-routes", "compare-runs", "benchmark-geocoding", "export-contract"))
+roads, auditor, compare, geocoding, export, road_cases, cartociudad = map(load, (
+    "osm_roads", "audit-routes", "compare-runs", "benchmark-geocoding", "export-contract",
+    "road-cases", "cartociudad-ledger"))
 bench = export.bench
 
 # A fictional grid far from any real road. A left turn at node 2 is banned, 6 to 5 is one way.
@@ -154,6 +155,26 @@ class RoadTests(unittest.TestCase):
         for tags, sign in (({"oneway": "-1"}, -1), ({"junction": "roundabout"}, 1),
                            ({"highway": "motorway", "oneway": "no"}, 0), ({}, 0)):
             self.assertEqual(auditor.direction(tags), sign, tags)
+
+    def test_ferries_and_rivers(self):
+        def kinds(tags, rivers):
+            ways = {**self.data["ways"], "11": {"nodes": [2, 3], "tags": tags}}
+            found = auditor.audit(auditor.Network({**self.data, "ways": ways, "rivers": rivers}), line(1, 2, 3))
+            return [v["kind"] for v in found["violations"]], found["river_crossings"]
+        river, road = [[[10.006, 9.999], [10.006, 10.001]]], {"highway": "residential"}
+        self.assertEqual(kinds({"route": "ferry"}, []), (["ferry"], 0))
+        self.assertEqual(kinds(road, river), (["river_without_bridge"], 1))
+        self.assertEqual(kinds({**road, "bridge": "yes"}, river), ([], 1))
+        self.assertEqual(kinds({**road, "tunnel": "no"}, river), (["river_without_bridge"], 1))
+        self.assertEqual(kinds(road, [[[10.006, 10.001], [10.006, 10.002]]]), ([], 0))
+
+    def test_an_end_piece_may_skip_vertices_on_a_straight_run(self):
+        nodes = {**self.data["nodes"], "50": [10.002, 10], "51": [10.003, 10]}
+        ways = {**self.data["ways"], "10": {"nodes": [1, 50, 51, 2], "tags": {"highway": "residential"}}}
+        network = auditor.Network({**self.data, "nodes": nodes, "ways": ways})
+        self.assertEqual(auditor.audit(network, [[10.001, 10], *line(2, 3)])["matched_share"], 1.0)
+        network.nodes[50] = [10.002, 10.001]  # The skipped vertex is now 100 m off the line.
+        self.assertLess(auditor.audit(network, [[10.001, 10], *line(2, 3)])["matched_share"], 1.0)
 
     def test_report_from_another_pbf_is_refused(self):
         with self.assertRaisesRegex(ValueError, "different PBF"):
@@ -352,6 +373,86 @@ class GeocodingTests(unittest.TestCase):
             if "near" in case:
                 bench.point(case["near"])
                 self.assertIn("source", case)
+
+
+class RoadCaseTests(unittest.TestCase):
+    def network(self, **changes):
+        """The fictional grid at half size, plus a road that joins nothing."""
+        nodes = {str(n): [10 + (x - 10) / 2, 10 + (y - 10) / 2] for n, (x, y) in NODES.items()}
+        nodes.update({"90": [10.01, 10.01], "91": [10.011, 10.01]})
+        ways = {str(w): {"nodes": n, "tags": {"highway": "residential", **t}} for w, (n, t) in WAYS.items()}
+        ways["90"] = {"nodes": [90, 91], "tags": {"highway": "residential"}}
+        for way, tags in changes.items():
+            ways[way.removeprefix("w")]["tags"].update(tags)
+        return road_cases.roads.Network({"pbf_sha256": "0" * 64, "nodes": nodes, "ways": ways, "restrictions": [
+            {"id": 20, "kind": "no_left_turn", "via": 2, "from": [10], "to": [12]}]})
+
+    def test_each_case_has_an_illegal_shortcut(self):
+        network = self.network()
+        cases, available, groups = road_cases.build(network, (9, 9, 11, 11), [10.001, 10], 5)
+        self.assertEqual(available, {"one_way_street": 1, "banned_turn": 1, "unreachable_point": 1})
+        ends = {c["category"]: (c["params"]["from"], c["params"]["to"]) for c in cases}
+        shortcuts = {"one_way_street": ("against_oneway", list(ends["one_way_street"])),
+                     "banned_turn": ("forbidden_turn", [ends["banned_turn"][0], network.nodes[2],
+                                                        ends["banned_turn"][1]])}
+        for category, (kind, path) in shortcuts.items():
+            found = road_cases.roads.audit(network, path)
+            self.assertIn(kind, [v["kind"] for v in found["violations"]], category)
+        self.assertEqual([len(g) for g in groups], [5, 1])
+
+    def test_private_and_impossible_turns_are_left_out(self):
+        for change in ({"w12": {"access": "private"}}, {"w12": {"oneway": "-1"}},
+                       {"w10": {"oneway": "-1"}}):
+            available = road_cases.build(self.network(**change), (9, 9, 11, 11), [10.001, 10], 5)[1]
+            self.assertEqual(available["banned_turn"], 0, change)
+
+
+class LedgerTests(unittest.TestCase):
+    ENDS = [[-120.2, 38.5], [-126.453, 43.252]]
+    ANSWER = {"found": "true", "distance": "1234.5", "geom": "_p~iF~ps|U_ulLnnqC_mqNvxq`@"}
+
+    def test_reference_needs_matching_ends(self):
+        self.assertEqual(cartociudad.decode(self.ANSWER["geom"]), [self.ENDS[0], [-120.95, 40.7], self.ENDS[1]])
+        self.assertEqual(cartociudad.reference(self.ANSWER, self.ENDS, 50)[0], (1234.5, 0.0))
+        self.assertIsNone(cartociudad.reference(self.ANSWER, self.ENDS[::-1], 50)[0])
+        self.assertIsNone(cartociudad.reference({"found": "false"}, self.ENDS, 50)[0])
+
+    def test_ledger_is_accepted_by_the_comparison(self):
+        row = report("valhalla", 1000, 100)
+        original, cartociudad.fetch = cartociudad.fetch, lambda ends: {**self.ANSWER, "geom": self.encoded}
+        self.addCleanup(setattr, cartociudad, "fetch", original)
+        self.encoded = self.ANSWER["geom"]
+        row["rows"][0]["route"]["snapped_endpoints"] = self.ENDS
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            source, ledger = Path(directory, "r.json"), Path(directory, "l.json")
+            source.write_text(json.dumps(row))
+            self.assertEqual(cartociudad.main([str(source), "--pause", "0", "--out", str(ledger)]), 0)
+            entries = compare.ledger_entries(ledger)
+        self.assertEqual([e["distance"]["value"] for e in entries.values()], [1234.5])
+
+
+class ValenciaTests(unittest.TestCase):
+    AREAS = json.loads((HERE.parents[1] / "infra/geo-experimental/areas.json").read_text(encoding="utf-8"))
+
+    def test_corpus_is_separate_and_inside_the_index(self):
+        area = self.AREAS["valencia"]
+        west, south, east, north = area["bounds"]
+        directory = HERE.parents[1] / area["fixtures"]
+        cases = bench.read_fixtures(directory)
+        trips = [c for c in cases if c["category"] == "valid_road_routing"]
+        self.assertEqual(len(trips), 240)
+        for case in trips:
+            for lon, lat in case["params"].values():
+                self.assertTrue(west <= lon <= east and south <= lat <= north, case["id"])
+        self.assertFalse({c["id"] for c in cases} & {c["id"] for c in bench.read_fixtures(bench.FIXTURES)})
+        lookups = json.loads((directory / "geocoding-lookups.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(lookups["search_area"].values()), area["bounds"])
+
+    def test_every_area_is_pinned(self):
+        for name, area in self.AREAS.items():
+            for source in (area["map"], area["photon"]):
+                self.assertRegex(source["sha256"], "^[0-9a-f]{64}$", name)
+                self.assertTrue(source["url"].startswith("https://"), name)
 
 
 if __name__ == "__main__":

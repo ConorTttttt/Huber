@@ -91,7 +91,7 @@ def banned_turn(network, inside):
 
 
 def components(network):
-    """Weakly connected groups of roads that cars may use, largest first."""
+    """Weakly connected groups of ways that a car could use, tracks included, largest first."""
     parent = {}
 
     def find(n):
@@ -101,7 +101,8 @@ def components(network):
         return n
 
     usable = {w: way for w, way in network.ways.items() if len(way["nodes"]) > 1 and
-              way["tags"].get("highway") in MAIN and not roads.closed_to_cars(way["tags"])}
+              way["tags"].get("highway") in MAIN | {"track", "busway"} and
+              not roads.closed_to_cars(way["tags"])}
     for way in usable.values():
         for n in way["nodes"][1:]:
             parent[find(n)] = find(way["nodes"][0])
@@ -111,21 +112,38 @@ def components(network):
     return sorted(groups.values(), key=len, reverse=True)
 
 
-def nearest(network, ways, pin):
-    """Distance to the closest of the given ways, and that way."""
-    return min(((roads.segment_metres(pin, network.nodes[a], network.nodes[b]), w)
-                for w in ways for a, b in zip(network.ways[w]["nodes"], network.ways[w]["nodes"][1:])
-                if abs(network.nodes[a][0] - pin[0]) < 0.03), default=(None, None))
+class Nearest:
+    """Closest of the given ways to a point, searched in growing squares of 0.005 degrees."""
+
+    def __init__(self, network, ways):
+        self.cells = {}
+        for w in ways:
+            points = [network.nodes[n] for n in network.ways[w]["nodes"]]
+            for a, b in zip(points, points[1:]):
+                xs, ys = (sorted((int(a[k] // 0.005), int(b[k] // 0.005))) for k in (0, 1))
+                for x in range(xs[0], xs[1] + 1):
+                    for y in range(ys[0], ys[1] + 1):
+                        self.cells.setdefault((x, y), []).append((a, b, w))
+
+    def __call__(self, pin, reach=12):
+        x, y = (int(v // 0.005) for v in pin)
+        for r in range(1, reach + 1):
+            found = [(roads.segment_metres(pin, a, b), w) for i in range(x - r, x + r + 1)
+                     for j in range(y - r, y + r + 1) for a, b, w in self.cells.get((i, j), ())]
+            # Closer roads can hide outside the square until the hit is nearer than its edge.
+            if found and min(found)[0] <= r * 0.005 * 80_000:
+                return min(found)
+        return None, None
 
 
 def disconnected(network, inside, groups, origin):
-    main = groups[0]
+    main = Nearest(network, groups[0])
     for group in groups[1:]:
         way = network.ways[group[0]]
         points = [network.nodes[n] for n in way["nodes"]]
         if open_to_cars(way) and all(map(inside, points)) and length(points) >= 40:
             pin = along(points, length(points) / 2)
-            gap = nearest(network, main, pin)[0]
+            gap = main(pin)[0]
             if gap and gap > 60:
                 yield (origin, pin, "Reach a road with no mapped connection to the main network.",
                        f"OSM way {group[0]}, {gap:.0f} m from the connected network")
@@ -179,13 +197,17 @@ def main(argv=None):
     report = {
         "pbf_sha256": network.sha256, "ways": len(network.ways),
         "car_components": len(groups), "ways_in_largest": len(groups[0]),
-        "highway": dict(Counter(w["tags"]["highway"] for w in network.ways.values()).most_common(12)),
+        "highway": dict(Counter(w["tags"].get("highway", "ferry") for w in network.ways.values()).most_common(12)),
         "one_way_car_ways": sum(roads.direction(network.ways[w]["tags"]) != 0 for w in groups[0]),
         "restrictions": dict(Counter(r["kind"] for rs in network.restrictions.values() for r in rs)),
         "available": available, "written": dict(Counter(c["category"] for c in cases)), "pins": {},
     }
+    nearest = Nearest(network, unrestricted)
     for name, pin in pins.items():
-        gap, way = nearest(network, unrestricted, pin)
+        gap, way = nearest(pin)
+        if way is None:
+            report["pins"][name] = "no open road within about 5 km"
+            continue
         report["pins"][name] = {"metres_to_open_road": round(gap, 1), "way": way,
                                 "road": network.ways[way]["tags"].get("name"),
                                 "class": network.ways[way]["tags"]["highway"]}

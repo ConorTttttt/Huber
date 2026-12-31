@@ -52,16 +52,27 @@ jobs:
           tools="$GITHUB_WORKSPACE/tools/geo-benchmark"; cases="$GITHUB_WORKSPACE/fixtures/geo-02/valencia"
           for suite in serial legality; do
             python3 "$tools/audit-routes.py" roads.json {valhalla,osrm,graphhopper}-$suite.json > "audit-$suite.json" || true
-            jq -c --arg s "$suite" '.[] | {$s, provider, routes, routes_with, lowest_matched_share, routes_matched_under_95_percent}' "audit-$suite.json"
-            jq -c '.[] | .provider as $p | .rows[] | select(.violations != [] or .matched_share < 0.95) | {p: $p, id, m: .matched_share, v: .violations}' "audit-$suite.json" | cut -c1-400 | head -80
+            jq -c --arg s "$suite" '.[] | {$s} + del(.rows, .pbf_sha256)' "audit-$suite.json"
+            jq -c '.[] | .provider as $p | [.rows[] | .id as $id | .violations[] | {id: $id} + .] | group_by([.kind, .way, .restriction])[]
+              | {p: $p} + (.[0] | del(.id, .metres)) + {routes: length, metres: (map(.metres) | max), example: .[0].id}' "audit-$suite.json"
+            jq -c '.[] | {p: .provider, unmatched: [.rows[] | select(.matched_share < 0.95) | {(.id): .matched_share}][:12]}' "audit-$suite.json"
           done
-          python3 "$tools/compare-runs.py" {valhalla,osrm,graphhopper}-serial.json --fixtures "$cases" | tee comparison.json
+          curl -sS -m 30 -o /dev/null -w 'CartoCiudad HTTP %{http_code}\n' 'https://www.cartociudad.es/services/api/route?orig=39.487681,-0.373106&dest=39.484336,-0.358171&locale=es&vehicle=CAR' || true
+          python3 "$tools/cartociudad-ledger.py" valhalla-serial.json --out ledger.json && ledger=(--ledger ledger.json) || ledger=()
+          python3 "$tools/compare-runs.py" {valhalla,osrm,graphhopper}-serial.json --fixtures "$cases" "${ledger[@]}" | tee comparison.json
+      - name: Show the raw map objects behind each finding
+        if: always()
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool > /dev/null
+          cd infra/geo-experimental/results
+          jq -r '.[].rows[].violations[] | if .restriction then "r\(.restriction)" else "w\(.way)" end' audit-*.json | sort -u | head -60 |
+            xargs -r osmium getid "$GEO_STATE_DIR/input/valencia.osm.pbf" -f opl | cut -c1-700
       - name: List failed cases and snaps
         if: always()
         run: |
           cd infra/geo-experimental/results
           for f in {valhalla,osrm,graphhopper}-{serial,legality}.json; do
-            jq -c --arg f "$f" '[.rows[] | select(.phase == "measured" and .outcome == "FAILED")] | unique_by(.id)[] | {f: $f, id, error_scope, error_code}' "$f" | head -40
+            jq -c --arg f "$f" '[.rows[] | select(.phase == "measured" and .outcome == "FAILED")] | unique_by(.id) | {f: $f} + (group_by([.error_scope, .error_code])[] | {error: .[0].error_code, cases: length, some: map(.id)[:8]})' "$f"
           done
           for f in {valhalla,osrm,graphhopper}-serial.json; do
             jq -c --arg f "$f" '[.rows[] | select(.phase == "measured" and .route and (.id | startswith("trip-")))] | unique_by(.id)

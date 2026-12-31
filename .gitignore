@@ -9,3 +9,4 @@ coverage/
 
 /target/
 /int01.sqlite*
+__pycache__/
