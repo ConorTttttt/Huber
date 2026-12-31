@@ -120,6 +120,37 @@ impl RealtimePort for Market {
     }
 }
 
+/// Candidate requests count toward INT-01's one-open-request policy.
+/// Core simulations can race candidates, but only one may reserve.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Holds {
+    Released,
+    Passenger,
+    Both,
+}
+
+impl Phase {
+    fn holds(self, needs_sync: bool) -> Holds {
+        if needs_sync {
+            return Holds::Both;
+        }
+        match self {
+            Requested | Searching | Offered | Accepted => Holds::Passenger,
+            ReservationPending | Confirmed | DriverEnRoute | DriverArrived | PickupVerified
+            | InProgress | Disputed => Holds::Both,
+            Completed | SettlementPending | Settled | Cancelled | Declined | Expired => {
+                Holds::Released
+            }
+        }
+    }
+}
+
+impl Ride {
+    pub fn holds(&self) -> Holds {
+        self.phase.holds(self.needs_sync)
+    }
+}
+
 impl Market {
     pub fn new(sheet: PriceSheet) -> Self {
         Self {
@@ -220,18 +251,12 @@ impl Market {
         {
             return Err(Error::Unavailable);
         }
-        if next == ReservationPending
+        // A late dispute can reacquire holds after a completed ride released them.
+        if next.holds(r.needs_sync) == Holds::Both
+            && (r.holds() != Holds::Both || next == Confirmed)
             && self.rides.values().any(|other| {
-                let holds = matches!(
-                    other.phase,
-                    ReservationPending
-                        | Confirmed
-                        | DriverEnRoute
-                        | DriverArrived
-                        | PickupVerified
-                        | InProgress
-                ) || other.needs_sync;
-                holds
+                other.terms.request != id
+                    && other.holds() == Holds::Both
                     && (other.terms.driver == r.terms.driver
                         || other.terms.passenger == r.terms.passenger)
             })
