@@ -161,7 +161,8 @@ fn main() -> Result<()> {
     }
 
     let server = Server::http("127.0.0.1:4317")?;
-    let mut db = open(&std::env::var("INT01_DB").unwrap_or_else(|_| "int01.sqlite".into()))?;
+    let mut db =
+        open(&std::env::var("INT01_DB").unwrap_or_else(|_| "int01-format2.sqlite".into()))?;
     eprintln!("Local synthetic Market on 127.0.0.1:4317");
     for mut req in server.incoming_requests() {
         let origin = req
