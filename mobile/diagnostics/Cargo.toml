@@ -1,0 +1,19 @@
+# Own workspace and lock. Nothing here changes the root or int02 workspaces.
+[workspace]
+members = ["ffi", "bindgen"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+uniffi = "=0.32.2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+# UniFFI turns a Rust panic into a foreign exception. With "abort" it would kill the app.
+panic = "unwind"
