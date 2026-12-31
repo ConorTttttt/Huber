@@ -10,6 +10,10 @@ on:
         type: choice
         options: [all, int02, sec01]
         default: all
+      diagnostics:
+        description: Record INT-02 call identifiers and error classes (REL-01)
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -47,9 +51,12 @@ jobs:
         run: |
           ./bootstrap-linux.sh
           ./build.sh
+      - name: Diagnostics contracts
+        run: node --test int02/diagnostics.test.mjs
       - name: Signed journey, recovery and sampled privacy checks
         env:
           DISCOVERY: ${{ matrix.discovery }}
+          INT02_DIAGNOSTICS: ${{ inputs.diagnostics && '1' || '' }}
         run: |
           bunx vite --host 127.0.0.1 --port 3000 --strictPort &
           timeout 60 bash -c 'until curl -sf http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
