@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Approximate synthetic points in the Lancaster area. No journey data.
-lat_a=54.051
-lon_a=-2.805
-lat_b=54.045
-lon_b=-2.795
+# Synthetic points in the chosen area. No journey data.
+probe() {
+    jq -er --arg area "${GEO_AREA:-valencia}" ".[\$area]$1" "$(dirname -- "${BASH_SOURCE[0]}")/areas.json"
+}
+lon_a=$(probe '.probe.from[0]')
+lat_a=$(probe '.probe.from[1]')
+lon_b=$(probe '.probe.to[0]')
+lat_b=$(probe '.probe.to[1]')
+country=$(probe '.photon.country | ascii_upcase')
 
 get() {
     curl --noproxy '*' --fail --silent --show-error --max-time 10 "$@"
@@ -21,12 +25,12 @@ valhalla() {
 
 photon() {
     get -G http://127.0.0.1:12322/api \
-        --data-urlencode 'q=Market Street, Lancaster' --data-urlencode 'limit=5' |
-        jq -e 'any(.features[]; .properties.countrycode == "GB" and
-            ([.properties.name, .properties.street] | map(strings | ascii_downcase) | index("market street") != null))'
+        --data-urlencode "q=$(probe .probe.street)" --data-urlencode 'limit=5' |
+        jq -e --arg country "$country" --arg expect "$(probe .probe.expect)" 'any(.features[]; .properties.countrycode == $country and
+            ([.properties.name, .properties.street] | map(strings) | any(test($expect; "i"))))'
     get -G http://127.0.0.1:12322/reverse \
         --data-urlencode "lat=$lat_a" --data-urlencode "lon=$lon_a" --data-urlencode 'limit=1' |
-        jq -e 'any(.features[]; .properties.countrycode == "GB" and .geometry.type == "Point")'
+        jq -e --arg country "$country" 'any(.features[]; .properties.countrycode == $country and .geometry.type == "Point")'
 }
 
 case "${1:-default}" in

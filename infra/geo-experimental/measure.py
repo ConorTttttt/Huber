@@ -18,7 +18,9 @@ HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1] / "tools" / "geo-benchmark"
 COMPOSE = ["docker", "compose", "-f", str(HERE / "compose.experimental.yaml"), "--profile", "*"]
 PORTS = {"valhalla": 18002, "osrm": 15000, "graphhopper": 18989, "photon": 12322}
-OUTAGE_CASE = "trip-dalton-sq-to-station"
+AREA = os.environ.get("GEO_AREA", "valencia")
+PIN = json.loads((HERE / "areas.json").read_text(encoding="utf-8"))[AREA]
+FIXTURES = HERE.parents[1] / PIN["fixtures"]
 
 
 def run(*command, check=True):
@@ -76,13 +78,13 @@ def versions(service, state):
             raise RuntimeError(f"{service} reports {reported}, expected {engine}")
     found = {"image": image, "engine_version": engine}
     if service == "photon":
-        return {**found, "dataset_version": "photon-british-islands-261220-lancaster"}
-    source = json.loads((state / "input" / "source.json").read_text())
+        return {**found, "dataset_version": Path(PIN["photon"]["url"]).name.removesuffix(".jsonl.zst") + "-" + AREA}
+    source = json.loads((state / "input" / f"{AREA}.json").read_text())
     return {**found, "pbf_sha256": source["sha256"],
             "dataset_version": "geofabrik-" + Path(source["source_url"]).name.removesuffix(".osm.pbf")}
 
 
-def benchmark(service, meta, out, name, *extra):
+def benchmark(service, meta, out, name, *extra, fixtures=FIXTURES):
     report = out / f"{service}-{name}.json"
     result = run(sys.executable, str(TOOLS / "benchmark-routing.py"), "--provider", service,
                  "--endpoint", f"http://127.0.0.1:{PORTS[service]}",
@@ -90,7 +92,7 @@ def benchmark(service, meta, out, name, *extra):
                  "--pbf-sha256", meta["pbf_sha256"],
                  "--profile-evidence", "infra/geo-experimental at " + run(
                      "git", "-C", str(HERE), "rev-parse", "HEAD").stdout.strip(),
-                 "--json", str(report), *extra, check=False)
+                 "--fixtures", str(fixtures), "--json", str(report), *extra, check=False)
     if result.returncode == 2:
         raise RuntimeError(result.stderr.strip())
     return json.loads(report.read_text())
@@ -99,21 +101,21 @@ def benchmark(service, meta, out, name, *extra):
 def coordinates_in_logs(identifier):
     """Whether the engine wrote a benchmark latitude or a word from a search to its log."""
     logs = run("docker", "logs", identifier)
-    cases = (TOOLS.parents[1] / "fixtures" / "geo-02" / "route-cases.jsonl").read_text().splitlines()
+    cases = (FIXTURES / "route-cases.jsonl").read_text().splitlines()
     anchors = {str(json.loads(line)["params"]["from"][1]) for line in cases}
-    lookups = json.loads((TOOLS.parents[1] / "fixtures" / "geo-02" / "geocoding-lookups.json").read_text())
+    lookups = json.loads((FIXTURES / "geocoding-lookups.json").read_text())
     anchors |= {case["text"].split()[0] for case in lookups["search"] if "near" in case}
     return any(anchor in logs.stdout + logs.stderr for anchor in anchors)
 
 
 def outage(service, meta, out, fixtures, name):
     """One real route request while the provider is down. It must fail and carry no route."""
-    row = benchmark(service, meta, out, name, "--fixtures", str(fixtures), "--timeout", "2")["rows"][0]
+    row = benchmark(service, meta, out, name, "--timeout", "2", fixtures=fixtures)["rows"][0]
     return {"error": f"{row['error_scope']}/{row['error_code']}", "route_returned": bool(row["route"]),
             "latency_ms": round(row["latency_ms"], 1)}
 
 
-def measure(service, state, out, runs):
+def measure(service, state, out, runs, legality=None):
     result = {"service": service}
     run(*COMPOSE, "rm", "-sf", service)
     started = time.monotonic()
@@ -127,7 +129,8 @@ def measure(service, state, out, runs):
     result.update(versions(service, state))
     if service == "photon":
         report = out / "photon.json"
-        run(sys.executable, str(TOOLS / "benchmark-geocoding.py"), "--engine-version", "1.3.0",
+        run(sys.executable, str(TOOLS / "benchmark-geocoding.py"), "--lookups",
+            str(FIXTURES / "geocoding-lookups.json"), "--engine-version", "1.3.0",
             "--dataset-version", result["dataset_version"], "--runs", str(runs),
             "--json", str(report), check=False)
         found = json.loads(report.read_text())
@@ -135,11 +138,18 @@ def measure(service, state, out, runs):
         result["lookups"]["failed"] = {r["id"]: r["reason"] for r in found["rows"] if r["reason"]}
     else:
         for name, concurrency in (("serial", "1"), ("concurrent4", "4")):
-            summary = benchmark(service, result, out, name, "--warmup", "1", "--runs", str(runs),
-                                "--concurrency", concurrency)["by_execution"]["routing_engine"]
+            report = benchmark(service, result, out, name, "--warmup", "1", "--runs", str(runs),
+                               "--concurrency", concurrency)
+            summary = report["by_execution"]["routing_engine"]
             result[name] = {k: summary[k] for k in (
                 "counts", "successful_route_latency_ms", "snap_distance_m")}
+            result[name]["max_route_latency_ms"] = max(
+                (r["latency_ms"] for r in report["rows"] if r["phase"] == "measured" and r["route"]),
+                default=None)
             result[name]["unstable"] = len(summary["repeatability"]["unstable_ids"])
+        if legality:
+            summary = benchmark(service, result, out, "legality", fixtures=legality)["by_execution"]
+            result["legality"] = summary["routing_engine"]["counts"]
     result["coordinates_in_logs"] = coordinates_in_logs(identifier)
     result["memory_after_load"] = memory_now(identifier)
     result["peak_memory_bytes"] = peak_memory(identifier)
@@ -149,9 +159,9 @@ def measure(service, state, out, runs):
     if service != "photon":
         fixtures = out / "outage"
         fixtures.mkdir(exist_ok=True)
-        source = TOOLS.parents[1] / "fixtures" / "geo-02" / "route-cases.jsonl"
+        source = FIXTURES / "route-cases.jsonl"
         (fixtures / "one-cases.jsonl").write_text(next(
-            line for line in source.open(encoding="utf-8") if json.loads(line)["id"] == OUTAGE_CASE))
+            line for line in source.open(encoding="utf-8") if json.loads(line)["category"] == "valid_road_routing"))
         run("docker", "pause", identifier)
         try:
             result["frozen"] = outage(service, result, out, fixtures, "frozen")
@@ -166,6 +176,10 @@ def measure(service, state, out, runs):
         started = time.monotonic()
         run("docker", "start", identifier)
     result["restart_after_kill_to_answer_s"] = wait_ready(service, started)
+    if service != "photon":
+        # A restarted container has a fresh memory counter, so this excludes building the graph.
+        benchmark(service, result, out, "after-restart", "--runs", "1")
+        result["serving_peak_memory_bytes"] = peak_memory(container(service))
     run(*COMPOSE, "stop", service)
     return result
 
@@ -175,6 +189,7 @@ def main():
     parser.add_argument("services", nargs="*", default=list(PORTS), metavar="SERVICE",
                         help=f"any of {', '.join(PORTS)}")
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--legality", type=Path, help="case directory from road-cases.py")
     parser.add_argument("--out", type=Path, default=HERE / "results")
     args = parser.parse_args()
     if set(args.services) - set(PORTS):
@@ -183,10 +198,10 @@ def main():
     state = Path(next(v["source"] for v in config["services"]["photon"]["volumes"]
                       if v["target"] == "/jars")).parent
     args.out.mkdir(parents=True, exist_ok=True)
-    summary, failed = {"host_cpus": os.cpu_count(), "results": []}, False
+    summary, failed = {"area": AREA, "host_cpus": os.cpu_count(), "results": []}, False
     for service in args.services:
         try:
-            summary["results"].append(measure(service, state, args.out, args.runs))
+            summary["results"].append(measure(service, state, args.out, args.runs, args.legality))
         except (RuntimeError, OSError, KeyError, ValueError) as error:
             failed = True
             summary["results"].append({"service": service, "status": "NOT MEASURED", "reason": str(error)})

@@ -1,6 +1,6 @@
 graphhopper:
   # The routing entrypoint supplies the shared read-only PBF and cache path.
-  datareader.file: /input/lancashire.osm.pbf
+  datareader.file: /input/map.osm.pbf
   graph.location: /state/graph-cache
   graph.encoded_values: car_access, car_average_speed, road_access
   import.osm.ignored_highways: footway,construction,cycleway,path,steps

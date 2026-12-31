@@ -59,7 +59,8 @@ def check(case, area, found):
         return None
     if not found:
         raise bench.Rejected("assertion", "NOT_FOUND")
-    if case.get("label_contains", "").lower() not in found[0][1].lower():
+    names = case.get("label_any", [case.get("label_contains", "")])
+    if not any(name.lower() in found[0][1].lower() for name in names):
         raise bench.Rejected("assertion", "WRONG_FIRST_RESULT")
     if "within_m" in case and distance > case["within_m"]:
         nearest = min(bench.haversine_m(origin, p) for p, _ in found)

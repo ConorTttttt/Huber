@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-pbf=/input/lancashire.osm.pbf
+pbf=/input/map.osm.pbf
 test -s "$pbf"
 hash=$(sha256sum "$pbf")
 hash=${hash%% *}
@@ -38,11 +38,11 @@ case "$1" in
     trap 'rm -rf "$stage"' EXIT
     (
       cd "$stage"
-      cp "$pbf" lancashire.osm.pbf
-      osrm-extract -t 2 -p /opt/car.lua lancashire.osm.pbf
-      osrm-partition -t 2 lancashire.osrm
-      osrm-customize -t 2 lancashire.osrm
-      rm lancashire.osm.pbf
+      cp "$pbf" map.osm.pbf
+      osrm-extract -t 2 -p /opt/car.lua map.osm.pbf
+      osrm-partition -t 2 map.osrm
+      osrm-customize -t 2 map.osrm
+      rm map.osm.pbf
     )
     mv -T "$stage" "$graph"
     trap - EXIT
@@ -51,7 +51,7 @@ case "$1" in
     graph="mld-26.11.0-$hash-v1"
     test -d "$graph" || { echo "Run the osrm-build command for this PBF first." >&2; exit 1; }
     # The default INFO level logs every request path, which holds the trip coordinates.
-    exec osrm-routed -t 2 --verbosity WARNING --algorithm mld --ip 0.0.0.0 "$graph/lancashire.osrm"
+    exec osrm-routed -t 2 --verbosity WARNING --algorithm mld --ip 0.0.0.0 "$graph/map.osrm"
     ;;
   graphhopper)
     config=/config/graphhopper.yml

@@ -1,30 +1,89 @@
-# Real road-routing measurements for GEO-02. Downloads a public OpenStreetMap extract, so it is
-# never a required check. Runs by hand, or when the pinned map or the Valencia trips change.
+# Real road-routing measurements for GEO-02. Downloads a public OpenStreetMap extract and builds
+# three road graphs, so it is never a required check. Runs by hand, or when its inputs change.
 name: GEO-02 real routing (manual)
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - .github/workflows/geo-routing.yml
+      - infra/geo-experimental/areas.json
+      - infra/geo-experimental/routing.sh
+      - infra/geo-experimental/graphhopper-config.yml
+      - fixtures/geo-02/valencia/route-cases.jsonl
 permissions:
   contents: read
 concurrency:
   group: geo-routing-${{ github.ref }}
   cancel-in-progress: true
+env:
+  GEO_AREA: valencia
 
 jobs:
-  probe:
+  valencia:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
-      - name: Fetch the Geofabrik extract and compare its published MD5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned map and check its SHA-256
         run: |
-          url=https://download.geofabrik.de/europe/spain/valencia/valencia-261201.osm.pbf
-          curl -fsSIL "$url" | grep -iE '^(HTTP|last-modified|content-length|location)'
-          curl -fsSL --retry 2 "$url" -o valencia-261201.osm.pbf
-          curl -fsSL "$url.md5" | tee map.md5
-          md5sum -c map.md5
-          sha256sum valencia-261201.osm.pbf
-          sudo apt-get install -y -qq osmium-tool >/dev/null
-          osmium --version | head -1
-          osmium fileinfo -e valencia-261201.osm.pbf
+          echo "GEO_STATE_DIR=$RUNNER_TEMP/geo" >> "$GITHUB_ENV"
+          export GEO_STATE_DIR="$RUNNER_TEMP/geo"
+          infra/geo-experimental/setup.sh routing
+          infra/geo-experimental/setup.sh graphhopper
+          cat "$GEO_STATE_DIR/input/valencia.json"
+      - name: Read the roads and build the legality cases
+        run: |
+          out=infra/geo-experimental/results; mkdir -p "$out"
+          python3 tools/geo-benchmark/osm_roads.py "$GEO_STATE_DIR/input/valencia.osm.pbf" \
+            --bbox -0.62 39.30 -0.22 39.62 --out "$out/roads.json"
+          python3 tools/geo-benchmark/road-cases.py "$out/roads.json" --bbox -0.51 39.42 -0.29 39.53 \
+            --pins fixtures/geo-02/valencia/pins.json --out "$out/legality"
+      - name: Measure the three routers
+        run: |
+          uname -r; lscpu | grep -E '^(Model name|CPU\(s\))'; free -m | head -2; docker version --format '{{.Server.Version}}'
+          infra/geo-experimental/measure.py valhalla osrm graphhopper \
+            --legality infra/geo-experimental/results/legality
+      - name: Audit the routes and compare the engines
+        if: always()
+        run: |
+          cd infra/geo-experimental/results
+          tools="$GITHUB_WORKSPACE/tools/geo-benchmark"; cases="$GITHUB_WORKSPACE/fixtures/geo-02/valencia"
+          for suite in serial legality; do
+            python3 "$tools/audit-routes.py" roads.json {valhalla,osrm,graphhopper}-$suite.json > "audit-$suite.json" || true
+            jq -c --arg s "$suite" '.[] | {$s, provider, routes, routes_with, lowest_matched_share, routes_matched_under_95_percent}' "audit-$suite.json"
+            jq -c '.[] | .provider as $p | .rows[] | select(.violations != [] or .matched_share < 0.95) | {p: $p, id, m: .matched_share, v: .violations}' "audit-$suite.json" | cut -c1-400 | head -80
+          done
+          python3 "$tools/compare-runs.py" {valhalla,osrm,graphhopper}-serial.json --fixtures "$cases" | tee comparison.json
+      - name: List failed cases and snaps
+        if: always()
+        run: |
+          cd infra/geo-experimental/results
+          for f in {valhalla,osrm,graphhopper}-{serial,legality}.json; do
+            jq -c --arg f "$f" '[.rows[] | select(.phase == "measured" and .outcome == "FAILED")] | unique_by(.id)[] | {f: $f, id, error_scope, error_code}' "$f" | head -40
+          done
+          for f in {valhalla,osrm,graphhopper}-serial.json; do
+            jq -c --arg f "$f" '[.rows[] | select(.phase == "measured" and .route and (.id | startswith("trip-")))] | unique_by(.id)
+              | {f: $f, snaps: (map({(.id | sub("-to-.*"; "")): .route.snap_distances_m[0]}) | add)}' "$f"
+          done
+      - name: Check the answers with the Rust port
+        if: always()
+        run: |
+          rustup toolchain install
+          cargo build -q --locked -p huber-geo --example check_routes
+          cd infra/geo-experimental/results
+          for p in valhalla osrm graphhopper; do
+            python3 "$GITHUB_WORKSPACE/tools/geo-benchmark/export-contract.py" $p-serial.json --fixtures "$GITHUB_WORKSPACE/fixtures/geo-02/valencia" > $p.jsonl
+            for box in "-0.42 39.43 -0.30 39.50" "-0.51 39.42 -0.29 39.53"; do for snap in 25 50 100 150 250; do
+              echo "$p box=[$box] snap=$snap $("$GITHUB_WORKSPACE/target/debug/examples/check_routes" $box $snap < $p.jsonl | tr -d '\n ')"
+            done; done
+          done
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: geo02-valencia-routing
+          path: |
+            infra/geo-experimental/results/*.json
+            !infra/geo-experimental/results/roads.json
+          retention-days: 30

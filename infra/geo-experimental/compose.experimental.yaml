@@ -18,8 +18,8 @@ x-local: &local
 
 x-pbf: &pbf
   type: bind
-  source: ${GEO_STATE_DIR:-./.local}/input/lancashire.osm.pbf
-  target: /input/lancashire.osm.pbf
+  source: ${GEO_STATE_DIR:-./.local}/input/${GEO_AREA:-valencia}.osm.pbf
+  target: /input/map.osm.pbf
   read_only: true
   bind:
     create_host_path: false
@@ -70,7 +70,7 @@ services:
       - *jars
       - photon-data:/data
     healthcheck:
-      test: [CMD, curl, --noproxy, "*", -fsS, --max-time, "3", "http://127.0.0.1:2322/api?q=Lancaster&limit=1"]
+      test: [CMD, curl, --noproxy, "*", -fsS, --max-time, "3", "http://127.0.0.1:2322/api?q=street&limit=1"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -96,7 +96,7 @@ services:
         - -c
         - |
           exec 3<>/dev/tcp/127.0.0.1/5000
-          printf 'GET /route/v1/driving/-2.805,54.051;-2.795,54.045?overview=false HTTP/1.0\r\n\r\n' >&3
+          printf 'GET /nearest/v1/driving/0,0 HTTP/1.0\r\n\r\n' >&3
           timeout 3 grep -q '"code":"Ok"' <&3
       interval: 10s
       timeout: 5s
@@ -167,6 +167,8 @@ networks:
 
 volumes:
   valhalla-data:
+  # One address index per area. Router volumes hold one graph per map hash.
   photon-data:
+    name: ${COMPOSE_PROJECT_NAME:-huber-geo-experimental}_photon-${GEO_AREA:-valencia}
   osrm-data:
   graphhopper-data:
