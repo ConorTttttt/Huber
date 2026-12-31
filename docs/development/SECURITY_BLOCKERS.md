@@ -59,8 +59,7 @@ When package 2c lands, change that script so every party command must be refused
 
 ## Lower severity
 
-- **The booking clock is read before the database lock is held**, on `main` and in #27. A writer that waits could judge an expiring offer with an old time. The fix for #27 is with its owner. The path on `main` needs the same one.
-- **SEC-02's founding approval policy is not fixed by the marketplace identity** in #28 and #35. Close this before enrolling anyone.
+- **The booking clock is read before the database lock is held**, on `main` and in #27. A writer that waits could judge an expiring offer with an old time. Fixed in #27, and for `main` in #39. Open until #39 merges.
 - **The DNA hash depends on where it was built.** The same integrity source gives `uhC0k5iA…` on development machines and `uhC0k9sF…` on GitHub. Changing only Cargo's directory changed the compiled zome, because it contains file paths. Two parties who each build from source would join different networks. Distribute one built file for now. SEC-02's rule that participants run a reproducible build (ADR-015 in #28) needs path-independent builds first, and fixing that changes the DNA hash once.
 - A Market database does not record its city. See the [Valencia record](VALENCIA_GEOGRAPHY.md#the-paris-demo-in-25).
 - `Point`, `Presence` and `Candidate` in `crates/int01` print exact coordinates through `Debug`. Harmless for synthetic places. Remove before GEO-03 uses real positions.

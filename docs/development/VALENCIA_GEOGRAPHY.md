@@ -8,7 +8,7 @@
 
 | Use Valencia first for | Status today |
 |---|---|
-| GEO-02 routing and address-search benchmarks | Assigned to [#31](https://github.com/ConorTttttt/Huber/pull/31). First routes run on real roads in [#38](https://github.com/ConorTttttt/Huber/pull/38). Full comparison still in progress |
+| GEO-02 routing and address-search benchmarks | Assigned to [#31](https://github.com/ConorTttttt/Huber/pull/31). Measured in [#31](https://github.com/ConorTttttt/Huber/pull/31). Distance and time accuracy still unknown |
 | Synthetic driver discovery and GEO-03 movement tracks | Not started |
 | RT-01 synthetic tracking | Not started |
 | React and MapLibre demo defaults | Not started. Still Lancaster |
@@ -33,18 +33,18 @@ Proposed test areas, not an approved operating area: city centre, City of Arts a
 | Size and date | 141,882,049 bytes, last modified 2026-12-02 01:51:43 GMT |
 | MD5, matching Geofabrik's own file | `f238ee16dc7c3d19723b79b55c43fd49` |
 | SHA-256 | `ac0959b9ec79fd317e3349edca0687445a90d7bd13fc0e0a6fc52c7c0fc8bc27` |
-| Coverage of the candidate boxes | **Not checked yet** |
+| Coverage of the candidate boxes | Checked in #31 with 16 landmark pins, see [below](#candidate-boundaries) |
 | Licence | Open Database License 1.0, © OpenStreetMap contributors. Attribution must be visible on maps |
 
-**Next, in #31:** add the clipping command to the GEO-02 provenance record, and check that the file covers a box before choosing that box. Always pin a dated file, not `latest`.
+The clipping command and hashes are in the GEO-02 provenance record in #31. Always pin a dated file, not `latest`.
 
 ## Candidate boundaries
 
-[Two candidate boxes](../../fixtures/geo-02/valencia/candidate-service-areas.json) are ready to test: the city alone, and the city with the airport and inner suburbs. Both were drawn by hand without a map extract, and **their coverage is unverified**.
+[Two candidate boxes](../../fixtures/geo-02/valencia/candidate-service-areas.json) are ready to test: the city alone, and the city with the airport and inner suburbs. Both were drawn by hand without a map extract. #31 then checked them: all 16 landmark pins fall in the larger box. The smaller one keeps at most 90 of 240 trips, below the 100 that GEO-02 requires.
 
 `huber-geo` supports only a rectangle. **A rectangle does not show that a point can be reached by road.** These boxes include sea, the old river bed, farmland and closed port land. Every pin still has to pass the snap limit and a real route. A polygon would need a Rust change.
 
-**Recommendation:** test `valencia-city-and-airport` first, because it is meant to include all the proposed areas. Confirm or change it after the first real run.
+**Recommendation:** `valencia-city-and-airport`, not yet approved. Use a terminal pin for the airport, because its published position is in the middle of the airfield, 394 m or more from an open road. Keep the 50 m snap limit until there are kerbside pins.
 
 ## Files that will need changes
 
