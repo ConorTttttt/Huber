@@ -79,7 +79,8 @@ jobs:
           python -m pip install -r requirements.txt
           python vault_test.py
           PYTHONPATH=. python sec01/recovery_test.py
-          node --test sec01/*.test.mjs
+          PYTHONPATH=. python workload/vault_audit_test.py
+          node --test sec01/*.test.mjs diagnostics.test.mjs workload/*.test.mjs
 
   # One Rust Market and Chromium. No conductor, container or real signature.
   browser:

@@ -8,18 +8,23 @@ on:
       suite:
         description: Which journeys to run
         type: choice
-        options: [all, int02, sec01]
+        options: [all, int02, sec01, workload]
         default: all
       diagnostics:
         description: Record INT-02 call identifiers and error classes (REL-01)
         type: boolean
         default: false
+      runs:
+        description: Runs for each workload configuration (REL-01)
+        type: choice
+        options: ["4", "20"]
+        default: "20"
 permissions:
   contents: read
 
 jobs:
   int02:
-    if: inputs.suite != 'sec01'
+    if: inputs.suite == 'all' || inputs.suite == 'int02'
     strategy:
       fail-fast: false
       matrix:
@@ -68,7 +73,7 @@ jobs:
           node ../tests/int02.mjs $DISCOVERY
 
   sec01:
-    if: inputs.suite != 'int02'
+    if: inputs.suite == 'all' || inputs.suite == 'sec01'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -153,3 +158,102 @@ jobs:
           agents
           market
           node ../tests/sec01.mjs --repeat
+
+  # Not part of "all". Each machine takes a quarter of the runs for one configuration.
+  workload:
+    if: inputs.suite == 'workload'
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [normal, delayed, restart, clean-restart, conductor-kill, lost-response]
+        quarter: [0, 1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Record host networking
+        run: |
+          test -z "${LD_PRELOAD:-}"
+          uname -r
+          cat /proc/net/if_inet6
+          grep -q '^00000000000000000000000000000001 ' /proc/net/if_inet6
+      - name: Install locked web dependencies
+        run: |
+          npm install --global bun@1.5.0
+          bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: rustup toolchain install
+      - run: cargo build --locked -p int01
+      - name: Package the hApp
+        working-directory: int02
+        run: |
+          ./bootstrap-linux.sh
+          ./build.sh
+      - name: Repeat independent journeys
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+          QUARTER: ${{ matrix.quarter }}
+          RUNS: ${{ inputs.runs }}
+          DIAGNOSTICS: ${{ inputs.diagnostics }}
+        run: |
+          bunx vite --host 127.0.0.1 --port 3000 --strictPort &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:3000/ >/dev/null; do sleep 1; done'
+          cd int02
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install -r requirements.txt
+          export PATH="$PWD/target/bin:$PATH"
+          options=()
+          [ "$DIAGNOSTICS" = true ] || options+=(--no-diagnostics)
+          each=$((RUNS / 4))
+          node workload/run.mjs --out "$RUNNER_TEMP/results" --scenarios "$SCENARIO" \
+            --runs "$each" --first $((QUARTER * each + 1)) --timeout 480 "${options[@]}"
+      - name: Show that the audit catches planted damage
+        if: matrix.scenario == 'lost-response' && matrix.quarter == 0
+        working-directory: int02
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          PATH="$PWD/target/bin:$PATH" node workload/control.mjs --out "$RUNNER_TEMP/controls"
+      # Counts, classes and times only. run.mjs withholds anything shaped like a secret.
+      - name: Keep the results of failed runs too
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rel01-${{ matrix.scenario }}-${{ matrix.quarter }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: error
+
+  workload-report:
+    if: always() && inputs.suite == 'workload'
+    needs: workload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: rel01-*
+          path: ${{ runner.temp }}/results
+      - name: Pool every machine and fail on any gap
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          status=0
+          node int02/workload/report.mjs --out "$RUNNER_TEMP/report" --expect "$RUNS" "$RUNNER_TEMP"/results/* || status=$?
+          cat "$RUNNER_TEMP/report/report.md" >>"$GITHUB_STEP_SUMMARY"
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: report
+          path: ${{ runner.temp }}/report
