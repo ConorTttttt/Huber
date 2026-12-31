@@ -106,6 +106,15 @@ impl Area {
         }
     }
 
+    /// Live geocoders need the corners to send the box upstream.
+    pub fn south_west(&self) -> Point {
+        self.south_west
+    }
+
+    pub fn north_east(&self) -> Point {
+        self.north_east
+    }
+
     pub fn contains(&self, p: Point) -> bool {
         (self.south_west.lat..=self.north_east.lat).contains(&p.lat)
             && (self.south_west.lon..=self.north_east.lon).contains(&p.lon)
