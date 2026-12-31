@@ -121,7 +121,7 @@ def balanced(engine, network, points, sheet, runs, workers):
     trips = [(a, b) for a in points for b in points if a != b]
     engine.routes(points[trips[0][0]], points[trips[0][1]], {})  # Warm up.
     pool, latency, findings, dropped, offered = {}, {k: [] for k in REQUESTS}, Counter(), Counter(), Counter()
-    failed, unstable = [], 0
+    failed, unstable, snaps = [], 0, {}
     for trip in trips:
         pool[trip] = {}
         for name, extra in REQUESTS.items():
@@ -143,6 +143,8 @@ def balanced(engine, network, points, sheet, runs, workers):
                     checked = roads.audit(network, r["line"])
                     kinds = {v["kind"] for v in checked["violations"]}
                     snap = max(bench.haversine_m(points[p], e) for p, e in zip(trip, r["ends"]))
+                    if name == "default":
+                        snaps.update({p: round(bench.haversine_m(points[p], e), 1) for p, e in zip(trip, r["ends"])})
                     findings.update(f"{name}:{k}" for k in kinds)
                     if kinds or checked["matched_share"] < 0.95 or snap > 50:
                         dropped[f"{name}:{'rule' if kinds else 'snap' if snap > 50 else 'unmatched'}"] += 1
@@ -202,7 +204,8 @@ def balanced(engine, network, points, sheet, runs, workers):
     with ThreadPoolExecutor(workers) as executor:
         loaded = list(executor.map(quote, usable))
     return {
-        "trips_asked": len(trips), "trips_usable": len(usable), "failed": failed, "unstable_answers": unstable,
+        "trips_asked": len(trips), "trips_usable": len(usable), "failed": failed,
+        "metres_to_the_road": dict(sorted(snaps.items())), "unstable_answers": unstable,
         "extra_routes_offered": dict(sorted(offered.items())), "rule_findings": dict(findings),
         "dropped_routes": dict(dropped),
         "latency_ms": {k: spread(v) for k, v in latency.items()},
