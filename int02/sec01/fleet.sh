@@ -6,6 +6,11 @@ umask 077
 : "${VIRTUAL_ENV:?activate the vault venv}"
 root=$(realpath "$SEC01_HOME")
 [[ "$root" != "$(realpath ..)"* && $(stat -c %a "$root") == 700 ]]
+# Older state keeps its bookings and signer with the Market. Refuse before touching any of it.
+if [[ $1 == init || $1 == found ]] && [[ -e $root/market/market.sqlite || -e $root/market/signer ]]; then
+ echo "Older SEC-01 state. Use fresh state" >&2
+ exit 1
+fi
 image=huber-sec01-empty:local
 nodehome=$(dirname "$(dirname "$(realpath "$(command -v node)")")")
 pythonhome=$(dirname "$(dirname "$(realpath "$VIRTUAL_ENV/bin/python3")")")

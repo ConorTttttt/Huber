@@ -33,7 +33,21 @@ Refusals in steps 3 and 5 store nothing, so a forged copy cannot use up a genuin
 
 [SEC-01](SEC01_IMPLEMENTATION.md) has the full commands. The new step is `fleet.sh found`, once, after all five approvals. It creates the store and refuses if one exists. A restart only opens a store, so a lost one stops the service instead of being replaced.
 
-**Start with fresh state.** Older INT-02 and SEC-01 directories are refused. No store is converted.
+## Migration
+
+**Start with fresh state. Nothing is converted, deleted or replaced.** Synthetic state is disposable, so no conversion exists.
+
+| Opened with this version | Result |
+|---|---|
+| Older INT-02 directory | Refused before a conductor starts. Files unchanged |
+| Older SEC-01 directory | `fleet.sh init` and `found` refuse it before Docker runs. The Market also refuses to start. Files unchanged |
+| A format 2 or 3 database given as the witness store | Refused. File unchanged |
+| A witness store given to INT-01 or GEO-01 | Refused. File unchanged |
+| A missing or empty witness store | Refused. Only the founding step creates one |
+
+Keep an older directory with the commit that wrote it if its evidence matters. Agreements are still format v2, so any copy a participant holds stays verifiable.
+
+**This is not a migration path for real participants.** Moving a real device, or evidence it already holds, to a new store needs its own decision: who approves the new marketplace, how each participant pins it, and what happens to rides still open. None of that is designed, and B2 and B4 must close first.
 
 ## Formats
 
@@ -56,6 +70,8 @@ Synthetic data only.
 | 4. Signed before a suspension, delivered after | `suspension_is_committed_survives_restart_and_keeps_confirmed_holds` |
 | 5. Suspension comes from committed state | Same test, and `sec02_unsigned.mjs` |
 | 6. What time alone can do | `sec02_unsigned.mjs`: a reported ride survives a restart and waiting |
+| 6, at every stage after confirmation | `nothing_unsigned_moves_or_releases_a_confirmed_ride`: long delays, lapsed shifts, polling as anyone, every suspension and a restart |
+| Older directories are refused untouched | `int02/sec01/fresh.test.mjs`, `stores_are_never_reset_replaced_or_converted` |
 | 7. Through participant services and real conductors | Passed on GitHub runners: [INT-02, normal and delayed discovery](https://github.com/ConorTttttt/Huber/actions/runs/53018533284), and [SEC-01 in seven containers, two rides](https://github.com/ConorTttttt/Huber/actions/runs/53019305047). In both, a forged `Acknowledge` left the ride at `Reported`. In SEC-01 it was sent from inside the Market container with its own credentials |
 
 Opening a store re-checks every signature. In one sample, 1,000 commands opened in 0.3 s and each commit took about 5 ms at both 100 and 1,000 commands. The dev profile optimises two cryptography libraries, because without that the same store took 17 s to open.
@@ -67,7 +83,7 @@ Opening a store re-checks every signature. In one sample, 1,000 commands opened 
 - **The Market can misreport.** A participant service recomputes the digest of every fare it is sent, and refuses the whole status if the fare, the agreement and the digest to be signed differ (`int02/sec01/quote.test.mjs`). So nobody is shown one fare and signs another. The rest of a status is still unverified: route, phase, counterparty and the city that picks the £ or € sign. A false one could mislead someone into signing. The signature still names one ride and revision.
 - **The Market can keep a driver visible** by polling status after they opened a shift. It cannot accept anything for them.
 - **Accepting commits to the fare but not the route.** `Accept` must now name the ride's quote. The route needs GEO-02's later agreement version.
-- **Steps after confirmation do not expire,** because they may arrive late from an offline queue. The exact revision limits them.
+- **Steps after confirmation do not expire,** because they may arrive late from an offline queue. The exact revision limits them. So the Market can hold a signed `Acknowledge`, report a failure, and still deliver it after the passenger signs a `Dispute` at the same revision. Whichever arrives first counts. Replies are not verified by the participant until package 5.
 - **No enrolment.** The marketplace names one placeholder approver whose private key is never kept. Suspension stays a file on the witness's host, as it was on the Market's. Who may suspend, and who approves a replacement device, are undecided (D19, D20) and nothing here settles them.
 - A participant key cannot be rotated. The store checks for exactly one key each.
 - `outcome` proofs are sent 256 heads at a time, but the witness still builds the whole proof first.
@@ -78,4 +94,8 @@ Package 5: participants keep the highest head they verified, and check status ag
 
 ## Rollback
 
-Revert this work and start with fresh state. Older code refuses format 4.
+1. Stop the witness, the Market and all five participants.
+2. Keep the state directory. Do not reuse it.
+3. Revert the merge, rebuild, and choose a **new, empty** `INT02_HOME` or `SEC01_HOME`.
+
+**Older code does not protect a newer directory.** It refuses the witness store itself. But it looks for its own `market.sqlite`, does not find one, and creates an empty Market next to the same participants. That Market knows none of their rides or holds. This was reproduced with `main` at `77f4c1b`. No change here can fix code that already exists, so step 3 is required.
