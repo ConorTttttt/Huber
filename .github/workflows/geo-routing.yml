@@ -1,0 +1,30 @@
+# Real road-routing measurements for GEO-02. Downloads a public OpenStreetMap extract, so it is
+# never a required check. Runs by hand, or when the pinned map or the Valencia trips change.
+name: GEO-02 real routing (manual)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/geo-routing.yml
+permissions:
+  contents: read
+concurrency:
+  group: geo-routing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Fetch the Geofabrik extract and compare its published MD5
+        run: |
+          url=https://download.geofabrik.de/europe/spain/valencia/valencia-261201.osm.pbf
+          curl -fsSIL "$url" | grep -iE '^(HTTP|last-modified|content-length|location)'
+          curl -fsSL --retry 2 "$url" -o valencia-261201.osm.pbf
+          curl -fsSL "$url.md5" | tee map.md5
+          md5sum -c map.md5
+          sha256sum valencia-261201.osm.pbf
+          sudo apt-get install -y -qq osmium-tool >/dev/null
+          osmium --version | head -1
+          osmium fileinfo -e valencia-261201.osm.pbf
