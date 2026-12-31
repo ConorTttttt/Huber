@@ -1,0 +1,408 @@
+{
+ "run": "https://github.com/ConorTttttt/Huber/actions/runs/53021817203",
+ "commit": "6b355f4",
+ "map": "valencia-261201.osm.pbf",
+ "host": "GitHub ubuntu-24.04 runner",
+ "policies": {
+  "default_only": {
+   "trips": 272,
+   "route_differs_from_fastest": 0,
+   "metres_saved_percent": {
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "seconds_added_percent": {
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "fare": {
+    "total_valhalla_first_choice": 454998,
+    "total_fastest": 454998,
+    "total_without_cap": 454998,
+    "total_with_cap": 454998,
+    "total_if_cheapest_were_chosen": 454998,
+    "higher_than_fastest": 0,
+    "largest_increase": 0,
+    "lower_than_fastest": 0,
+    "largest_decrease": 0
+   },
+   "finds_best_known_route": 68,
+   "metres_over_best_known_percent": {
+    "p50": 7.49,
+    "p95": 38.49,
+    "max": 135.29
+   },
+   "chosen_with_cut_through_over_100_m": 0,
+   "fastest_with_cut_through_over_100_m": 0,
+   "requests_one_after_another_ms": {
+    "p50": 14.53,
+    "p95": 22.71,
+    "max": 30.25
+   }
+  },
+  "alternates": {
+   "trips": 272,
+   "route_differs_from_fastest": 70,
+   "metres_saved_percent": {
+    "p50": 0.0,
+    "p95": 15.64,
+    "max": 31.68
+   },
+   "seconds_added_percent": {
+    "p50": 0.0,
+    "p95": 10.34,
+    "max": 14.44
+   },
+   "fare": {
+    "total_valhalla_first_choice": 454998,
+    "total_fastest": 443631,
+    "total_without_cap": 432356,
+    "total_with_cap": 432306,
+    "total_if_cheapest_were_chosen": 432306,
+    "higher_than_fastest": 6,
+    "largest_increase": 20,
+    "lower_than_fastest": 63,
+    "largest_decrease": 732
+   },
+   "finds_best_known_route": 97,
+   "metres_over_best_known_percent": {
+    "p50": 3.07,
+    "p95": 22.7,
+    "max": 35.58
+   },
+   "chosen_with_cut_through_over_100_m": 0,
+   "fastest_with_cut_through_over_100_m": 0,
+   "requests_one_after_another_ms": {
+    "p50": 19.58,
+    "p95": 29.25,
+    "max": 43.59
+   }
+  },
+  "default_and_shortest": {
+   "trips": 272,
+   "route_differs_from_fastest": 108,
+   "metres_saved_percent": {
+    "p50": 0.0,
+    "p95": 21.55,
+    "max": 34.74
+   },
+   "seconds_added_percent": {
+    "p50": 0.0,
+    "p95": 12.34,
+    "max": 14.97
+   },
+   "fare": {
+    "total_valhalla_first_choice": 454998,
+    "total_fastest": 438178,
+    "total_without_cap": 422323,
+    "total_with_cap": 422223,
+    "total_if_cheapest_were_chosen": 422223,
+    "higher_than_fastest": 11,
+    "largest_increase": 29,
+    "lower_than_fastest": 96,
+    "largest_decrease": 966
+   },
+   "finds_best_known_route": 231,
+   "metres_over_best_known_percent": {
+    "p50": 0.0,
+    "p95": 8.7,
+    "max": 82.66
+   },
+   "chosen_with_cut_through_over_100_m": 1,
+   "fastest_with_cut_through_over_100_m": 0,
+   "requests_one_after_another_ms": {
+    "p50": 28.28,
+    "p95": 45.95,
+    "max": 59.93
+   }
+  },
+  "alternates_and_shortest": {
+   "trips": 272,
+   "route_differs_from_fastest": 149,
+   "metres_saved_percent": {
+    "p50": 0.74,
+    "p95": 21.55,
+    "max": 34.74
+   },
+   "seconds_added_percent": {
+    "p50": 1.25,
+    "p95": 12.99,
+    "max": 14.97
+   },
+   "fare": {
+    "total_valhalla_first_choice": 454998,
+    "total_fastest": 436694,
+    "total_without_cap": 418173,
+    "total_with_cap": 418020,
+    "total_if_cheapest_were_chosen": 418008,
+    "higher_than_fastest": 17,
+    "largest_increase": 29,
+    "lower_than_fastest": 130,
+    "largest_decrease": 966
+   },
+   "finds_best_known_route": 248,
+   "metres_over_best_known_percent": {
+    "p50": 0.0,
+    "p95": 3.67,
+    "max": 35.58
+   },
+   "chosen_with_cut_through_over_100_m": 0,
+   "fastest_with_cut_through_over_100_m": 0,
+   "requests_one_after_another_ms": {
+    "p50": 33.1,
+    "p95": 52.75,
+    "max": 64.9
+   }
+  },
+  "alternates_and_distance_50": {
+   "trips": 272,
+   "route_differs_from_fastest": 81,
+   "metres_saved_percent": {
+    "p50": 0.0,
+    "p95": 15.5,
+    "max": 26.71
+   },
+   "seconds_added_percent": {
+    "p50": 0.0,
+    "p95": 10.34,
+    "max": 14.44
+   },
+   "fare": {
+    "total_valhalla_first_choice": 454998,
+    "total_fastest": 440738,
+    "total_without_cap": 429704,
+    "total_with_cap": 429654,
+    "total_if_cheapest_were_chosen": 429654,
+    "higher_than_fastest": 6,
+    "largest_increase": 20,
+    "lower_than_fastest": 74,
+    "largest_decrease": 629
+   },
+   "finds_best_known_route": 109,
+   "metres_over_best_known_percent": {
+    "p50": 2.27,
+    "p95": 20.04,
+    "max": 35.58
+   },
+   "chosen_with_cut_through_over_100_m": 0,
+   "fastest_with_cut_through_over_100_m": 0,
+   "requests_one_after_another_ms": {
+    "p50": 35.92,
+    "p95": 53.39,
+    "max": 105.31
+   }
+  },
+  "everything": {
+   "trips": 272,
+   "route_differs_from_fastest": 168,
+   "metres_saved_percent": {
+    "p50": 1.45,
+    "p95": 20.94,
+    "max": 34.74
+   },
+   "seconds_added_percent": {
+    "p50": 2.43,
+    "p95": 13.52,
+    "max": 14.97
+   },
+   "fare": {
+    "total_valhalla_first_choice": 454998,
+    "total_fastest": 432614,
+    "total_without_cap": 415924,
+    "total_with_cap": 415691,
+    "total_if_cheapest_were_chosen": 415657,
+    "higher_than_fastest": 29,
+    "largest_increase": 29,
+    "lower_than_fastest": 137,
+    "largest_decrease": 966
+   },
+   "finds_best_known_route": 272,
+   "metres_over_best_known_percent": {
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "chosen_with_cut_through_over_100_m": 0,
+   "fastest_with_cut_through_over_100_m": 0,
+   "requests_one_after_another_ms": {
+    "p50": 116.42,
+    "p95": 172.89,
+    "max": 236.15
+   }
+  }
+ },
+ "balanced": {
+  "trips_asked": 272,
+  "trips_usable": 272,
+  "failed": [],
+  "metres_to_the_road": {
+   "airport-bus-stop": 22.0,
+   "alboraya-centre": 3.5,
+   "arts-maella": 0.0,
+   "arts-munoz-suay": 0.0,
+   "bioparc-ballestera": 0.0,
+   "burjassot-centre": 0.0,
+   "cathedral-avellanes": 0.0,
+   "malvarrosa-villena": 0.1,
+   "manises-centre": 0.0,
+   "mestalla-suecia": 0.0,
+   "nord-station-bailen": 0.1,
+   "paterna-centre": 0.0,
+   "polytechnic-tarongers": 0.0,
+   "port-clock-building": 5.9,
+   "port-ferry": 26.9,
+   "serranos-furs": 1.6,
+   "torrent-centre": 0.0
+  },
+  "unstable_answers": 0,
+  "extra_routes_offered": {
+   "0": 16,
+   "1": 25,
+   "2": 231
+  },
+  "rule_findings": {},
+  "dropped_routes": {},
+  "latency_ms": {
+   "default": {
+    "p50": 14.53,
+    "p95": 22.71,
+    "max": 30.25
+   },
+   "alternates": {
+    "p50": 19.58,
+    "p95": 29.25,
+    "max": 43.59
+   },
+   "shortest": {
+    "p50": 13.65,
+    "p95": 24.36,
+    "max": 38.46
+   },
+   "distance_25": {
+    "p50": 15.21,
+    "p95": 23.69,
+    "max": 36.58
+   },
+   "distance_50": {
+    "p50": 16.52,
+    "p95": 24.74,
+    "max": 61.72
+   },
+   "distance_75": {
+    "p50": 17.77,
+    "p95": 26.0,
+    "max": 43.61
+   },
+   "distance_100": {
+    "p50": 19.04,
+    "p95": 26.9,
+    "max": 37.94
+   }
+  },
+  "alternates_and_shortest_4_clients_ms": {
+   "p50": 81.5,
+   "p95": 130.76,
+   "max": 179.2
+  }
+ },
+ "matrix": {
+  "seed": 20261231,
+  "fleet_sizes": {
+   "5": {
+    "rankings": 170,
+    "unreached_pairs": 0,
+    "latency_ms": {
+     "p50": 33.28,
+     "p95": 43.12,
+     "max": 50.58
+    },
+    "straight_line_picks_slower_driver": 28,
+    "seconds_lost": {
+     "p50": 0,
+     "p95": 82,
+     "max": 284
+    },
+    "best_driver_in_nearest": {
+     "3": 170
+    }
+   },
+   "10": {
+    "rankings": 170,
+    "unreached_pairs": 0,
+    "latency_ms": {
+     "p50": 62.93,
+     "p95": 83.0,
+     "max": 113.59
+    },
+    "straight_line_picks_slower_driver": 46,
+    "seconds_lost": {
+     "p50": 0,
+     "p95": 114,
+     "max": 271
+    },
+    "best_driver_in_nearest": {
+     "3": 168,
+     "5": 170
+    }
+   },
+   "25": {
+    "rankings": 170,
+    "unreached_pairs": 17,
+    "latency_ms": {
+     "p50": 136.24,
+     "p95": 198.53,
+     "max": 235.42
+    },
+    "straight_line_picks_slower_driver": 52,
+    "seconds_lost": {
+     "p50": 0,
+     "p95": 116,
+     "max": 535
+    },
+    "best_driver_in_nearest": {
+     "3": 160,
+     "5": 169,
+     "10": 170
+    }
+   },
+   "50": {
+    "rankings": 170,
+    "unreached_pairs": 0,
+    "latency_ms": {
+     "p50": 332.81,
+     "p95": 507.07,
+     "max": 558.45
+    },
+    "straight_line_picks_slower_driver": 59,
+    "seconds_lost": {
+     "p50": 0,
+     "p95": 95,
+     "max": 324
+    },
+    "best_driver_in_nearest": {
+     "3": 156,
+     "5": 167,
+     "10": 169
+    }
+   }
+  },
+  "against_single_routes": {
+   "pairs": 340,
+   "seconds_apart": {
+    "p50": 1,
+    "p95": 1,
+    "max": 66
+   },
+   "metres_apart": {
+    "p50": 0.0,
+    "p95": 1.0,
+    "max": 115.0
+   },
+   "pairs_over_30_s_apart": 1,
+   "one_matrix_ms": 604.94,
+   "all_single_routes_ms": 5645.09
+  }
+ }
+}

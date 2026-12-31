@@ -8,12 +8,12 @@ Status: **Accepted for experimental development and synthetic demonstrations onl
 |---|---|---|
 | 1 | Self-hosted **Valhalla** for routes and **Photon** for addresses, behind the replaceable `Router` and `Geocoder` traits. OSRM stays as a benchmark comparator and possible alternative. GraphHopper is deferred | Adapters in draft PR #38. Not connected to the application |
 | 2 | Experimental area **`valencia-city-and-airport`**. Boundary edges count as inside. Check both the requested and the snapped position | Rules built and tested in `huber-geo`. The area is not configured in the Market |
-| 3 | **50 m** automatic snap limit. Beyond it, the passenger chooses and confirms a new pickup point, which must itself pass every check. Add kerbside fixtures and designated pickup points for large landmarks, the airport and restricted places | Limit built. Confirmation, fixtures and pickup points not started |
-| 4 | **Balanced routing** is the preferred fare policy: the shortest suitable route within 15% of the fastest estimated permitted route. Benchmark it before it is final | Not built or measured. The rule is provisional |
+| 3 | **50 m** automatic snap limit. Beyond it, the passenger chooses and confirms a new pickup point, which must itself pass every check. Add kerbside fixtures and designated pickup points for large landmarks, the airport and restricted places | Limit built. 17 draft pickup points, not checked on the street. Confirmation not started |
+| 4 | **Balanced routing** is the preferred fare policy: the shortest suitable route within 15% of the fastest estimated permitted route. Benchmark it before it is final | [Measured](../../development/GEO02_PACKAGE_A_RESULTS.md), not built. The maintainer has not finalised the rule |
 | 5 | **Fixed upfront synthetic quotes.** GPS variation, traffic diversions and driver route changes never raise an accepted fare automatically. A new destination needs a new agreed quote | The Market has one fixed fare. Route quotes are not connected |
-| 6 | Targets: routing latency p95 below **200 ms**. Distance error p50 within **3%** and p95 within **10%** | Latency met on one test host for single routes. Distance not measured |
+| 6 | Targets: routing latency p95 below **200 ms**. Distance error p50 within **3%** and p95 within **10%** | Latency met on one test host, also with two requests per quote. Distance not measured |
 | 7 | **Independent distance accuracy is unmeasured.** The maintainer accepts this for experimental integration only. Arrival times are labelled as estimates without live traffic | Label not built |
-| 8 | Add landmark names in several languages. Benchmark road travel-time matrices for driver matching | Not started |
+| 8 | Add landmark names in several languages. Benchmark road travel-time matrices for driver matching | [Drafted and measured](../../development/GEO02_PACKAGE_A_RESULTS.md). Not in the application |
 | 9 | No exact journey coordinates or address searches in any log, across routing, geocoding, proxies, diagnostics and monitoring | Provider logs checked. Gaps listed in the plan |
 
 **Not covered.** Merging, deployment, real payments, changes to signed agreement bytes, and GEO-02 package 5 each need separate approval.

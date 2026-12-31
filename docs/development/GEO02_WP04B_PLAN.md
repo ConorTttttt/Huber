@@ -27,8 +27,8 @@ flowchart LR
 
 | Package | Contents | Owner | Needs |
 |---|---|---|---|
-| **A. Experiments** | Balanced routes, kerbside pins, landmark names, matrix | GEO-02 benchmark | Nothing. Can start now |
-| **B. Rules** | Several candidate routes, selection, pickup points and names in `huber-geo`, with recorded data. Contract update | GEO-02 contract and adapter | #38. Final 15% rule needs A |
+| **A. Experiments** | Balanced routes, kerbside pins, landmark names, matrix | GEO-02 benchmark | **Done**, see [results](GEO02_PACKAGE_A_RESULTS.md) |
+| **B. Rules** | Several candidate routes, selection, pickup points and names in `huber-geo`, with recorded data. Contract update | GEO-02 contract and adapter | #38, and the final fare rule |
 | **C. Quote service** | `/v1/geo/*`, quote store, limits, health. Clears the 14 pending fault cases | GEO-02 adapter | B, and the open decisions below |
 | **D. Booking** | Accept only a stored quote, by token. City stored with the database | AUTH-01 | C and #41 |
 | **E. Request screen** (WP4c) | Search, pin, confirmation, price, labels | Web demo | C and D |
@@ -36,6 +36,8 @@ flowchart LR
 Build C and D first for the local unsigned Market, then for the signed modes. The local mode is the smaller change and can be removed without touching any agreement.
 
 ## 1. Balanced routes
+
+**Measured on 2026-12-31.** [Results](GEO02_PACKAGE_A_RESULTS.md#balanced-routes) answer the questions below. Use two alternatives plus `shortest`. The fare rule is still open.
 
 **Provisional rule.** Ask for several routes. Drop any that fails a check. Take the lowest estimated time as the fastest. Keep routes with `time × 100 ≤ fastest × 115`. Choose the fewest metres, then the least time, then the provider's order. Price, line and arrival estimate all come from that one route.
 
@@ -52,6 +54,8 @@ Build C and D first for the local unsigned Market, then for the signed modes. Th
 **Pass:** 240 Valencia trips, no road-rule violation in a chosen route, p95 under 200 ms, and a table of changes in distance, time and fare against the fastest route. Then the maintainer finalises the rule.
 
 ## 2. Pickup points
+
+**17 draft points exist** in [pickup-points.json](../../fixtures/geo-02/valencia/pickup-points.json). They still need a check on the street, and a rule for the restricted old town.
 
 - **Now:** 110 of 240 Valencia trips pass at 50 m, because most pins are landmark centres.
 - **Fixtures:** for each of the 16 landmarks, at least one point on a road open to cars, checked against the map. Include the terminal, port, cathedral, stadium and university. **Map checks cannot prove that stopping is legal or safe.** That needs a local survey.
@@ -72,6 +76,8 @@ Build C and D first for the local unsigned Market, then for the signed modes. Th
 | Provider or map version changes | Old quotes keep their recorded version. New ones use the new version |
 
 ## 4. Names and matrix
+
+**Measured.** See [names](GEO02_PACKAGE_A_RESULTS.md#landmark-names) and [matrix](GEO02_PACKAGE_A_RESULTS.md#travel-time-matrix).
 
 - **Names:** a reviewed list in English, Spanish and Valencian that points to designated pickup points. Check it before Photon. "City of Arts and Sciences" and "Valencia Airport" are the first test cases. Show the town with every result.
 - **Matrix:** measure Valhalla's `/sources_to_targets` by POST, with synthetic drivers only. Compare it with separate routes for agreement and speed, and with straight-line ranking for a different first choice. **Results are advisory.** Using them to rank drivers is MATCH-01 and needs GEO-03.
@@ -118,8 +124,7 @@ One test sends marked points and text through every success and failure path, th
 
 | Missing | Blocks |
 |---|---|
-| Balanced-route benchmark | Final fare policy |
-| Kerbside pins, then a local survey | Demo quality, then real use |
+| Street survey of the draft kerbside points, and access rules for the old town | Real use |
 | Independent distances. First candidate: the Institut Cartogràfic Valencià road catalogue, licence to be checked | Any claim about the 3% and 10% targets |
 | Timed drives | Any claim about arrival times |
 | Load beyond four clients | Capacity |
@@ -131,7 +136,7 @@ None blocks package A or B.
 
 | Question | Recommendation | Needed before |
 |---|---|---|
-| May a balanced fare be higher than the fastest route's fare? | No. Charge the lower of the two | Final fare policy |
+| May a balanced fare be higher than the fastest route's fare? | No. Choose the cheapest route within 15%, which never costs more. Or keep the shortest and cap its fare | Final fare policy |
 | How long is a quote valid? | 120 seconds. The booking step after it keeps its own 90-second limit | C |
 | How does the browser prove who is asking? | Local mode: loopback only, synthetic actors. Signed modes: the existing participant session | C |
 | How long are a booked ride's two points kept? | Until the ride ends, for synthetic data only. Real use stays open as Q26 | D |
