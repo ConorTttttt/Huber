@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # The provider stack and Valencia trips are still in review in #31. Use the checkout once merged.
-  STACK_COMMIT: 4897f505492513b237418eac2384c24a67923d14
+  STACK_COMMIT: a685e2b6a980022bbb0830ad26e9d28b4f158b4b
   GEO_AREA: valencia
 
 jobs:
