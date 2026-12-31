@@ -167,6 +167,8 @@ export async function publication(limit = 180000, interval = 500) {
 const size = (dir) => {
   let total = 0;
   for (const e of readdirSync(dir, { withFileTypes: true })) {
+    // The compiled zome cache shrinks by megabytes and would hide growth in the rest.
+    if (e.name.startsWith("wasm.db")) continue;
     const path = join(dir, e.name);
     // SQLite removes its side files while this runs.
     try {

@@ -263,7 +263,7 @@ function configuration(scenario, diagnostics, planned, runs) {
         conductors.map((c) => Math.round(c.rssKiB.max / 1024)),
       ),
       "peak open files": distribution(conductors.map((c) => c.openFiles.max)),
-      "database growth, KiB": distribution(
+      "database growth without the zome cache, KiB": distribution(
         conductors
           // One reading has no growth to report.
           .filter((c) => c.samples > 1)
