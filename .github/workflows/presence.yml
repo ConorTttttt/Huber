@@ -1,0 +1,35 @@
+# huber-presence has its own workspace, so ci.yml does not cover it. Delete this file once
+# the crate is a member of the root workspace.
+name: Presence
+on:
+  pull_request:
+    paths: &paths
+      - crates/huber-presence/**
+      - crates/huber-core/**
+      - crates/int01/src/lib.rs
+      - .github/workflows/presence.yml
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+concurrency:
+  group: presence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: crates/huber-presence
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
