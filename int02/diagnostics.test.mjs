@@ -71,6 +71,14 @@ test("separates lock and connection messages by cause", () => {
       "sqlite-lock-unknown",
     ],
     ["Context: database is locked", "sqlite-lock-unknown"],
+    [
+      line(
+        "holochain::core::workflow::sys_validation_workflow",
+        "crates/holochain/src/core/workflow/sys_validation_workflow.rs:529",
+        "Error fetching missing dependency err=Other",
+      ),
+      "dependency-fetch-failed",
+    ],
     [application(0), "connection-dropped"],
     [
       closing(

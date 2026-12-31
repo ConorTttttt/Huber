@@ -77,6 +77,12 @@ const rules = [
     text: /runtime_error/,
     handling: "Returned to the caller as a failed zome call",
   },
+  {
+    class: "dependency-fetch-failed",
+    target: /^holochain::core::workflow::sys_validation_workflow$/,
+    text: /Error fetching missing dependency/,
+    handling: "Validation of that operation waits and the fetch is repeated",
+  },
   { class: "workflow-error", target: /^holochain::core::queue_consumer$/ },
   { class: "transport-error", target: /^kitsune2_transport_iroh(::|$)/ },
   { class: "gossip-error", target: /^kitsune2_gossip(::|$)/ },
