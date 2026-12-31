@@ -19,7 +19,7 @@ Merged on 2026-12-31 in the evening: [#21](https://github.com/ConorTttttt/Huber/
 
 - [#13](https://github.com/ConorTttttt/Huber/pull/13) is **superseded**. Its useful corrections are on `main`, and its ownership table is replaced. It conflicts with `main`.
 - [#2](https://github.com/ConorTttttt/Huber/pull/2) to [#5](https://github.com/ConorTttttt/Huber/pull/5) are [pinned experiments](../../experiments/README.md). Leave them open and unmerged.
-- The [stabilisation report](STABILISATION_REPORT.md) has the test evidence, readiness and the recommended merge order. #40 and #41 came later and have not been checked for conflicts with the others.
+- The [stabilisation report](STABILISATION_REPORT.md) has the test evidence, readiness and the recommended merge order. #41 also merges cleanly with #30, #31, #38 and #40 in Git, but was not tested with them.
 
 ## Primary test location
 
