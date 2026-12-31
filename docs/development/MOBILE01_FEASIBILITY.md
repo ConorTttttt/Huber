@@ -54,12 +54,12 @@ GitHub runs use the workflow [`mobile-diagnostics.yml`](../../.github/workflows/
 | Development VM, Ubuntu 24.04 x86-64, Rust 1.100.1 | Existing workspace format, lint and tests | 69 tests passed |
 | Same | Existing `int02_protocol` golden vector | Passed |
 | Same | New library: 8 contract and 2 parity tests, boundary check | Passed |
-| Same, NDK r29, Gradle 9.9.4, Android plugin 9.5.3, JDK 21 | arm64, armv7 and x86-64 libraries. Debug and release apps. Lint | Built |
+| Same VM, NDK r29, Gradle 9.9.4, Android plugin 9.5.3, JDK 21 | arm64, armv7 and x86-64 libraries. Debug and release apps. Lint | Built |
 | Same | Kotlin bindings in a desktop JVM. **Not Android evidence** | Passed |
-| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52958441814) Android **emulator**, 8.0 (API 26), x86-64 | Debug, then minified release | 9 of 9 in both |
-| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52962817847) Android **emulator**, 16 (API 36), x86-64, 16 KB memory pages | Debug, then minified release | 9 of 9 in both |
-| Same run, Android 17 (API 37) emulator, 16 KB pages | Install only | **No result.** The system image's display service crashed repeatedly, and the app never reported |
-| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52958441814) macOS 26.7.3, Xcode 26.6, arm64 | Release app compiled for a physical iPhone, unsigned, minimum iOS 16.0 | Built, never installed |
+| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52964045716) Android **emulator**, 8.0 (API 26), x86-64 | Debug, then minified release | 9 of 9 in both |
+| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52964045716) Android **emulator**, 16 (API 36), x86-64, 16 KB memory pages | Debug, then minified release | 9 of 9 in both |
+| [Earlier run](https://github.com/ConorTttttt/Huber/actions/runs/52962817847), Android 17 (API 37) emulator, 16 KB pages | Install only | **No result.** The system image's display service crashed repeatedly, and the app never reported |
+| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52964045716) macOS 26.7.3, Xcode 26.6, arm64 | Release app compiled for a physical iPhone, unsigned, minimum iOS 16.0 | Built, never installed |
 | Same run, iPhone **simulator**, iOS 26.5 | Release app | 9 of 9 |
 | Physical Android phone | | **Not run** |
 | Physical iPhone, signed install | | **Not run** |
@@ -67,9 +67,9 @@ GitHub runs use the workflow [`mobile-diagnostics.yml`](../../.github/workflows/
 
 The golden vector digest was `1745a9765675…` everywhere, matching the frozen value.
 
-Sizes: the release APK is 2.2 MB with three ABIs, and its arm64 Huber library is 587 KB. The unsigned iPhone app is 980 KB. The Android 8 emulator reported 13 MB of memory in release. These describe this small library alone. They say nothing about a phone or a conductor.
+Sizes: the release APK is 2.2 MB with three ABIs, and its arm64 Huber library is 587 KB. The unsigned iPhone app is 980 KB. The release app used 11 to 19 MB of memory on the emulators. These describe this small library alone. They say nothing about a phone or a conductor.
 
-Key reports from these runs are not evidence either. The Android 8 emulator offered software storage only. The simulator created an Enclave P-256 key through the Mac that hosts it.
+The key reports show that the calls work, not where a phone keeps keys. On the Android 16 emulator, Keystore created an Ed25519 key in software and Huber's verifier accepted its signature. StrongBox refused one. On the simulator, a Keychain-stored Ed25519 key also passed, and the Enclave P-256 key came from the Mac that hosts it.
 
 ## Packaging
 
