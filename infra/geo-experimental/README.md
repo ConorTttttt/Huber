@@ -55,14 +55,14 @@ routers. Keep the snapshot hash with any results.
 Valhalla's official base image takes the actual PBF path as an argument to
 `valhalla_build_admins` and `valhalla_build_tiles`. The first start builds
 an admin database and tiles in a temporary directory, then publishes the
-completed tree as `tiles-<pbf-sha>-v1` in the Valhalla volume. The service
+completed tree as `tiles-3.9.3-<pbf-sha>-v1` in the Valhalla volume. The service
 starts with two workers after building. This configuration serves static
 road routing, with no live traffic, terrain, transit or timezone dataset.
 Follow the build with
 `docker compose -f compose.experimental.yaml logs -f valhalla`.
 A restart reuses completed tiles. To rebuild the same snapshot independently,
-stop the service and use a new Compose project name. Bump the cache suffix
-in `routing.sh` when changing its build inputs, including the engine version.
+stop the service and use a new Compose project name. Cache names carry the
+engine version. Bump the suffix in `routing.sh` when changing other build inputs.
 The graph is limited to the extract. Routes beyond the boundary and paths
 affected by omitted regional data require separate coverage tests.
 
@@ -77,6 +77,19 @@ with the Java 21 image and configured heap limit. The data-dir is the
 takes time. Run `./verify.sh` when Valhalla and Photon are ready. It checks
 positive route distance/time, forward search for Market Street in Lancaster
 and a reverse result near a synthetic point.
+
+### Coordinates in engine logs
+
+Engine defaults break Huber's rule against logging trip coordinates:
+
+| Engine | Default | This stack |
+| --- | --- | --- |
+| OSRM | Logs every request path, which contains the points. The API has no body form | `--verbosity WARNING` |
+| GraphHopper | Logs the points of each GET request | `com.graphhopper.resources` at `WARN` |
+| Valhalla | Logs the full URL of a GET, but only the path of a POST | Use POST only |
+
+`measure.py` searches each engine's log for the benchmark coordinates after a run.
+Any proxy placed in front of these services needs the same care.
 
 ### Install a prebuilt Photon index
 
@@ -137,20 +150,37 @@ OSRM preprocessing runs `osrm-extract -t 2 -p /opt/car.lua lancashire.osm.pbf`,
 `osrm-partition -t 2 lancashire.osrm` and
 `osrm-customize -t 2 lancashire.osrm` in that order. The script stages a copy
 of the shared PBF so OSRM can place sidecars beside its input, discards the
-copy and publishes the complete MLD graph as `mld-<pbf-sha>-v1` in its Docker volume.
+copy and publishes the complete MLD graph as `mld-26.11.0-<pbf-sha>-v1` in its Docker volume.
 Serving uses `osrm-routed --algorithm mld`. Run the build first and rerun it
 when the snapshot changes. Run one build per cache directory at a time.
 
 GraphHopper imports on first start. It uses the JAR's bundled `car.json`,
-release-compatible car encoded values and a contraction hierarchy.
+release-compatible car encoded values and a contraction hierarchy. The profile
+sets `turn_costs`. Without it GraphHopper ignores OSM turn restrictions, so it would
+drive through banned turns and report distances that look too short.
 `-Ddw.graphhopper.datareader.file` and `-Ddw.graphhopper.graph.location`
 supply the PBF and version-specific work path via Dropwizard. The path uses
-both PBF and configuration hashes. If an interrupted import leaves an
-unopenable cache, stop GraphHopper and use a new Compose project name. Use a fresh volume
-when changing the engine pin.
-Valhalla uses its shipped curl for health. OSRM ships wget and has no curl
-in the tested image. The host smoke test uses curl and jq for consistent
+the engine version and both PBF and configuration hashes. If an interrupted import leaves an
+unopenable cache, stop GraphHopper and use a new Compose project name.
+Valhalla uses its shipped curl for health. The OSRM image has neither curl nor wget,
+so its probe uses bash. The host smoke test uses curl and jq for consistent
 assertions across providers.
+
+## Measure all four providers
+
+After the setup steps above, with nothing else using the ports:
+
+```sh
+./setup.sh graphhopper
+./measure.py                    # or: ./measure.py valhalla photon
+```
+
+For each provider in turn this builds the graph or index, runs the
+[benchmark](../../tools/geo-benchmark/README.md) at concurrency 1 and 4, freezes and
+kills the container while a route is requested, and times the restart. It records
+latency, snap distances, peak memory, data size and whether coordinates reached the
+log. Reports go to the ignored `results/` directory. They contain synthetic route
+geometry. Results from one host are not production capacity figures.
 
 ## Optional cache and tiles
 

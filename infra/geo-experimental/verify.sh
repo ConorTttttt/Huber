@@ -13,8 +13,9 @@ get() {
 
 valhalla() {
     get http://127.0.0.1:18002/status | jq -e '.version | strings'
-    get -G http://127.0.0.1:18002/route --data-urlencode \
-        "json={\"locations\":[{\"lat\":$lat_a,\"lon\":$lon_a},{\"lat\":$lat_b,\"lon\":$lon_b}],\"costing\":\"auto\"}" |
+    # POST only. Valhalla logs the full URL of a GET, which would hold the coordinates.
+    get http://127.0.0.1:18002/route --data \
+        "{\"locations\":[{\"lat\":$lat_a,\"lon\":$lon_a},{\"lat\":$lat_b,\"lon\":$lon_b}],\"costing\":\"auto\"}" |
         jq -e '.trip.summary | (.length > 0 and .time > 0)'
 }
 

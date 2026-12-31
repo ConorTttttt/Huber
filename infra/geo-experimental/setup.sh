@@ -79,8 +79,8 @@ case "${1:-}" in
             > "$state/input/source.json"
         ;;
     graphhopper)
-        download https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar \
-            "$state/jars/graphhopper-web-11.1.jar" 8462f758d9ea49edaded557cec5c687a0a24f004ec371cd4daaeb0534824ea33
+        download https://github.com/graphhopper/graphhopper/releases/download/11.2/graphhopper-web-11.2.jar \
+            "$state/jars/graphhopper-web-11.2.jar" d896ca70d4623131d8e1afff0f839ce7c5a3640ed3043c87e6c53193e6719136
         ;;
     photon-jar)
         photon_jar
