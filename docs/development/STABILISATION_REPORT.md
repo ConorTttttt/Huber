@@ -1,27 +1,27 @@
 # Stabilisation report
 
-2026-12-31. `main` at `0cc1a2e91a359a7c1350c34269bf2f8e2eda3b5f`. Synthetic data only. Nothing was merged, deployed or approved by this work.
+2026-12-31. The review started from `main` at `0cc1a2e91a359a7c1350c34269bf2f8e2eda3b5f`. Synthetic data only. The maintainer then authorised merging what was safe, and ten drafts were merged. Nothing was deployed, and no policy was approved.
 
 **Result.** The open pull requests merge together without conflict, except #13. An external review then found defects in six drafts that the first combined test did not cover. All are fixed, and the fixed branches pass the Rust, web, browser and library tests together. **The Holochain runs on the fixed code are still in progress.** **It does not make Huber safe for independent participants.** See the [blocker register](SECURITY_BLOCKERS.md).
 
 ## Merge readiness
 
-"Ready" means no known defect blocks a merge after the maintainer's review. All are drafts. Commits are the ones in the second combined test.
+Commits are the ones in the second combined test, except #28, where a later commit only records two decisions as deferred.
 
 | PR | Commit | State | Note |
 |---|---|---|---|
-| [#32](https://github.com/ConorTttttt/Huber/pull/32) original R05 and R05B | `68e5047` | **Ready** | Already contained in #33 |
-| [#21](https://github.com/ConorTttttt/Huber/pull/21) unused web packages | `b60a281` | **Ready** | Then mark the unused-package line in the independent review as fixed |
-| [#25](https://github.com/ConorTttttt/Huber/pull/25) optional Paris demo | `8e975e7` | **Ready as opt-in** | Lancaster stays the default. Use a fresh database for each city |
-| [#29](https://github.com/ConorTttttt/Huber/pull/29) MOBILE-01 feasibility | `ea334ed` | **Ready** | No physical phone was used |
-| [#34](https://github.com/ConorTttttt/Huber/pull/34) GEO-03 package 1 | `137ca22` | **Ready as an isolated crate** | Decide the phone takeover rule before connecting it |
-| [#39](https://github.com/ConorTttttt/Huber/pull/39) booking clock on `main` | `60655f5` | **Ready** | Merge before #27, which contains it |
-| [#27](https://github.com/ConorTttttt/Huber/pull/27) AUTH-01 package 3 | `c19a356` | **Ready** | H2 fixed. Does not detect a restored database, as it states |
-| [#28](https://github.com/ConorTttttt/Huber/pull/28) SEC-02 design | `0eb9f66` | **Ready** as a proposal | H3 fixed. Merging does not approve its open decisions |
-| [#35](https://github.com/ConorTttttt/Huber/pull/35) SEC-02 package 2a | `3939ac8` | **Ready as an isolated crate** | H3 and M1 fixed. Nothing calls it yet, so blocker B1 stays open |
-| [#37](https://github.com/ConorTttttt/Huber/pull/37) RT-01 package 1 | `b4459ab` | **Ready as an isolated crate** | M4 and M5 fixed. No network, encryption or phone |
+| [#32](https://github.com/ConorTttttt/Huber/pull/32) original R05 and R05B | `68e5047` | **Merged** as `1753988` | Already contained in #33 |
+| [#21](https://github.com/ConorTttttt/Huber/pull/21) unused web packages | `b60a281` | **Merged** as `cdfc4e1` | The unused-package line in the independent review can now be marked fixed |
+| [#25](https://github.com/ConorTttttt/Huber/pull/25) optional Paris demo | `8e975e7` | **Merged** as `0b85de6` | Lancaster stays the default. Use a fresh database for each city |
+| [#29](https://github.com/ConorTttttt/Huber/pull/29) MOBILE-01 feasibility | `ea334ed` | **Merged** as `2f16431` | No physical phone was used |
+| [#34](https://github.com/ConorTttttt/Huber/pull/34) GEO-03 package 1 | `137ca22` | **Merged** as `62aedf8` | Decide the phone takeover rule before connecting it |
+| [#39](https://github.com/ConorTttttt/Huber/pull/39) booking clock on `main` | `60655f5` | **Merged** as `d3f5148` | Merged before #27, which contains it |
+| [#27](https://github.com/ConorTttttt/Huber/pull/27) AUTH-01 package 3 | `c19a356` | **Merged** as `d99c423` | H2 fixed. Does not detect a restored database, as it states |
+| [#28](https://github.com/ConorTttttt/Huber/pull/28) SEC-02 design | `5df2e76` | **Merged** as `e5615f2` | H3 fixed. Merged as a proposal. Its open decisions are not approved |
+| [#35](https://github.com/ConorTttttt/Huber/pull/35) SEC-02 package 2a | `3939ac8` | **Merged** as `ca6b980` | H3 and M1 fixed. Nothing calls it yet, so blocker B1 stays open |
+| [#37](https://github.com/ConorTttttt/Huber/pull/37) RT-01 package 1 | `b4459ab` | **Merged** as `489499f` | M4 and M5 fixed. No network, encryption or phone |
 | [#30](https://github.com/ConorTttttt/Huber/pull/30) REL-01 workload | `7476197` | **Wait for its campaign** | M2 and M3 fixed. The 120 runs are being repeated with the stronger audit |
-| [#33](https://github.com/ConorTttttt/Huber/pull/33) this integration branch | See the pull request | **After #27, #28 and #29** | Its ADR index links to their files |
+| [#33](https://github.com/ConorTttttt/Huber/pull/33) this integration branch | See the pull request | **Ready** | Everything its ADR index links to is merged |
 | [#20](https://github.com/ConorTttttt/Huber/pull/20) register and handoff guide | See the pull request | **After #33** | Its links then change to `main` |
 | [#31](https://github.com/ConorTttttt/Huber/pull/31) GEO-02 benchmark | `3f50f08` | **Separate review** | Real Valencia results are in it |
 | [#38](https://github.com/ConorTttttt/Huber/pull/38) GEO-02 package 4a | `c4d4fe4` | **Hold** | M6 fixed. Waits for #31 and ADR-005 accepted |
@@ -35,14 +35,10 @@
 
 | Step | Pull requests | Condition |
 |---|---|---|
-| 1 | #32, #21 | None |
-| 2 | #25, #29, #34 | Keep their stated experimental limits |
-| 3 | #30 | Repeated campaign passes |
-| 4 | #39, then #27 | None |
-| 5 | #28, then #35 | None |
-| 6 | #37 | None |
-| 7 | #33, then #20 | Steps 4 and 5 done, and #29 merged |
-| 8 | #31, then #38 | Valencia review, then ADR-005 accepted |
+| Done | #32, #21, #25, #29, #34, #39, #27, #37, #28, #35, in that order | None |
+| 1 | #33, then #20 | None |
+| 2 | #30 | Repeated campaign passes |
+| 3 | #31, then #38 | Valencia review, then ADR-005 accepted |
 
 Use merge commits. If a branch changes after the combined test, repeat the test before merging it.
 
@@ -138,7 +134,7 @@ The conductor runs use real Holochain 0.7.2 on GitHub machines with synthetic ri
 
 | Decision | Recommendation | Blocks |
 |---|---|---|
-| Merge the ready drafts | In the sequence above | AUTH-01 package 4 |
+| Merge the remaining drafts | In the sequence above | GEO-02 and REL-01 |
 | Close #13 | Yes | Nothing |
 | Sign every ride command (SEC-02 package 2c) together with AUTH-01 package 4 | Yes. Neither alone stops the operator acting for a participant | Any independent participant |
 | Paris after Valencia lands | Keep it as an opt-in second-city test, not the default | The Valencia demo change |
@@ -150,7 +146,7 @@ The conductor runs use real Holochain 0.7.2 on GitHub machines with synthetic ri
 
 ## Next checkpoint
 
-**When:** steps 1 to 7 are merged.
+**When:** #33, #20 and #30 are merged.
 
 1. Agree one design for AUTH-01 package 4 and SEC-02 package 2c before either is coded, because both change `crates/int01`. This closes blocker B1.
 2. Make the database record its city, then make Valencia the demo default.
