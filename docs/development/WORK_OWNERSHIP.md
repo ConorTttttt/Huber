@@ -13,7 +13,7 @@
 | **GEO-02 adapter** | One new provider crate behind the `huber-geo` traits | Edit the Market or select the provider |
 | **SEC-02** | Signed statement library in a new crate, enrolment, SEC-02 documents, ADR-014, ADR-015 | Edit `crates/int01` without AUTH-01's agreement |
 | **GEO-03** | Presence and session types in a new crate, synthetic tests, `specs/GEO-03.md` | Change `PresenceStore`, or use real positions |
-| **RT-01** | Transport-neutral sample, grant and port types in a new crate, `specs/RT-01.md` | Touch booking state, or publish anything to the DHT |
+| **RT-01** | Transport-neutral sample, grant and port types in a new crate, the holochain-moq audit, `specs/RT-01.md` | Touch booking state, or publish anything to the DHT |
 | **REL-01** | `int02/runtime.mjs`, `int02/workload`, diagnostics, `int02/bootstrap-linux.sh`, `int02/package.json`, `.github/workflows/holochain.yml`. The coordinator, integrity zome and `int02/Cargo.lock` for a version upgrade only | Change versions while an AUTH-01 change to `int02/` is open |
 | **MOBILE-01** | `mobile/`, its workflow, ADR-016 | Link the Market into an app |
 | **Web demo** | `src/`, `package.json`, `bun.lock` | Decide bookings or prices |
@@ -25,7 +25,7 @@ One owner may hold several rows. Two sessions must never hold the same row.
 
 | File | How to change it |
 |---|---|
-| Root `Cargo.toml`, `Cargo.lock` | AUTH-01 owns them. A new crate adds one member line and only its own lock entries. Say so in the pull request |
+| Root `Cargo.toml`, `Cargo.lock` | AUTH-01 owns them. While #27 is open, a new crate keeps its own `[workspace]` table and lock, as `crates/huber-presence` does. Joining the root workspace is one small later change: a member line and the lock entries |
 | `int02/participant.mjs`, `int02/sec01/agent.mjs`, `tests/int02.mjs`, `tests/sec01.mjs` | AUTH-01 and REL-01. Small edits in their own commit |
 | `.github/workflows/ci.yml` | Add a separate job or step. Do not reorder others |
 | `decisions/README.md` (ADR index) | **Never in a feature branch.** Reserve the number in the pull request description. The integration owner adds the row |
@@ -44,4 +44,4 @@ The second pull request to merge resolves a conflict, by merging `main`. Do not 
 
 ## ADR numbers
 
-001 to 012 are on `main`. **013** is #27, **014** and **015** are #28, **016** is #29. The next free number is **017**.
+001 to 012 are on `main`. **013** is #27, **014** and **015** are #28, **016** is #29. The next free number is **017**. Claim it by naming it in a draft pull request.

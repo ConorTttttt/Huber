@@ -8,7 +8,7 @@ GEO-01 keeps one position for each driver in memory, on a grid of H3 resolution 
 
 ## Rules any version must keep
 
-- Expiry counts from the sample's own time. R05B's example code counts from the time of arrival, which would keep an old position alive for longer. Changing that needs a decision.
+- Expiry uses the server's clock, compared with the sample's own time, as GEO-01 does. R05B's example code counts 30 seconds from **arrival** instead, which keeps a delayed position alive for longer. If a design uses arrival time because phone clocks are unreliable, it must also refuse samples that were already old on arrival.
 - Losing presence never confirms, releases or changes a ride.
 - No position in storage, logs, crash output or the DHT. Types that hold coordinates must not print them.
 - A restart must not let an old sequence number back in. Today the check is lost with memory.
@@ -17,8 +17,8 @@ GEO-01 keeps one position for each driver in memory, on a grid of H3 resolution 
 
 | Step | Needs | Can start |
 |---|---|---|
-| 1. Observation, session and update types in a new crate, with synthetic tests | Nothing | **Now**, as a draft |
-| 2. One active session for each driver, bounded sequence memory, speed check on recorded tracks | Step 1. New Valencia tracks in new files | **Now**, as a draft |
+| 1. Observation, session and update types in a new crate, with synthetic tests | Nothing | **Started** on `claude/geo03-wp01-observation-foundation` |
+| 2. One active session for each driver, bounded sequence memory, speed check on recorded tracks | Step 1. New Valencia tracks in new files | Rules are part of the same branch. Wrapping `PresenceStore` comes later |
 | 3. Coarse supply before booking | Step 2, and a road-time source. A recorded one is enough at first | Types now. Real times need GEO-02 package 4 |
 | 4. Market endpoints for shifts and presence | AUTH-01's agreement, AUTH-01 package 4, SEC-02 package 2b | No |
 | 5. Phone positions | MOBILE-01, physical phones, privacy review for the place of use | No |
