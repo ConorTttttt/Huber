@@ -87,10 +87,13 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          # Without this, avdmanager and the emulator look in different places on GitHub runners.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager --install platform-tools emulator "$IMAGE" >/dev/null
           echo no | avdmanager create avd --name probe --package "$IMAGE"
           emulator -avd probe -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 300 adb wait-for-device
+          timeout 120 adb wait-for-device
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           echo "page size $(adb shell getconf PAGE_SIZE)"
           scripts/run-android.sh apks/debug/app-debug.apk
@@ -123,10 +126,15 @@ jobs:
           lipo -info "$app/HuberDiagnostics"
           otool -l "$app/HuberDiagnostics" | grep -A3 LC_BUILD_VERSION
           du -sh "$app"
-      - name: Run the release app on a simulator
+      - name: Boot a simulator
+        timeout-minutes: 8
         run: |
+          xcrun simctl list devices available
           udid=$(xcrun simctl list devices available --json |
             python3 -c 'import json,sys; print(next(d["udid"] for r, v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in v if d["name"].startswith("iPhone")))')
+          echo "UDID=$udid" >>"$GITHUB_ENV"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
-          scripts/run-ios-simulator.sh "$udid"
+      - name: Run the release app on the simulator
+        timeout-minutes: 8
+        run: scripts/run-ios-simulator.sh "$UDID"
