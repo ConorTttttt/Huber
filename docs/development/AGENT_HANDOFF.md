@@ -30,7 +30,7 @@ Read one milestone's documents, not all of them.
 2. Branch from the latest `main` in your own checkout. Stack on another pull request only if you need its code, and name that dependency in your description.
 3. Open a **draft pull request early**. The draft is the claim. State the package, the files you expect to change and what you depend on.
 4. Stay inside those files. If you need one that belongs to another package, describe the change in your pull request and ask.
-5. Take the next free ADR number, after checking the numbers reserved in the [register](ACTIVE_WORK.md#ownership).
+5. Take the next free ADR number, after checking the numbers reserved in the [register](ACTIVE_WORK.md#ownership). Add the ADR file, but leave the ADR index to a later documentation change, because several branches adding a row always conflict.
 
 ## Release or hand over a package
 

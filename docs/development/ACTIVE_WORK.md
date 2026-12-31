@@ -1,118 +1,75 @@
 # Active work register
 
-**Snapshot: 2026-12-31**, `main` at `9e2229ed612d5eb4c1c6444a2f49f8215d6e7abe`. Branches, bases, changed files and CI results were read from GitHub. GitHub is current and this page is not: refresh before relying on it.
+**Snapshot: 2026-12-31, evening**, `main` at `0cc1a2e91a359a7c1350c34269bf2f8e2eda3b5f`. GitHub is current and this page is not: refresh before relying on it.
 
-Everything below is an **open draft** or has only just started. None of it is on `main`, and no milestone is complete.
+Merged since the first snapshot: #14 to #19, #22 to #24 and #26. That covers AUTH-01 packages 1 and 2, REL-01 package 1, and the GEO-02 contract, harness, provider stack and `huber-geo` crate. **No milestone is complete.** Everything in the next table is an open draft and is **not on `main`**.
 
 ## Open work
 
-| PR | Work package | Branch at commit | Base | CI |
-|---|---|---|---|---|
-| [#13](https://github.com/ConorTttttt/Huber/pull/13) | Parallel guide for AUTH-01 and REL-01, specification corrections | `claude/blissful-sagan-xkxcvw` at `234e287` | `main` | Passed |
-| [#14](https://github.com/ConorTttttt/Huber/pull/14) | AUTH-01 package 1: one hold rule | `codex/auth01-wp01-hold-rules` at `133a767` | `main` | Passed |
-| [#16](https://github.com/ConorTttttt/Huber/pull/16) | AUTH-01 package 2: relational storage | `codex/auth01-wp02-relational-storage` at `7f35731` | **#14** | Passed |
-| [#15](https://github.com/ConorTttttt/Huber/pull/15) | GEO-02 package 2: fixtures and benchmark harness | `codex/geo02-benchmark` at `eed8f32` | `main` | Passed |
-| [#17](https://github.com/ConorTttttt/Huber/pull/17) | GEO-02: review of the Gemini research pack | `codex/geo02-research-intake` at `2a06a52` | `main` | Passed |
-| [#18](https://github.com/ConorTttttt/Huber/pull/18) | GEO-02: routing and geocoding contracts, input to package 1 | `codex/geo02-contracts` at `d3dec87` | `main` | Passed |
-| [#19](https://github.com/ConorTttttt/Huber/pull/19) | GEO-02: local provider stack, input to package 3 | `codex/geo02-infrastructure` at `3a9ecfe` | `main` | Passed |
+| PR | Work package | Branch | Touches |
+|---|---|---|---|
+| [#20](https://github.com/ConorTttttt/Huber/pull/20) | This register, handoff guide, templates | `claude/project-thread-3zewnp` | `AGENTS.md`, new documents |
+| [#21](https://github.com/ConorTttttt/Huber/pull/21) | Remove unused web packages | `claude/project-thread-stud8p` | `package.json`, `bun.lock` |
+| [#25](https://github.com/ConorTttttt/Huber/pull/25) | Optional Paris demo for the local Market | `claude/project-thread-w0h1j4` | `crates/int01`, `src/`, `ci.yml` |
+| [#27](https://github.com/ConorTttttt/Huber/pull/27) | AUTH-01 package 3: signed head, not connected to any mode | `claude/auth01-wp03-retained-authority` | `crates/huber-authority`, `crates/int01`, root Cargo files |
+| [#28](https://github.com/ConorTttttt/Huber/pull/28) | SEC-02 package 1: security design | `claude/sec02-wp01-security-design` | Documents only |
+| [#29](https://github.com/ConorTttttt/Huber/pull/29) | MOBILE-01 feasibility | `claude/mobile01-ffi-feasibility` | `mobile/diagnostics`, one workflow |
+| [#30](https://github.com/ConorTttttt/Huber/pull/30) | REL-01 package 2: repeatable workload | `claude/rel01-wp02-workload` | `int02/runtime.mjs`, `int02/workload`, workflows |
+| [#31](https://github.com/ConorTttttt/Huber/pull/31) | GEO-02 package 3: provider benchmark, moving to Valencia | `claude/project-thread-7tzj8i` | `tools/geo-benchmark`, `infra/geo-experimental`, `fixtures/geo-02` |
+| Integration | R05B review, ownership, Valencia record, ADR index, corrected records | [`claude/integration-r05b-stabilisation`](https://github.com/ConorTttttt/Huber/tree/claude/integration-r05b-stabilisation) | Documents, one new test, one new fixture |
 
-- **Owner:** inferred from branch prefixes, Claude for #13 and Codex for the rest. No pull request names a responsible person.
-- **CI** means the four jobs in `ci.yml`: web, Rust, protocol and browser. They start no conductor and do not run the Python tests in #15 and #18.
-- **Holochain:** #14, #16 and #18 report passing INT-02 and SEC-01 runs on their authors' machines. The manual Holochain workflow has no recorded run on their head commits.
+- [#13](https://github.com/ConorTttttt/Huber/pull/13) is **superseded**. Its useful corrections are in the integration branch, and its ownership table is replaced. It conflicts with `main`.
 - [#2](https://github.com/ConorTttttt/Huber/pull/2) to [#5](https://github.com/ConorTttttt/Huber/pull/5) are [pinned experiments](../../experiments/README.md). Leave them open and unmerged.
+- The [stabilisation report](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/STABILISATION_REPORT.md) has exact commits, test evidence and the recommended merge order. No remaining draft conflicts with another in Git, except #13.
 
-## Started, no pull request yet
+## Primary test location
 
-The project coordinator started these on 2026-12-31, each in its own Claude session. No branch or pull request existed at the snapshot, so look for one before starting anything similar. Files are the assigned scope, not an observed diff.
-
-| Package | Base | Assigned files | Depends on |
-|---|---|---|---|
-| AUTH-01: independent review of #14 and #16 | Those branches | None, read-only | Nothing |
-| REL-01 package 1: diagnostics and log classifier | `main` | `int02/runtime.mjs`, new diagnostics files, `REL01_IMPLEMENTATION.md`, ADR-012 | Nothing |
-| GEO-02: align the benchmark with the contract | #15 | `tools/geo-benchmark/`, `fixtures/geo-02/` | Contract in #18 |
-| GEO-02 package 1, first part: routing rules in a separate crate | `main` | New `crates/huber-geo/`, root `Cargo.toml` and `Cargo.lock` | Contract in #18. AUTH-01 owns the root Cargo files |
-| Remove unused web packages | `main` | `package.json`, `bun.lock` | Nothing |
-
-## Shared files and next actions
-
-| PR | Shared-file risk | Before merging | Next action |
-|---|---|---|---|
-| #13 | `ROADMAP.md` **conflicts** with #14 and #16 | Maintainer review | Review. Its "neither milestone has started" line is out of date |
-| #14 | `ROADMAP.md` with #13. Shares core and Market files with #16 | Independent review, Holochain workflow | Review has started |
-| #16 | Contains all of #14 | #14 merged, then retarget to `main` | Review after #14 |
-| #15 | None in Git. **Disagrees with #18**, see below | Agree one contract | Alignment with #18 has started |
-| #17 | None | Maintainer review | Review |
-| #18 | None in Git. Disagrees with #15 | Decide whether an HTTP facade is wanted | Review |
-| #19 | None | Valhalla never started on the author's host | Run Valhalla on a larger machine |
-
-A trial merge of every pair of these branches found only the `ROADMAP.md` conflict.
-
-**#15 and #18 describe different interfaces.** The harness has a provisional Huber mode that the contract would reject:
-
-| | Harness, #15 | Contract, #18 |
-|---|---|---|
-| Path | `/v1/route` | `/v1/geo/route` |
-| Point | `[longitude, latitude]` | `{ "lat", "lon" }` |
-| Distance and time | `metres`, `travel_seconds` | `road_distance_metres`, `estimated_duration_seconds` |
-| Error code | `OUTSIDE_SERVICE_AREA` | `outside_service_area` |
+The maintainer chose **Valencia, Spain** on 2026-12-31 for new demonstrations and geospatial benchmarks. Lancaster fixtures stay as regression tests, and Lancaster is still the default in the code. This is a technical choice, not approval to operate in Spain. See the [geography record](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/VALENCIA_GEOGRAPHY.md).
 
 ## Ownership
 
-[Pull request #13](https://github.com/ConorTttttt/Huber/blob/234e2877895a6bd7ffe30e8a05697c2d99fc4025/docs/development/specs/PARALLEL_SESSIONS.md) proposes file ownership for AUTH-01 and REL-01. It is **not merged**, but #14, #16 and #18 already follow it. In short:
+The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/WORK_OWNERSHIP.md) lists files, owners and how to change a shared file. In short:
 
-- AUTH-01 has `crates/huber-core`, `crates/int01`, root Cargo files and the Market services in `int02/`.
-- REL-01 has `int02/runtime.mjs`, conductor setup and the Holochain workflow.
+- AUTH-01 has `crates/huber-core`, `crates/int01`, `crates/huber-authority` and the root Cargo files.
+- REL-01 has `int02/runtime.mjs`, conductor setup, workloads and the Holochain workflow.
+- GEO-02 has separate benchmark and provider-adapter owners. Neither edits the Market.
 - Nobody changes `int02/protocol`.
-- GEO-02 changes to the Market need agreement with AUTH-01.
 
-**ADR-011** is reserved for AUTH-01 and **ADR-012** for REL-01. Start other decisions at ADR-013.
+**ADR numbers:** 001 to 012 are on `main`. 013 is reserved by #27, 014 and 015 by #28, 016 by #29. **Start at ADR-017.** Do not edit the ADR index in a feature branch. Add the row in a separate documentation change after the ADR merges.
 
-## Statuses on `main` that are out of date
-
-These sit in files that open pull requests already edit, so they are recorded here instead of being changed.
-
-| Statement | Correction | Fix in |
-|---|---|---|
-| [Roadmap](ROADMAP.md#next-milestones): "none has started" | AUTH-01 and GEO-02 have open drafts | #14 already removes it |
-| [Specifications](specs/README.md): "No work has started" | Same | #13, which edits that line but keeps the claim |
-| [Specifications](specs/README.md#rules-for-every-milestone): changing the protocol crate changes the DNA hash | #13 reports that it does not. Rely on the golden vector, not the hash | #13 already corrects it |
-
-## GEO-02 evidence still missing
-
-**R05 has not been supplied.** #17 reviews a Gemini design note, and #15, #18 and #19 are engineering inputs. Together they are not a provider evaluation.
+## Evidence still missing
 
 | Evidence | State |
 |---|---|
-| Independently sourced coverage of the region | None |
-| Authorised service-area boundary | None. The fixture in #15 is marked unresolved |
-| Provider comparison | Not run. #15 reports all 147 live cases as unexecuted |
-| Road distance and arrival-time accuracy | No independent reference and no agreed error limit |
-| Address search quality | One smoke test of Photon in #19 |
-| Benchmark on real providers | Not run. #19 reports smoke tests of OSRM and GraphHopper only |
-| Privacy | Requirements drafted in #17 and #18. Nothing tested |
-| Licences | Software and data licences recorded in #17 and #19. No redistribution review |
+| Real road routing, any provider, any city | **Not run.** Geofabrik reset every connection from both test hosts |
+| Independent road distances and timed drives | None. No distance or arrival-time accuracy can be claimed |
+| Address search in Valencia | Not run. Lancaster was measured in #31 |
+| Physical phone of any kind | None |
+| Multi-hour run, network partition, slow disk | Not run. REL-01 packages 3 and 4 |
+| Two hosts with separate administrators | Not run. Containers on one host do not show independent custody |
 
 ## Waiting for the maintainer
 
 | Decision | Blocks |
 |---|---|
-| Review and merge #13, #14, #16 | AUTH-01 package 3 |
+| Review and merge the open drafts | AUTH-01 package 4 and everything after it |
 | **License.** The repository has none | Any release or outside contribution |
-| Supply R05 or record a waiver in [ADR-005](../architecture/decisions/ADR-005-geospatial-stack.md) | GEO-02 provider choice |
-| Service area, reference method and error limits | GEO-02 comparison |
-| Dedicated machine for timings and a four-hour run | REL-01 packages 2 and 4 |
-| How long to keep outcomes of finished rides | AUTH-01 package 6 |
-| Who may release a stuck ride, on what evidence | SEC-02 |
+| Service area, snap limit and pass limits | GEO-02 provider selection |
+| 12 open policy decisions in #28 | SEC-02 packages 4 and 5 |
+| R05B's seven policy questions, and its proposed changes to ADR-003 and ADR-006 | GEO-03 and RT-01 beyond synthetic work |
+| Dedicated machine for timings and a four-hour run | REL-01 package 4 |
 
 ## Next packages
 
-None of these can start yet.
-
 | Package | Waits for |
 |---|---|
-| AUTH-01 package 3: signed head, in process | #14, then #16 merged |
-| GEO-02 package 1, second part: quotes from routes inside the Market | #16 merged and the routing crate. Uses `crates/int01`, so do not run it beside AUTH-01 package 3 |
-| REL-01 package 2: repeatable workload | REL-01 package 1, and a dedicated machine for timings |
+| AUTH-01 package 4: separate witness process | #27 merged |
+| SEC-02 package 2a: statement library, new crate | Format review in #28 |
+| SEC-02 package 2c: signature on every ride command | AUTH-01 package 4, same owner's agreement |
+| GEO-02 package 3b: real Valencia routing run | The map file |
+| GEO-02 package 4: provider adapter, new crate | Can be drafted now. Merge after ADR-005 is accepted |
+| GEO-03 and RT-01 synthetic foundations, new crates | Nothing for a draft. Not connected to the Market |
+| REL-01 package 3: faults | #30 merged |
 
 ## Updating this page
 
