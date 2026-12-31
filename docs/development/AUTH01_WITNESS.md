@@ -64,7 +64,7 @@ Opening a store re-checks every signature. In one sample, 1,000 commands opened 
 
 - **Rollback is still undetected (B2).** A restored witness store is valid and can fork. Package 5 adds floors that participants keep.
 - **One host administrator still controls every container (B3).** The witness's own operator holds the head key and could rewrite ride rows directly. They could not add a command to the history without the participant's key.
-- **The Market can misreport.** Participants verify the v2 agreement and receipt, but not each status or outcome. A false display could mislead someone into signing. The signature still names one ride and revision.
+- **The Market can misreport.** A participant service recomputes the digest of every fare it is sent, and refuses the whole status if the fare, the agreement and the digest to be signed differ (`int02/sec01/quote.test.mjs`). So nobody is shown one fare and signs another. The rest of a status is still unverified: route, phase, counterparty and the city that picks the £ or € sign. A false one could mislead someone into signing. The signature still names one ride and revision.
 - **The Market can keep a driver visible** by polling status after they opened a shift. It cannot accept anything for them.
 - **Accepting commits to the fare but not the route.** `Accept` must now name the ride's quote. The route needs GEO-02's later agreement version.
 - **Steps after confirmation do not expire,** because they may arrive late from an offline queue. The exact revision limits them.

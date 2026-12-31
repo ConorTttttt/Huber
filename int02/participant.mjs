@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { canonical } from "./command.mjs";
+import { sha256 } from "./authority.mjs";
+import { canonical, quoteDigest } from "./command.mjs";
 import { canaries, measure } from "./runtime.mjs";
 
 export function vault(agent, trip) {
@@ -20,6 +21,24 @@ export function vault(agent, trip) {
   );
   if (result.status !== 0) throw Error("Vault unavailable");
   return result.stdout.trim();
+}
+
+/// The Market carries both the fare and the digest that gets signed. Refuse a status where they
+/// differ, so nobody can be shown one fare and sign another.
+function matched(s) {
+  const agree = (a, b) => {
+    if (a !== b) throw Error("Displayed terms differ from signed terms");
+  };
+  agree(quoteDigest(s.quote), s.quote_digest);
+  for (const t of s.trips) {
+    agree(quoteDigest(t.terms.quote), t.quote_digest);
+    if (!t.agreement) continue;
+    agree(sha256(t.agreement.terms), t.agreement_digest);
+    const signed = JSON.parse(t.agreement.terms);
+    agree(signed.quote, t.quote_digest);
+    agree(signed.request, t.terms.request);
+  }
+  return s;
 }
 
 /// This participant's own agent signs the exact command. The Market can only carry the result.
@@ -108,7 +127,7 @@ export async function request(
       (place && !/^lan-[a-z-]+$/.test(place))
     )
       reject();
-    const s = await market(path);
+    const s = matched(await market(path));
     for (const t of s.trips) await reconcile(agent, actor, s, t, market);
     return { ...s, agent: agent.raw };
   }
@@ -133,7 +152,7 @@ export async function request(
   if (c.epoch !== agent.trust.epoch)
     return summary({ event: "Outcome", error: "Stale" }, id);
   if (c.action === "Sign") {
-    const s = await market("status/" + actor);
+    const s = matched(await market("status/" + actor));
     const t = s.trips.find((t) => t.terms.request === c.request);
     if (
       !t?.agreement ||
