@@ -1,0 +1,54 @@
+# Lists every route Valhalla offers between the draft pickup points, to compare fare rules.
+# Downloads a public OpenStreetMap extract, so it is never a required check.
+name: GEO-02 candidate routes for the fare-rule check
+on:
+  push:
+    branches: [claude/project-thread-1x4e5r]
+    paths: [.github/workflows/fare-rule-check.yml, tools/geo-benchmark/route-candidates.py]
+permissions:
+  contents: read
+concurrency:
+  group: fare-rule-check-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GEO_AREA: valencia
+
+jobs:
+  experiments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned map and check its SHA-256
+        run: |
+          echo "GEO_STATE_DIR=$RUNNER_TEMP/geo" >> "$GITHUB_ENV"
+          export GEO_STATE_DIR="$RUNNER_TEMP/geo"
+          infra/geo-experimental/setup.sh routing
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool > /dev/null
+      - name: Start Valhalla
+        run: docker compose -f infra/geo-experimental/compose.experimental.yaml --profile valhalla up -d --no-deps valhalla
+      - name: Read the roads and propose kerbside points
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/out"
+          pbf="$GEO_STATE_DIR/input/valencia.osm.pbf"; repo="$GITHUB_WORKSPACE"
+          python3 "$repo/tools/geo-benchmark/osm_roads.py" "$pbf" --bbox -0.62 39.30 -0.22 39.62 --out ../roads.json
+          osmium extract -b -0.52,39.41,-0.28,39.54 "$pbf" -o ../box.osm.pbf
+          osmium tags-filter ../box.osm.pbf nwr/amenity=taxi -o ../taxi.osm.pbf
+          osmium export ../taxi.osm.pbf --add-unique-id=type_id -f geojson -o ../taxi.geojson
+          jq 'del(.airport, .offshore, .["old-riverbed"])' "$repo/fixtures/geo-02/valencia/pins.json" > ../landmarks.json
+          python3 "$repo/tools/geo-benchmark/kerb-points.py" ../roads.json --pins ../landmarks.json --taxi ../taxi.geojson | tee proposals.jsonl
+          points="$repo/fixtures/geo-02/valencia/pickup-points.json"
+          if [ -f "$points" ]; then
+            jq '[.landmarks[] | .pickup_points[] | {(.id): .point}] | add' "$points" > points.json
+          else
+            jq -s 'map(select(.point)) | group_by(.landmark) | map({(.[0].landmark): .[0].point}) | add' proposals.jsonl > points.json
+          fi
+          jq -c . points.json
+      - name: Wait for Valhalla
+        run: |
+          for _ in $(seq 300); do infra/geo-experimental/verify.sh valhalla > /dev/null 2>&1 && exit 0; sleep 2; done
+          docker compose -f infra/geo-experimental/compose.experimental.yaml --profile valhalla logs --tail 40; exit 1
+      - name: Print every candidate route
+        run: python3 tools/geo-benchmark/route-candidates.py "$RUNNER_TEMP/roads.json" "$RUNNER_TEMP/out/points.json"
