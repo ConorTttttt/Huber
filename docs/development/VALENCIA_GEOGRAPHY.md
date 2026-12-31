@@ -8,7 +8,7 @@
 
 | Use Valencia first for | Status today |
 |---|---|
-| GEO-02 routing and address-search benchmarks | Assigned to [#31](https://github.com/ConorTttttt/Huber/pull/31). Map file found, run being prepared |
+| GEO-02 routing and address-search benchmarks | Assigned to [#31](https://github.com/ConorTttttt/Huber/pull/31). First routes run on real roads in [#38](https://github.com/ConorTttttt/Huber/pull/38). Full comparison still in progress |
 | Synthetic driver discovery and GEO-03 movement tracks | Not started |
 | RT-01 synthetic tracking | Not started |
 | React and MapLibre demo defaults | Not started. Still Lancaster |
@@ -66,7 +66,7 @@ Moving the signed modes does not change the protocol or the DNA, because places 
 #25 adds an optional Paris mode and keeps Lancaster as the default, so it does not contradict this decision.
 
 - **Recommendation:** merge it as an opt-in mode, and use its city list to add Valencia next. Then make Valencia the demo default and keep Paris only as a test that a second city works.
-- **Fix before a third city:** the database does not record its city. A confirmed Lancaster ride opened with `HUBER_CITY=paris` still loads, still shows Lancaster places and accepts progress commands with no warning. Store the city with the database and refuse a mismatch. Until then, use a fresh database for each city.
+- **Required before Valencia becomes the default:** the database does not record its city. A confirmed Lancaster ride opened with `HUBER_CITY=paris` still loads, still shows Lancaster places and accepts progress commands with no warning. Store the city with the database and refuse a mismatch. Until then, use a fresh database for each city.
 - Only one change may set the default city. It should be the Valencia one, and nothing else.
 
 ## Regulation and privacy: questions, not answers

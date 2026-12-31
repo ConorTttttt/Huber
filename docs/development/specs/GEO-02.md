@@ -2,7 +2,7 @@
 
 Status: **Proposed**. Depends on: MAIN-01. Addresses finding M9.
 
-**Status, 2026-12-31:** packages 1 and 2 are merged. R05 has arrived and is being reviewed in [#31](https://github.com/ConorTttttt/Huber/pull/31). Provider selection now waits for a real road routing run, because no router has been measured on real roads in any city.
+**Status, 2026-12-31:** packages 1 and 2 are merged. R05 has arrived and is being reviewed in [#31](https://github.com/ConorTttttt/Huber/pull/31). Provider selection waits for the full comparison on real Valencia roads. No provider is chosen.
 
 ## Problem
 

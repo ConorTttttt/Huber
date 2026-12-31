@@ -8,10 +8,10 @@ Branch from `main`, the authoritative application baseline. The [roadmap](../ROA
 |---|---|---|
 | [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Packages 1 and 2 merged. Package 3 in review in #27. Detection arrives with packages 4 and 5 |
 | [REL-01](REL-01.md) | Explain and reduce Holochain runtime errors | Package 1 merged. Package 2 in review in #30. Faults, long run and release comparison not started |
-| [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Packages 1 and 2 merged. Provider choice waits for real road routing, see #31 |
+| [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Packages 1 and 2 merged. Benchmark in #31 and adapters in #38 are drafts. No provider chosen |
 | [SEC-02](SEC-02.md) | Participants the Market operator cannot impersonate | Design in review in #28. **Blocks any independent participant**, see the [blocker register](../SECURITY_BLOCKERS.md) |
-| [GEO-03](GEO-03.md) | Authenticated driver presence, dependencies only | Synthetic packages can be drafted now |
-| [RT-01](RT-01.md) | Private live position for one ride | Synthetic packages can be drafted now. Real sessions wait for GEO-03 |
+| [GEO-03](GEO-03.md) | Authenticated driver presence, dependencies only | Synthetic package 1 in review in #34 |
+| [RT-01](RT-01.md) | Private live position for one ride | Synthetic package 1 in review in #37. Real sessions wait for GEO-03 |
 | [MOBILE-01](MOBILE-01.md) | Decide whether phones can run Holochain | Feasibility in review in #29. Needs physical phones |
 
 ## Rules for every milestone
