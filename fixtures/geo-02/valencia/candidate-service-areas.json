@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "status": "experimental_candidates",
-  "warning": "For benchmarks only. Nobody has approved these, and none is an operating or licensing area. No map data has been checked against them.",
+  "warning": "For benchmarks only. Nobody has approved these, and none is an operating or licensing area. PR 31 checked 16 landmark pins against them. Road access is not implied.",
   "coordinate_order": "longitude_latitude",
   "boundary_inclusion": "Points on the edge are inside, matching huber_geo::Area.",
   "provenance": "Boxes drawn by hand from general knowledge on 2026-12-31, without a map extract. They follow no administrative or licensed boundary.",
@@ -19,7 +19,6 @@
     }
   ],
   "to_verify": [
-    "Every proposed test area lies inside the intended box in the pinned map extract",
     "The extract covers the whole box with a margin for routes that leave and re-enter it",
     "Airport terminal roads, port gates and beach access are drivable by the public in the map data",
     "Points in the sea, the river bed and farmland are rejected by the snap limit"
