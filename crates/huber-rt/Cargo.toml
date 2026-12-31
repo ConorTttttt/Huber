@@ -1,0 +1,36 @@
+[package]
+name = "huber-rt"
+version = "0.1.0-alpha.1"
+edition = "2024"
+publish = false
+
+# No dependencies on purpose. This crate cannot reach the Market, Holochain or a media codec.
+[dependencies]
+
+[features]
+# Test stand-ins: a verifier without signatures, a sealer without encryption, an in-memory
+# transport and a manual clock. An application must never enable this.
+synthetic = []
+
+[[test]]
+name = "transport"
+required-features = ["synthetic"]
+
+[[test]]
+name = "tracking"
+required-features = ["synthetic"]
+
+[[test]]
+name = "privacy"
+required-features = ["synthetic"]
+
+[[test]]
+name = "memory"
+required-features = ["synthetic"]
+
+[[test]]
+name = "bench"
+required-features = ["synthetic"]
+
+# Its own workspace and lock until the integration owner adds it to the root members.
+[workspace]
