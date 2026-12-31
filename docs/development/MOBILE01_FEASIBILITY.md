@@ -4,7 +4,7 @@ Draft for review, 2026-12-31, against `main` `fe96dfc`. This prepares work packa
 
 ## Answer so far
 
-- **Huber's domain and verification code can be reused in native apps without changing it.** The same Rust source passes the frozen golden vector on Linux and through Kotlin on a desktop, and compiles for both phone systems. Emulator and simulator runs are pending.
+- **Huber's domain and verification code can be reused in native apps without changing it.** The same Rust source passes the frozen golden vector through Kotlin on an Android emulator and through Swift on an iPhone simulator.
 - **Hardware-backed Holochain signing is not available as it stands.** Some Android phones can hold an Ed25519 key in hardware. iPhones offer no way to. Holochain's keystore uses neither.
 - **Neither place for Holochain is shown to work.** Nothing here ran a conductor. The remote option also has a gap that code must close first.
 
@@ -47,7 +47,28 @@ The Market's signature check is private to the `int01` program, and linking that
 
 ## Evidence
 
-**Pending.** Emulator and simulator runs have not finished. Until this section is filled, read every statement about them above as unconfirmed.
+GitHub runs use the workflow [`mobile-diagnostics.yml`](../../.github/workflows/mobile-diagnostics.yml). Each app runs the same nine checks: versions, the golden vector, signed evidence, and six refusals that must arrive as the right error class.
+
+| Where | What ran | Result |
+|---|---|---|
+| Development VM, Ubuntu 24.04 x86-64, Rust 1.100.1 | Existing workspace format, lint and tests | 69 tests passed |
+| Same | Existing `int02_protocol` golden vector | Passed |
+| Same | New library: 8 contract and 2 parity tests, boundary check | Passed |
+| Same, NDK r29, Gradle 9.9.4, Android plugin 9.5.3, JDK 21 | arm64, armv7 and x86-64 libraries. Debug and release apps. Lint | Built |
+| Same | Kotlin bindings in a desktop JVM. **Not Android evidence** | Passed |
+| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52958441814) Android **emulator**, 8.0 (API 26), x86-64 | Debug, then minified release | 9 of 9 in both |
+| Same, Android 17 (API 37), x86-64, 16 KB memory pages | Debug, then release | Pending |
+| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52958441814) macOS 26.7.3, Xcode 26.6, arm64 | Release app compiled for a physical iPhone, unsigned, minimum iOS 16.0 | Built, never installed |
+| Same run, iPhone **simulator**, iOS 26.5 | Release app | 9 of 9 |
+| Physical Android phone | | **Not run** |
+| Physical iPhone, signed install | | **Not run** |
+| Holochain conductor on any mobile system | | **Not run** |
+
+The golden vector digest was `1745a9765675…` everywhere, matching the frozen value.
+
+Sizes: the release APK is 2.2 MB with three ABIs, and its arm64 Huber library is 587 KB. The unsigned iPhone app is 980 KB. The Android 8 emulator reported 13 MB of memory in release. These describe this small library alone. They say nothing about a phone or a conductor.
+
+Key reports from these runs are not evidence either. The Android 8 emulator offered software storage only. The simulator created an Enclave P-256 key through the Mac that hosts it.
 
 ## Packaging
 
@@ -98,7 +119,7 @@ Both candidates are open. Neither was run.
 | On the phone | Conductor, Lair, vault and this library | Keys, vault and this library |
 | Elsewhere | Nothing private | Conductor and its source chain, run by someone else |
 | Main unknowns | Memory, start time, battery, survival in the background | Signing over a network, privacy from the operator, what happens when it is down |
-| Known obstacle, Android | None shown. Third parties report experimental use | See below |
+| Known obstacle, Android | None found so far. [p2p Shipyard](https://darksoil.studio/p2p-shipyard/documentation/faqs.html) reports experimental support | See below |
 | Known obstacle, iOS | Just-in-time compilation is blocked. Holochain 0.7.2 has a `wasmer-wasmi` interpreter option, which needs its own speed and memory test | See below |
 | Licence | Conductor is CAL-1.0 and would be distributed in the app. Needs qualified advice | Conductor is not distributed, but operating it may carry terms. Needs the same advice |
 
