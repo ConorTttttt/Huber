@@ -24,10 +24,31 @@ POINTS = bench.MOCK_POINTS
 GEOMETRY = {"type": "LineString", "coordinates": POINTS}
 MAP_SHA = "ab" * 32
 METADATA = {"engine_version": "test", "dataset_version": "test-map", "pbf_sha256": MAP_SHA}
+CONTRACT = bench.FIXTURES / "contract"
+CONTRACT_SOURCE = bench.FIXTURES.parents[1] / "contracts" / "geo-02" / "fixtures"
+GOOD = json.loads((CONTRACT / "positive.json").read_text())
+BAD = json.loads((CONTRACT / "negative.json").read_text())
+# Deployment metadata matching the provider block in the contract samples.
+SAMPLE_METADATA = {
+    "engine_version": GOOD["route_geojson"]["provider"]["software_version"],
+    "dataset_version": GOOD["route_geojson"]["provider"]["map_dataset_version"],
+    "pbf_sha256": MAP_SHA, "marketplace_id": "1",
+}
 PROVIDER_OPTIONS = [
     "--engine-version", "test", "--dataset-version", "test-map",
     "--pbf-sha256", MAP_SHA, "--profile-evidence", "test graph manifest",
 ]
+
+
+def huber_route(metres, seconds):
+    snaps = [{"point": {"lat": lat, "lon": lon}, "snap_distance_metres": 0} for lon, lat in POINTS]
+    return {
+        "marketplace_id": "1", "road_distance_metres": metres,
+        "estimated_duration_seconds": seconds, "from_snap": snaps[0], "to_snap": snaps[1],
+        "geometry": {"format": "geojson", "value": GEOMETRY}, "routing_profile": "auto",
+        "provider": {"id": "recorded", "software_version": METADATA["engine_version"],
+                     "map_dataset_version": METADATA["dataset_version"], "map_attribution": "Test"},
+    }
 
 
 class SafetyTests(unittest.TestCase):
@@ -109,18 +130,18 @@ class ParsingTests(unittest.TestCase):
             ("graphhopper", {"hints": [{"details":
               "com.graphhopper.util.exceptions.ConnectionNotFoundException"}]},
              "provider", "ConnectionNotFoundException"),
-            ("huber", {"ok": False, "error": {"code": "INVALID_QUERY", "message": "Missing query"}},
-             "huber", "INVALID_QUERY"),
+            ("huber", {"error": {"code": "invalid_request"}}, "huber", "invalid_request"),
         ):
             with self.subTest(provider=provider), self.assertRaises(bench.Rejected) as caught:
                 bench.response_data(provider, 400, json.dumps(payload))
             self.assertEqual((caught.exception.scope, caught.exception.code), (scope, code))
         for status, payload in (
-            (200, {"ok": False, "error": {"code": "INVALID_QUERY", "message": "bad"}}),
-            (400, {"ok": False, "error": {"code": "INVALID_QUERY", "message": ""}}),
-            (400, {"ok": False, "error": {"code": "INVALID_QUERY", "message": "bad"}, "quote": {}}),
-            (400, {"ok": 0, "error": {"code": "INVALID_QUERY", "message": "bad"}}),
-            (503, {"error": {"code": "UPSTREAM_UNAVAILABLE", "message": "bad"}}),
+            (200, {"error": {"code": "invalid_request"}}),
+            (400, {"error": {"code": ""}}),
+            (400, {"error": {"code": "invalid_request"}, "quote": {}}),
+            (400, {"ok": False, "error": {"code": "invalid_request"}}),
+            (503, {"error": {"code": "timeout"}}),
+            (500, {"error": {"code": "provider_unavailable"}}),
         ):
             with self.subTest(payload=payload), self.assertRaises(bench.Rejected) as caught:
                 bench.response_data("huber", status, json.dumps(payload))
@@ -144,7 +165,12 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(requests["graphhopper"][2]["profile"], "car")
         self.assertEqual(requests["graphhopper"][2]["points"], POINTS)
         self.assertIs(requests["graphhopper"][2]["points_encoded"], False)
-        self.assertEqual(requests["huber"][2]["profile"], "car")
+        self.assertEqual(requests["huber"][:2], ("POST", "/v1/geo/route"))
+        self.assertNotIn("profile", requests["huber"][2])
+        self.assertEqual(bench.profile_name("huber", None), "auto")
+        self.assertEqual(bench.profile_name("huber", "taxi"), "taxi")
+        with self.assertRaises(ValueError):
+            bench.profile_name("huber", "car")
         self.assertEqual(bench.profile_name("graphhopper", "local_car"), "local_car")
         with self.assertRaises(ValueError):
             bench.profile_name("valhalla", "bicycle")
@@ -160,8 +186,7 @@ class ParsingTests(unittest.TestCase):
                              "summary": {"length": Decimal("0.72025"), "time": Decimal("42.75")},
                              "legs": [{"shape": example}],
                              "locations": [{"lat": 0, "lon": 0}, {"lat": 1, "lon": 1}]}}
-        huber = {**METADATA, "metres": 721, "travel_seconds": 43, "geometry": GEOMETRY,
-                 "snapped_endpoints": POINTS}
+        huber = huber_route(721, 43)
         for provider, payload in (("osrm", osrm), ("valhalla", valhalla),
                                   ("graphhopper", gh), ("huber", huber)):
             with self.subTest(provider=provider):
@@ -174,7 +199,7 @@ class ParsingTests(unittest.TestCase):
             bench.normalize_route("huber", huber, {**METADATA, "dataset_version": "different"})
         self.assertEqual(caught.exception.code, "MISSING_OR_MISMATCHED_METADATA")
         with self.assertRaises(bench.Rejected):
-            bench.normalize_route("huber", {**huber, "metres": Decimal("721.0")}, METADATA)
+            bench.normalize_route("huber", {**huber, "road_distance_metres": Decimal("721.0")}, METADATA)
 
     def test_snap_boundary_order_and_missing_evidence(self):
         osrm = bench.response_data("osrm", *bench.mock_response("slow-response"))
@@ -196,6 +221,237 @@ class ParsingTests(unittest.TestCase):
         with self.assertRaises(bench.Rejected) as caught:
             bench.normalize_route("osrm", {**osrm, "waypoints": []}, {})
         self.assertEqual(caught.exception.code, "MISSING_SNAPPED_WAYPOINTS")
+
+
+class ContractTests(unittest.TestCase):
+    """The harness agrees with the contract samples, parsed as they would arrive over HTTP."""
+
+    def read(self, payload, operation="route", metadata=None):
+        metadata = {**SAMPLE_METADATA, **(metadata or {})}
+        data = bench.response_data("huber", 200, json.dumps(payload), operation)
+        if operation == "route":
+            return bench.normalize_route("huber", data, metadata)
+        return bench.normalize_lookup(operation, data, metadata)
+
+    def assert_rejected(self, code, payload, **kwargs):
+        with self.assertRaises(bench.Rejected) as caught:
+            self.read(payload, **kwargs)
+        self.assertEqual((caught.exception.scope, caught.exception.code),
+                         ("response_validation", code))
+
+    @unittest.skipUnless(CONTRACT_SOURCE.is_dir(), "contracts/geo-02 is not in this checkout")
+    def test_sample_copies_match_the_contract(self):
+        for name in ("positive.json", "negative.json"):
+            self.assertEqual((CONTRACT / name).read_bytes(), (CONTRACT_SOURCE / name).read_bytes())
+
+    def test_requests_match_valid_samples(self):
+        for operation in bench.HUBER_REQUEST:
+            sample = GOOD[operation + "_request"]
+            params = {k: v for k, v in sample.items() if k != "marketplace_id"}
+            variants = [params]
+            if operation == "route":
+                variants.append({k: [p["lon"], p["lat"]] for k, p in params.items()})
+            for variant in variants:
+                with self.subTest(operation=operation, params=variant):
+                    self.assertEqual(
+                        bench.route_request("huber", "auto", {
+                            **variant, "operation": operation, "fault": "never sent"}),
+                        ("POST", "/v1/geo/" + operation, sample))
+
+    def test_valid_success_samples_are_accepted(self):
+        params = GOOD["route_request"]
+        shapes = []
+        for name, profile in (("route_geojson", "auto"), ("route_polyline6", "taxi")):
+            with self.subTest(name=name):
+                route = self.read(GOOD[name], metadata={"profile": profile})
+                self.assertEqual((route["metres"], route["travel_seconds"]), (5200, 840))
+                self.assertEqual(route["reported_snap_distances_m"], [0, 3])
+                bench.assert_route(route, params, {}, 3)
+                with self.assertRaises(bench.Rejected) as caught:
+                    bench.assert_route(route, params, {}, 2)
+                self.assertEqual(caught.exception.code, "SNAP_DISTANCE_EXCEEDED")
+                shapes.append(route["geometry"])
+        self.assertEqual(*shapes)
+        upper = {**GOOD["route_geojson"], "road_distance_metres": bench.U32_MAX}
+        self.assertEqual(self.read(upper)["metres"], bench.U32_MAX)
+        found = self.read(GOOD["search_result"], "search")
+        self.assertEqual(found["results"][0]["point"], [-2.810456, 54.010123])
+        bench.assert_lookup(found, GOOD["search_request"], {"min_results": 1})
+        self.assertEqual(self.read(GOOD["reverse_result"], "reverse"), {"results": []})
+
+    def test_error_table_and_envelopes_match_samples(self):
+        self.assertEqual(
+            {str(status): list(codes) for status, codes in bench.HUBER_ERRORS.items()},
+            {status: [e["error"]["code"] for e in envelopes]
+             for status, envelopes in GOOD["failures"].items()})
+        for status, envelopes in GOOD["failures"].items():
+            for envelope in envelopes:
+                code = envelope["error"]["code"]
+                for operation in bench.HUBER_REQUEST:
+                    allowed = (status != "422" or operation == "route" or
+                               code == "outside_service_area")
+                    with self.subTest(code=code, operation=operation):
+                        with self.assertRaises(bench.Rejected) as caught:
+                            bench.response_data("huber", int(status), json.dumps(envelope), operation)
+                        self.assertEqual(
+                            (caught.exception.scope, caught.exception.code),
+                            ("huber", code) if allowed else
+                            ("response_validation", "INVALID_HUBER_ENVELOPE"))
+        for envelope in BAD["error_envelopes"]:
+            for status in (200, *bench.HUBER_ERRORS):
+                with (self.subTest(envelope=envelope, status=status),
+                      self.assertRaises(bench.Rejected) as caught):
+                    bench.response_data("huber", status, json.dumps(envelope))
+                self.assertEqual(caught.exception.code, "INVALID_HUBER_ENVELOPE")
+
+    def test_invalid_identity_and_metric_samples_are_rejected(self):
+        good = GOOD["route_geojson"]
+        for value in BAD["marketplace_ids"]:
+            with self.subTest(marketplace=value):
+                self.assert_rejected("MISSING_OR_MISMATCHED_METADATA", {**good, "marketplace_id": value})
+                with self.assertRaises(ValueError):
+                    bench.marketplace_id(value)
+        for value in ("0", "1", str(2**53 + 1), str(2**64 - 1)):
+            self.assertEqual(bench.marketplace_id(value), value)
+        for value in BAD["road_metrics"]:
+            for field in ("road_distance_metres", "estimated_duration_seconds"):
+                with self.subTest(field=field, value=value):
+                    self.assert_rejected("INVALID_OR_MISSING_METRICS", {**good, field: value})
+        for value in BAD["snap_metrics"]:
+            with self.subTest(snap=value):
+                self.assert_rejected("INVALID_SNAPPED_WAYPOINTS", {
+                    **good, "to_snap": {**good["to_snap"], "snap_distance_metres": value}})
+        for value in BAD["provider_numbers"]:
+            with self.subTest(provider_number=value), self.assertRaises(ValueError):
+                bench.metric(Decimal(value))
+
+    def test_invalid_geometry_samples_are_rejected(self):
+        good = GOOD["route_geojson"]
+        for geometry in BAD["geometries"]:
+            with self.subTest(geometry=geometry):
+                self.assert_rejected("INVALID_GEOMETRY", {**good, "geometry": geometry})
+        limit = bench.HUBER_MAX_POINTS
+        for value in ("??", "~~~~~~????", "?" * (2 * limit + 2), "?" * (12 * limit + 1)):
+            with self.subTest(length=len(value)), self.assertRaises(ValueError):
+                bench.huber_geometry({"format": "polyline6", "value": value})
+        self.assertEqual(
+            len(bench.huber_geometry({"format": "polyline6", "value": "?" * (2 * limit)})), limit)
+        self.assert_rejected("GEOMETRY_ENDPOINT_MISMATCH", {
+            **good, "geometry": {"format": "polyline6", "value": BAD["mislabeled_polyline5"]}})
+        swapped = [p[::-1] for p in good["geometry"]["value"]["coordinates"]]
+        self.assert_rejected("GEOMETRY_ENDPOINT_MISMATCH", {**good, "geometry": {
+            "format": "geojson", "value": {"type": "LineString", "coordinates": swapped}}})
+
+    def test_incomplete_and_mismatched_responses_are_rejected(self):
+        for name, operation in (("route_geojson", "route"), ("search_result", "search"),
+                                ("reverse_result", "reverse")):
+            good = GOOD[name]
+            for field in good:
+                with self.subTest(operation=operation, missing=field):
+                    self.assert_rejected("INVALID_HUBER_ENVELOPE", {
+                        k: v for k, v in good.items() if k != field}, operation=operation)
+            self.assert_rejected("INVALID_HUBER_ENVELOPE", {**good, "fare": 0}, operation=operation)
+            for field in good["provider"]:
+                with self.subTest(operation=operation, provider=field):
+                    self.assert_rejected("MISSING_OR_MISMATCHED_METADATA", {
+                        **good, "provider": {k: v for k, v in good["provider"].items() if k != field}
+                    }, operation=operation)
+        # The deployment runs "auto", so another valid profile is still a mismatch.
+        for profile in ("taxi", "walking"):
+            self.assert_rejected("MISSING_OR_MISMATCHED_METADATA",
+                                 {**GOOD["route_geojson"], "routing_profile": profile})
+        match = GOOD["search_result"]["results"][0]
+        for results in ([match] * 21, [{**match, "label": " "}], [{**match, "point": [-2.8, 54]}], None):
+            with self.subTest(results=results):
+                self.assert_rejected("INVALID_LOOKUP_RESULT",
+                                     {**GOOD["search_result"], "results": results}, operation="search")
+
+    def test_lookup_area_and_result_count(self):
+        area = GOOD["search_request"]["area"]
+        inside, outside = ({"point": p, "label": "x"} for p in ([-2.9, 54.0], [-2.91, 54.0]))
+        bench.assert_lookup({"results": [inside]}, {"area": area}, {"max_results": 1})
+        for results, limits, code in (
+            ([outside], {}, "RESULT_OUTSIDE_AREA"),
+            ([inside], {"min_results": 2}, "RESULT_COUNT"),
+            ([inside], {"max_results": 0}, "RESULT_COUNT"),
+        ):
+            with self.subTest(limits=limits), self.assertRaises(bench.Rejected) as caught:
+                bench.assert_lookup({"results": results}, {"area": area}, limits)
+            self.assertEqual(caught.exception.code, code)
+
+    def test_required_response_headers(self):
+        bench.huber_headers(200, {"Cache-Control": "no-store"})
+        bench.huber_headers(401, {"Cache-Control": "no-store", "WWW-Authenticate": "Test"})
+        for status, headers, code in (
+            (200, {}, "MISSING_NO_STORE"), (503, {"Cache-Control": "no-cache"}, "MISSING_NO_STORE"),
+            (401, {"Cache-Control": "no-store"}, "MISSING_AUTH_CHALLENGE"),
+        ):
+            with self.subTest(status=status), self.assertRaises(bench.Rejected) as caught:
+                bench.huber_headers(status, headers)
+            self.assertEqual(caught.exception.code, code)
+
+    def test_fixture_with_a_code_outside_the_contract_is_refused(self):
+        case = next(c for c in bench.read_fixtures(bench.FIXTURES) if c["id"] == "geocode-empty")
+        case["expected"]["errors"][0]["code"] = "INVALID_QUERY"
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "subset-cases.jsonl").write_text(json.dumps(case))
+            with self.assertRaisesRegex(ValueError, "not in the GEO-02 contract"):
+                bench.read_fixtures(Path(directory))
+
+    def test_samples_over_loopback_http(self):
+        """A double that serves the samples. It is not a Huber adapter."""
+        requests = {}
+
+        class FacadeDouble(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                operation = self.path.removeprefix("/v1/geo/")
+                requests[operation] = body
+                name = "route_geojson" if operation == "route" else operation + "_result"
+                payload = json.dumps(GOOD[name]).encode()
+                self.send_response(200)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *_args):
+                pass
+
+        base = {"category": "contract", "layer": "application_validation", "assertions": {},
+                "description": "x", "coordinate_provenance": "contract sample",
+                "metrics_verification": "not_applicable", "empirical_required": False}
+        with (ThreadingHTTPServer(("127.0.0.1", 0), FacadeDouble) as server,
+              tempfile.TemporaryDirectory() as directory):
+            threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05},
+                             daemon=True).start()
+            cases = [{**base, "id": f"sample-{operation}", "params": {
+                **{k: v for k, v in GOOD[operation + "_request"].items() if k != "marketplace_id"},
+                "operation": operation,
+            }, "expected": {"status": "route" if operation == "route" else "lookup"}}
+                for operation in bench.HUBER_REQUEST]
+            cases[0]["layer"] = "routing_engine"
+            for key in ("from", "to"):  # Routing cases use positions shared with native providers.
+                cases[0]["params"][key] = [cases[0]["params"][key][k] for k in ("lon", "lat")]
+            Path(directory, "contract-cases.jsonl").write_text("\n".join(map(json.dumps, cases)))
+            out, csv_path = (Path(directory, name) for name in ("out.json", "out.csv"))
+            try:
+                code = bench.main([
+                    "--fixtures", directory, "--provider", "huber", "--runs", "2",
+                    "--endpoint", f"http://127.0.0.1:{server.server_port}",
+                    "--engine-version", "1.0", "--dataset-version", "synthetic-1",
+                    "--pbf-sha256", MAP_SHA, "--profile-evidence", "contract sample",
+                    "--json", str(out), "--csv", str(csv_path),
+                ])
+            finally:
+                server.shutdown()
+            report = json.loads(out.read_text())
+            self.assertEqual(len(csv_path.read_text().splitlines()), 7)
+        self.assertEqual(code, 0, report["rows"])
+        self.assertEqual(report["summary"]["counts"]["PASSED"], 6)
+        self.assertEqual(report["summary"]["successful_lookup_latency_ms"]["samples"], 4)
+        self.assertEqual(report["summary"]["repeatability"]["stable_cases"], 3)
+        self.assertEqual(requests, {op: GOOD[op + "_request"] for op in bench.HUBER_REQUEST})
 
 
 class RunTests(unittest.TestCase):
@@ -311,9 +567,10 @@ class RunTests(unittest.TestCase):
         class AdapterDouble(BaseHTTPRequestHandler):
             def do_POST(self):
                 request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                code = "IDENTICAL_ENDPOINTS" if request["from"] == request["to"] else "OTHER"
-                payload = json.dumps({"ok": False, "error": {"code": code, "message": "test"}}).encode()
+                code = "identical_endpoints" if request["from"] == request["to"] else "no_route"
+                payload = json.dumps({"error": {"code": code}}).encode()
                 self.send_response(422)
+                self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
@@ -330,7 +587,7 @@ class RunTests(unittest.TestCase):
             try:
                 config = {
                     "provider": "huber", "endpoint": bench.endpoint(f"http://127.0.0.1:{server.server_port}"),
-                    "metadata": {**METADATA, "profile": "car"}, "max_snap_m": 250, "timeout": 1,
+                    "metadata": {**METADATA, "profile": "auto"}, "max_snap_m": 250, "timeout": 1,
                 }
                 self.assertEqual(bench.run_case(case, "measured", 1, config, None)["outcome"], "PASSED")
                 self.assertEqual(bench.run_case(upstream, "measured", 1, config, None)["outcome"],

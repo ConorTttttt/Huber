@@ -30,15 +30,15 @@ python3 tools/geo-benchmark/benchmark-routing.py \
 | OSRM | `127.0.0.1:5000` | `driving`, with a car-profile graph | Route metres and seconds, full GeoJSON and ordered `waypoints[].location` |
 | Valhalla | `127.0.0.1:8002` | `auto`, with kilometre units | Trip summary kilometres and seconds, polyline6 leg geometry, routed shape endpoints as snap evidence |
 | GraphHopper | `127.0.0.1:8989` | `car`, with an equivalent car profile | Path metres and milliseconds, unencoded GeoJSON and `snapped_waypoints` |
-| Huber (future) | `127.0.0.1:4319` | `car` | Versioned test envelope described below |
+| Huber (future) | `127.0.0.1:4319` | `auto` or `taxi`, checked in the response | [GEO-02 contract](#huber-facade) |
 
 `--profile` can name a locally configured OSRM or GraphHopper passenger-car profile. In OSRM the path selector alone cannot establish the loaded graph profile. Record the image/build version, graph build options, profile source revision, access and turn restrictions, speed and weighting inputs and any custom model in the manifest referenced by `--profile-evidence`. Evaluate compatibility before comparing. Identical profile labels do not guarantee equivalent routing policies.
 
-`--pbf` hashes the file with SHA-256. `--pbf-sha256` records a digest supplied from the graph build manifest. Engine and dataset versions are also operator-supplied for native providers. An OSRM response's optional `data_version` is recorded separately. For the Huber test envelope the returned engine version, dataset version and PBF digest must match the supplied deployment metadata. Verify the loaded dataset against the build manifest before comparing runs.
+`--pbf` hashes the file with SHA-256. `--pbf-sha256` records a digest supplied from the graph build manifest. Engine and dataset versions are also operator-supplied for native providers. An OSRM response's optional `data_version` is recorded separately. For Huber the returned software and map dataset versions must match the supplied engine and dataset versions. Verify the loaded dataset against the build manifest before comparing runs.
 
 ## Grading
 
-- `PASSED` means the route met all applicable structural and snap assertions, or the response was rejected with exactly the expected error namespace, code and specified HTTP status.
+- `PASSED` means the route or lookup met all applicable assertions, or the response was rejected with exactly the expected error namespace, code and specified HTTP status.
 - `FAILED` means an attempted case differed from its expectation. This includes HTTP 200 with malformed or incomplete content. The HTTP status and observed result are separate fields.
 - `SKIPPED` means a deliberate layer mismatch, such as Huber validation with raw GraphHopper.
 - `UNEXECUTED` means a prerequisite is missing, such as the Huber adapter, boundary decision or graph-reference evidence.
@@ -47,14 +47,25 @@ Native responses must have positive, finite metrics, a nondegenerate two-dimensi
 
 Metrics use base units before conversion. Parse fractional JSON tokens as decimals, multiply kilometres by 1,000 or milliseconds by 0.001 as needed, and round upward to whole metres and seconds. Both ceiling values must fit positive unsigned 32-bit fields. Reports include base-unit values as floating-point for analysis and ceiling integers for reproducibility. This is benchmark normalization of published metrics. Providers can quantize their own response before it reaches the harness.
 
-The future Huber HTTP shim is a benchmark interface pending the GEO-02 contract. `POST /v1/route` takes `from` and `to` as `[longitude, latitude]` plus `profile`. Validation fixtures also use `POST /v1/geocode/search` and `POST /v1/geocode/reverse`. A successful route must return HTTP 200 and `{"ok":true,"result":{...}}` with `metres`, `travel_seconds`, `geometry`, `snapped_endpoints`, `engine_version`, `dataset_version` and `pbf_sha256`. Integer metrics require JSON integer tokens. A rejection must return the fixture's HTTP 4xx/5xx status and exactly `{"ok":false,"error":{"code":"...","message":"..."}}`, with a nonblank message and no route or quote. Error codes in Huber fixtures are proposed and need reconciliation with the contract session. Use repeated runs to verify equality of metrics, geometry, snap evidence and codes for a fixed deployment.
+### Huber facade
+
+The Huber side follows the draft contract in `contracts/geo-02` ([PR #18](https://github.com/ConorTttttt/Huber/pull/18)). No Huber adapter exists yet, so these checks have run only against the contract samples and a loopback double.
+
+- **Requests.** `POST /v1/geo/route`, `/v1/geo/search` and `/v1/geo/reverse` carry only contract fields, with points as `{"lat", "lon"}`. `--marketplace-id` sets the decimal string ID and defaults to `"1"`. Routing cases keep `[longitude, latitude]` because native providers share them. The harness converts them for Huber.
+- **Success.** HTTP 200 with exactly the contract fields. The marketplace, `software_version`, `map_dataset_version` and `routing_profile` must match the operator's settings. Geometry is `geojson` or canonical `polyline6`, and its ends must agree with the snapped points within half a microdegree. The snap limit applies to both the measured and the reported snap distance. Search results must lie inside the requested area.
+- **Failure.** Exactly `{"error":{"code":"..."}}`, with a code the contract allows for that HTTP status and operation. Fixtures that expect any other Huber code are refused at load time.
+- **Headers.** Every response needs `Cache-Control: no-store`, and a 401 needs `WWW-Authenticate`.
+
+Three limits apply. The contract has no PBF digest, so `--pbf` and `--pbf-sha256` are operator claims for Huber runs, as they are for native providers. The credential format is undecided, so the harness sends no credentials and an authenticated facade will reject it. Integer metrics need JSON integer tokens, so `5200.0` is rejected although JSON Schema treats it as an integer.
+
+Use repeated runs to verify equality of metrics, geometry, snap evidence and codes for a fixed deployment.
 
 ## Results and reproducibility
 
 - `--suite live` selects routing, application validation and pending upstream fault cases. `--suite faults` selects direct loopback faults. `--suite all` selects both. Exit 1 indicates a failed grade or a repeated Huber result that changed. Exit 2 indicates invalid configuration or zero attempts for a required execution group. Exit 0 means the selected runnable cases passed. Check skipped and unexecuted counts separately before claiming coverage.
 - Fixtures are sorted by ID. Entire warmup batches precede measured batches and repeat order is stable in the report. At concurrency greater than one, arrival and completion order depend on scheduling. Warmup rows are retained and failures affect exit status. Only measured rows contribute to statistics.
 - JSON contains configuration, canonical selected fixture-set SHA-256, attempt rows, results by execution group and resource observations. CSV contains ordered attempt rows with the same metrics and JSON cells for structured data. Fixed observations serialize deterministically. Latencies and resource observations are measurements and vary between runs.
-- Correctness is passed over passed plus failed. Latency uses nearest-rank p50/p95/p99 for graded successful routes and a separate rejection/error series, with sample counts. Elapsed time includes connection, response and validation. Requests use fresh connections. Warmup and concurrent scheduling should match across providers for comparable runs.
+- Correctness is passed over passed plus failed. Latency uses nearest-rank p50/p95/p99 for graded successful routes, successful lookups and a separate rejection/error series, with sample counts. Elapsed time includes connection, response and validation. Requests use fresh connections. Warmup and concurrent scheduling should match across providers for comparable runs.
 - On Linux, the harness reports its process CPU delta and RSS before and after the run. Optional `--provider-pid` captures the same for an accessible local provider process. These snapshots include warmups and other work the process did in the interval. They exclude children and do not measure peak RSS or per-request CPU. Resource evidence is unavailable if the PID cannot be read or the process changes.
 
 ## Independent reference and straight-line baseline
