@@ -91,6 +91,9 @@ const recorder =
     ? createDiagnostics(resolve(root, "diagnostics.jsonl"))
     : undefined;
 const closed = [];
+// For the repeated workload. Process names and exit codes only.
+export const observed = { exits: [], diagnostics: undefined };
+export const beforeStop = [];
 const diagnostics = { sqliteLocks: 0, staleSignals: 0, closedConnections: 0 };
 function countDiagnostics(data) {
   if (participant || process.env.INT02_SAVE_LOGS === "1")
@@ -125,7 +128,16 @@ function launch(name, binary, args, password = "") {
   proc.stdin.end(password);
   proc.stdout.on("data", countDiagnostics);
   proc.stderr.on("data", countDiagnostics);
-  proc.once("exit", () => children.delete(proc));
+  proc.once("exit", (code, signal) => {
+    children.delete(proc);
+    observed.exits.push({
+      process: name,
+      code,
+      signal,
+      deliberate: !!proc.stopping,
+      injected: !!proc.injected,
+    });
+  });
   return proc;
 }
 
@@ -141,14 +153,18 @@ async function stop(proc) {
 }
 
 export async function cleanup() {
+  // An inspection must never keep a conductor running.
+  for (const inspect of beforeStop) await inspect().catch(() => {});
   await Promise.all([...children].map(stop));
+  observed.matches = diagnostics;
   console.log("Local runtime diagnostic matches", diagnostics);
   if (!recorder) return;
   // Output can still be in the pipe after a process exits.
   await Promise.race([Promise.all(closed), delay(2000)]);
+  observed.diagnostics = recorder.summary(canaries);
   console.log(
     "Runtime diagnostics summary",
-    JSON.stringify(recorder.summary(canaries), null, 2),
+    JSON.stringify(observed.diagnostics, null, 2),
   );
 }
 
@@ -335,6 +351,15 @@ export class Agent {
     await this.app.client.close();
     await this.admin.client.close();
     await stop(this.proc);
+  }
+  // Fault injection. The process gets no chance to flush or say goodbye.
+  async crash() {
+    this.online = false;
+    this.proc.stopping = this.proc.injected = true;
+    recorder?.note("stop", this.name, { injected: true });
+    const done = once(this.proc, "exit");
+    this.proc.kill("SIGKILL");
+    await done;
   }
   call(fn_name, payload = null) {
     const send = () =>
