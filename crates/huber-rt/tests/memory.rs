@@ -1,4 +1,5 @@
-//! Memory under long streams. One test only, because it counts every allocation in the process.
+//! Memory under long streams. It counts every allocation in the process, so it runs as a plain
+//! program without the standard test runner, whose own thread also allocates.
 mod common;
 use common::*;
 use huber_rt::{synthetic::*, *};
@@ -35,7 +36,11 @@ fn growth(work: impl FnOnce()) -> usize {
     PEAK.load(Relaxed) - before
 }
 
-#[test]
+fn main() {
+    memory_does_not_grow_with_the_stream_or_the_number_of_past_rides();
+    println!("memory test passed");
+}
+
 fn memory_does_not_grow_with_the_stream_or_the_number_of_past_rides() {
     // 200,000 samples, over 160 hours at one every 3 seconds. The passenger never reads.
     let limits = TrackingLimits {
@@ -95,7 +100,7 @@ fn memory_does_not_grow_with_the_stream_or_the_number_of_past_rides() {
     let first = growth(|| assert_eq!(run(0..2_000), 5));
     let settled = LIVE.load(Relaxed);
     let later = growth(|| assert_eq!(run(2_000..12_000), 5));
-    // Read before printing, because the test runner stores what is printed.
+    // Read before printing, because standard output has a buffer.
     let end = LIVE.load(Relaxed);
     println!("first 2,000 rides added at most {first} bytes, the next 10,000 {later}");
     assert_eq!(end, settled, "memory grew with past rides");

@@ -26,6 +26,8 @@ required-features = ["synthetic"]
 
 [[test]]
 name = "memory"
+# A plain program with one thread. The standard runner allocates while a test runs.
+harness = false
 required-features = ["synthetic"]
 
 [[test]]
