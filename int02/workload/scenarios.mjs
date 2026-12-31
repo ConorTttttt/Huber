@@ -6,13 +6,13 @@ export const scenarios = {
     about: "Established browser journey",
     browser: [],
     faults: { "market-kill": 1, "conductor-restart": 2 },
-    rejections: 4,
+    rejections: 8,
   },
   delayed: {
     about: "Established browser journey, peers unknown until late",
     browser: ["--delayed"],
     faults: { "market-kill": 1, "conductor-restart": 2 },
-    rejections: 4,
+    rejections: 8,
   },
   restart: {
     about: "One signer's conductor restarts between the two signatures",

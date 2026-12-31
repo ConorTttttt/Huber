@@ -3,9 +3,9 @@ import { summarize } from "../diagnostics.mjs";
 import { judge } from "./evidence.mjs";
 import { scenarios } from "./scenarios.mjs";
 
-export const runSchema = "huber.rel01.run/2";
+export const runSchema = "huber.rel01.run/3";
 export const campaignSchema = "huber.rel01.campaign/1";
-export const reportSchema = "huber.rel01.report/2";
+export const reportSchema = "huber.rel01.report/3";
 
 // Published files hold counts, classes, times and names from this repository. Anything
 // shaped like a key, digest, signature or coordinate is refused without knowing its value.
@@ -34,7 +34,8 @@ export function conclude(planned, observed) {
   const audited =
     !!child?.audit?.agreements &&
     child.audit.vaultsRead === 5 &&
-    child.audit.chainsRead === 5;
+    child.audit.chainsRead === 5 &&
+    !!child.audit.commands;
   if (!audited) failures.push("unaudited");
   const receipts = audited
     ? judge(child.audit, completed)
@@ -47,12 +48,19 @@ export function conclude(planned, observed) {
         unsettled: 0,
         problems: [],
       };
+  const commands = child?.audit?.commands ?? null;
   const falseConfirmations = child?.falseConfirmations ?? 0;
   for (const [name, n] of Object.entries({
     "lost-receipt": receipts.lost,
     "duplicate-receipt": receipts.duplicate,
     "conflicting-evidence": receipts.conflicting,
     "false-confirmation": falseConfirmations,
+    // Every scenario completes exactly one ride, so its steps must have been checked.
+    "unproven-command":
+      commands &&
+      (Object.keys(commands.problems).length ||
+        commands.verified !== commands.decided ||
+        (completed && commands.completedRides !== 1)),
   }))
     if (n) failures.push(name);
   if (child && !child.cleanLogs) failures.push("private-data-in-log");
@@ -85,6 +93,7 @@ export function conclude(planned, observed) {
     audited,
     vaultsRead: child?.audit?.vaultsRead ?? 0,
     receipts,
+    commands,
     falseConfirmations,
     faults,
     commandRetries: child?.commandRetries ?? null,
@@ -126,6 +135,7 @@ const safety = new Set([
   "duplicate-receipt",
   "conflicting-evidence",
   "false-confirmation",
+  "unproven-command",
   "private-data-in-log",
   "private-data-in-results",
 ]);
@@ -186,6 +196,8 @@ function configuration(scenario, diagnostics, planned, runs) {
   const failedCalls = sum(Object.entries(results), ([k, n]) =>
     k === "ok" ? 0 : n,
   );
+  const commandProblems = {};
+  for (const r of executed) tally(commandProblems, r.commands?.problems);
   const reasons = {};
   for (const r of failed)
     for (const f of r.failures) reasons[f] = (reasons[f] ?? 0) + 1;
@@ -206,6 +218,15 @@ function configuration(scenario, diagnostics, planned, runs) {
       ),
     ),
     vaultsRead: sum(executed, (r) => r.vaultsRead),
+    commands: {
+      ...Object.fromEntries(
+        ["decided", "accepted", "verified", "completedRides"].map((k) => [
+          k,
+          sum(executed, (r) => r.commands?.[k]),
+        ]),
+      ),
+      problems: commandProblems,
+    },
     unauditedRuns: executed.filter((r) => !r.audited).length,
     falseConfirmations: sum(executed, (r) => r.falseConfirmations),
     faults: Object.fromEntries(
@@ -294,6 +315,9 @@ export function aggregate(campaigns, expect) {
   const all = [];
   const ids = new Set();
   for (const { campaign, runs } of campaigns) {
+    // Older runs were judged by a weaker audit.
+    if (runs.some((r) => r.schema !== runSchema))
+      throw Error("A run was recorded in another format and cannot be pooled");
     const byId = new Map(runs.map((r) => [r.id, r]));
     for (const p of campaign.planned) {
       const key = p.id + "/" + campaign.diagnostics;
@@ -417,6 +441,27 @@ export function render(report) {
         c.receipts.unsettled,
         `${c.vaultsRead} of ${c.executed * 5}`,
         c.unauditedRuns,
+      ],
+    ),
+    "## Signed commands",
+    by(
+      [
+        "Configuration",
+        "Decided",
+        "Accepted",
+        "Signature verified",
+        "Completed rides with every step checked",
+        "Problems",
+      ],
+      (c) => [
+        label(c),
+        c.commands.decided,
+        c.commands.accepted,
+        `${c.commands.verified} of ${c.commands.decided}`,
+        c.commands.completedRides,
+        Object.entries(c.commands.problems)
+          .map(([k, n]) => `${k} ${n}`)
+          .join(", ") || 0,
       ],
     ),
     "## Faults, calls and processes",

@@ -9,7 +9,7 @@ const hex = (text, bytes) =>
   typeof text === "string" &&
   text.length === 2 * bytes &&
   /^[0-9a-f]+$/.test(text);
-const signed = (key, text, signature) => {
+export const signed = (key, text, signature) => {
   if (!hex(key, 32) || !hex(signature, 64)) return false;
   try {
     return verify(

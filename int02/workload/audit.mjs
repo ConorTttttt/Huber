@@ -5,7 +5,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { agents, market, startMarket, stopMarket } from "../bridge.mjs";
-import { authoritySeed } from "../runtime.mjs";
+import { authoritySeed, root } from "../runtime.mjs";
+import { checkCommands, founded, readCommands } from "./commands.mjs";
 import { check, inventory, marker } from "./evidence.mjs";
 
 const authority = createPublicKey(
@@ -64,8 +65,33 @@ async function chain(agent) {
   };
 }
 
+// Empty except in control.mjs, which damages the store after the witness has checked it.
+export const beforeCommands = [];
+async function commands(agreements) {
+  try {
+    for (const hook of beforeCommands) await hook();
+    return checkCommands(
+      readCommands(root),
+      {
+        ...founded(root),
+        agents: new Map([...agents].map(([id, a]) => [id, a.raw])),
+      },
+      agreements
+        .filter((a) => a.phase === "Completed")
+        .map(({ request, parties: [passenger, driver] }) => ({
+          request,
+          passenger,
+          driver,
+        })),
+    );
+  } catch {
+    // The receipts can still be judged. A run without this check fails.
+    return null;
+  }
+}
+
 export async function audit() {
-  // The Market reopens from disk, so its answer is what it stored, not what it remembers.
+  // The witness reopens from disk, so its answer is what it stored, not what it remembers.
   await stopMarket();
   await startMarket();
   const views = new Map();
@@ -95,6 +121,7 @@ export async function audit() {
         problems.push("copies-differ");
       agreements.push({
         phase: trip.phase,
+        request: trip.terms.request,
         established: !!trip.agreement.established,
         problems,
         evidence,
@@ -136,6 +163,7 @@ export async function audit() {
         markers: vaults.get(slot).markers[a.reservation],
       })),
     })),
+    commands: await commands(agreements),
     vaultsRead: vaults.size,
     chainsRead: chains.size,
     strayMarkers,

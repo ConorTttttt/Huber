@@ -81,7 +81,13 @@ function secrets(home) {
     if (e.isDirectory())
       for (const f of ["password", "session", "vault-key"])
         files.push(join(home, e.name, f));
-  return files.flatMap((f) => attempt(() => readFileSync(f, "utf8")) ?? []);
+  const heads = attempt(
+    () => JSON.parse(readFileSync(join(home, "founding"), "utf8")).heads,
+  );
+  return [
+    ...files.flatMap((f) => attempt(() => readFileSync(f, "utf8")) ?? []),
+    ...(heads ? [heads] : []),
+  ];
 }
 
 export async function campaign(options) {

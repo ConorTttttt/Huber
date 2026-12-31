@@ -1,9 +1,10 @@
 // Shows that the audit catches damage on real conductors. Each control runs one journey,
-// damages a vault before the audit and passes only if the run fails for that reason.
+// damages a vault or the witness's store, and passes only if the run fails for that reason.
 // Usage, from int02/: node workload/control.mjs --out <new directory>
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
 const self = fileURLToPath(import.meta.url);
@@ -12,6 +13,8 @@ const controls = {
   "outsider-row": "conflicting-evidence",
   // The Market says a receipt is held, and the vault is gone.
   "missing-vault": "lost-receipt",
+  // Another genuine agent signed the completion in the passenger's name.
+  "wrong-signer": "unproven-command",
 };
 const plant = {
   "outsider-row"(agents) {
@@ -28,13 +31,48 @@ const plant = {
   "missing-vault"(agents) {
     rmSync(agents.find((a) => existsSync(a.vaultPath)).vaultPath);
   },
+  async "wrong-signer"(agents) {
+    const { root } = await import("../runtime.mjs");
+    const db = new DatabaseSync(join(root, "witness.sqlite"));
+    try {
+      const { id, command, statement, signature } = db
+        .prepare(
+          `SELECT id, outcomes.command, statement, signature FROM outcomes
+           JOIN authorship ON authorship.command = id
+           WHERE outcomes.command ->> 'action' = 'Acknowledge'`,
+        )
+        .get();
+      const s = JSON.parse(statement);
+      const other = agents[s.participant % agents.length];
+      const forged = await other.call("author", {
+        marketplace: s.marketplace,
+        participant: s.participant,
+        agent_version: s.agent_version,
+        role: s.role,
+        command,
+      });
+      // The same words, honestly signed by the wrong agent.
+      if (forged.statement !== statement || forged.signature === signature)
+        throw Error("Nothing was planted");
+      db.prepare("UPDATE authorship SET signature = ? WHERE command = ?").run(
+        forged.signature,
+        id,
+      );
+    } finally {
+      db.close();
+    }
+  },
 };
 
 async function journey(kind, rest) {
   const { beforeStop } = await import("../runtime.mjs");
   const { agents } = await import("../bridge.mjs");
-  // Registered before the journey registers its audit, so it runs first.
-  beforeStop.push(async () => plant[kind]([...agents.values()]));
+  const { beforeCommands } = await import("./audit.mjs");
+  // The witness refuses to reopen a store with a wrong signature, so that one is planted
+  // after it reopens. The others come before the audit, which registers itself later.
+  (kind === "wrong-signer" ? beforeCommands : beforeStop).push(async () =>
+    plant[kind]([...agents.values()]),
+  );
   process.argv.splice(2, Infinity, ...rest);
   await import("./journey.mjs");
 }

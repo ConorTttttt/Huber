@@ -13,7 +13,7 @@ Development alpha, subject to maintainer approval. Synthetic data only.
 - Independent review, release readiness, consolidation record, ADR-010 and an index of pinned experiments.
 
 - A SEC-01 job in the manual Holochain workflow, and implementation specifications for six milestones.
-- A repeatable Holochain workload with an independent receipt audit, and a `workload` suite in the manual workflow.
+- A repeatable Holochain workload with an independent audit of receipts and signed commands, and a `workload` suite in the manual workflow.
 
 ### Changed
 
