@@ -22,6 +22,7 @@ struct Case_ {
 struct Given {
     genesis: String,
     roster: String,
+    policy: String,
     binding: Binding,
     epoch: u64,
     now: u64,
@@ -43,7 +44,11 @@ fn context(base: &Value, over: &Value) -> Given {
     serde_json::from_value(all).unwrap()
 }
 fn run(kind: &str, sent: &Value, g: &Given) -> Result<(), Invalid> {
-    let market = Marketplace::pinned(&g.genesis, &g.roster).unwrap();
+    if kind == "pin" {
+        let text = |k: &str| sent[k].as_str().unwrap();
+        return Marketplace::pinned(text("genesis"), text("roster"), text("policy")).map(drop);
+    }
+    let market = Marketplace::pinned(&g.genesis, &g.roster, &g.policy).unwrap();
     let text = sent.to_string();
     let invitation = Invitation {
         marketplace: market.id(),

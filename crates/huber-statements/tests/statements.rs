@@ -22,7 +22,7 @@ fn file() -> Value {
 fn market() -> Marketplace {
     let f = file();
     let text = |k: &str| f["given"][k].as_str().unwrap().to_owned();
-    Marketplace::pinned(&text("genesis"), &text("roster")).unwrap()
+    Marketplace::pinned(&text("genesis"), &text("roster"), &text("policy")).unwrap()
 }
 fn vector(kind: &str, name: &str) -> Value {
     let f = file();
@@ -96,11 +96,13 @@ fn design_examples_are_reproduced() {
         let domain = text.split('"').nth(3).unwrap();
         let check = match domain {
             "huber.genesis" => same::<Genesis>,
+            "huber.policy" => same::<Policy>,
             "huber.roster" => same::<Roster>,
             "huber.enrol" => same::<Enrol>,
             "huber.admit" => same::<Admit>,
             "huber.device" => same::<DeviceChange>,
             "huber.endpoint" => same::<Endpoint>,
+            "huber.command" => same::<CommandAuthorship>,
             "huber.standing" => same::<Standing>,
             "huber.succeed" => same::<Succeed>,
             "huber.resolve" => same::<Resolve>,
@@ -111,7 +113,7 @@ fn design_examples_are_reproduced() {
         assert_eq!(check(text).to_string(), expected, "{domain}");
         if domain == "huber.enrol" {
             let e = Enrol::parse(text).unwrap();
-            assert_eq!(comparison_code(e.digest()), "H5H73-DNSZE-OQ6OF-5I3DQ");
+            assert_eq!(comparison_code(e.digest()), "JJQ26-6XSCT-6RWF6-HRG7F");
             let s = sign("passenger", &e.proof(Signer::Agent).unwrap());
             assert!(design.contains(&format!("\nproof {s}\n")));
         }
@@ -124,7 +126,18 @@ fn design_examples_are_reproduced() {
         }
         seen.push(domain);
     }
-    assert_eq!(seen.len(), 11);
+    assert_eq!(seen.len(), 13);
+    let text = |domain: &str| {
+        let start = format!(r#"{{"domain":"{domain}""#);
+        let line = design.lines().find(|l| l.starts_with(&start)).unwrap();
+        line.rsplit_once(' ').unwrap().0
+    };
+    let market = Marketplace::pinned(
+        text("huber.genesis"),
+        text("huber.roster"),
+        text("huber.policy"),
+    );
+    assert!(market.is_ok());
 }
 
 /// Rust builds the same bytes and, because Ed25519 is deterministic, the same signature as Node.
@@ -289,7 +302,7 @@ fn a_roster_is_pinned_to_its_genesis_and_unambiguous() {
         let mut r = roster.clone();
         edit(&mut r);
         assert_eq!(
-            Marketplace::pinned(&genesis, &r.encode()).map(drop),
+            Marketplace::pinned(&genesis, &r.encode(), &text("policy")).map(drop),
             Err(error)
         );
     };
@@ -311,4 +324,46 @@ fn a_comparison_code_covers_the_whole_request() {
         comparison_code(e.digest()),
         comparison_code(swapped.digest())
     );
+}
+
+/// The enrolment is checked once and the admission may come much later.
+#[test]
+fn an_admission_cannot_outlive_its_enrolment() {
+    let sent: SignedEnrol = serde_json::from_value(vector("enrol", "join")).unwrap();
+    let e = Enrol::parse(&sent.statement).unwrap();
+    let issued = Invitation {
+        marketplace: e.marketplace,
+        dna: e.dna,
+        challenge: e.challenge,
+    };
+    let verified = sent.verify(&issued, NOW).unwrap();
+    let admit = |expiry| {
+        let s = Admit {
+            domain: Admit::DOMAIN.into(),
+            version: VERSION,
+            marketplace: e.marketplace,
+            roster: market().roster(),
+            enrol: e.digest(),
+            participant: 2,
+            expiry,
+        };
+        SignedAdmit {
+            statement: s.encode(),
+            approval: Approval {
+                key: public("approver-1"),
+                signature: sign("approver-1", &s.approval().unwrap()),
+            },
+        }
+    };
+    let at = |expiry, now| {
+        admit(expiry)
+            .verify(&market(), &verified, &[], now)
+            .map(drop)
+    };
+    // The admission is still valid here. Only the enrolment has lapsed.
+    assert_eq!(at(e.expiry + 600, e.expiry - 1), Ok(()));
+    assert_eq!(at(e.expiry + 600, e.expiry), Err(Invalid::Expired));
+    // And the other way round.
+    assert_eq!(at(e.expiry - 10, e.expiry - 11), Ok(()));
+    assert_eq!(at(e.expiry - 10, e.expiry - 10), Err(Invalid::Expired));
 }

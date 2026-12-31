@@ -55,6 +55,8 @@ pub enum Invalid {
     Sequence,
     Certificate,
     Roster,
+    /// Not the policy pinned by the roster and genesis, or its rules do not allow this.
+    Policy,
     /// The approver is unknown, lacks the duty, repeats, or may not approve this case.
     Approver,
     /// The admission or approval names a different enrolment.

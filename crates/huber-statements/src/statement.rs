@@ -126,6 +126,8 @@ statement!(
         witness: Key,
         /// Digest of the founding member list.
         members: Hash,
+        /// Digest of the founding [`Policy`].
+        policy: Hash,
         salt: Hash,
     }, |s| counted(&[s.market]) && s.authority != s.witness
 );
@@ -141,6 +143,57 @@ pub struct Member {
     pub duties: Vec<Duty>,
 }
 
+/// What a rule allows. A build without the `provisional` feature does not know the undecided
+/// actions, so it refuses to pin a policy that names one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Governed {
+    Admit,
+    ReplaceDevice,
+    #[cfg(feature = "provisional")]
+    Reinstate,
+    #[cfg(feature = "provisional")]
+    ReinstateTheft,
+    #[cfg(feature = "provisional")]
+    SucceedPlanned,
+    #[cfg(feature = "provisional")]
+    SucceedLost,
+    #[cfg(feature = "provisional")]
+    SucceedTheft,
+    #[cfg(feature = "provisional")]
+    ResolveNoStart,
+    #[cfg(feature = "provisional")]
+    Roster,
+}
+/// Extra evidence that a rule depends on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Support {
+    Recovery,
+    NoTravel,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rule {
+    pub action: Governed,
+    pub with: Option<Support>,
+    pub approvals: u8,
+    /// How many different organisations those approvals must come from.
+    pub organisations: u8,
+}
+
+statement!(
+    /// The approval rules. Not signed: its digest is in the roster, and for the founding roster
+    /// also in the genesis. An action without a rule is refused.
+    Policy, "huber.policy", [], Approver::Nobody, {
+        rules: Vec<Rule>,
+    }, |s| (1..=16).contains(&s.rules.len())
+        && s.rules.windows(2).all(|r| (r[0].action, r[0].with) < (r[1].action, r[1].with))
+        && s.rules
+            .iter()
+            .all(|r| (1..=16).contains(&r.approvals) && (1..=r.approvals).contains(&r.organisations))
+);
+
 statement!(
     /// Who may approve. The rule for replacing one is an open decision, so no function here
     /// accepts a replacement.
@@ -149,7 +202,7 @@ statement!(
         sequence: u64,
         previous: Hash,
         members: Vec<Member>,
-        /// Digest of the approved threshold document.
+        /// Digest of the [`Policy`] in force.
         policy: Hash,
     }, |s| counted(&[s.sequence])
         && (s.sequence == 1) == (s.previous.0 == [0; 32])

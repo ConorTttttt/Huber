@@ -1,8 +1,8 @@
 //! Signature checks and the bindings each statement needs.
 use crate::{
-    Admit, Approver, CommandAuthorship, DeviceAction, DeviceChange, Enrol, Genesis, Hash, Invalid,
-    Key, MAX_ENVELOPE, Member, Purpose, RideCommand, Role, Roster, Sig, Signer, Standing,
-    Statement, digest, encode, ensure,
+    Admit, Approver, CommandAuthorship, DeviceAction, DeviceChange, Enrol, Genesis, Governed, Hash,
+    Invalid, Key, MAX_ENVELOPE, Member, Policy, Purpose, RideCommand, Role, Roster, Sig, Signer,
+    Standing, Statement, digest, encode, ensure,
 };
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -89,11 +89,12 @@ pub struct Marketplace {
     id: Hash,
     genesis: Genesis,
     roster: Roster,
+    policy: Policy,
 }
 impl Marketplace {
-    /// A founding roster is checked against the genesis. A later one must come from the
+    /// A founding roster's members and policy are checked against the genesis. A later one must come from the
     /// verifier's own retained history, because the rule for replacing a roster is undecided.
-    pub fn pinned(genesis: &str, roster: &str) -> Result<Self, Invalid> {
+    pub fn pinned(genesis: &str, roster: &str, policy: &str) -> Result<Self, Invalid> {
         let (id, genesis) = (digest(genesis), Genesis::parse(genesis)?);
         let roster = Roster::parse(roster)?;
         ensure(roster.marketplace == id, Invalid::Marketplace)?;
@@ -101,10 +102,16 @@ impl Marketplace {
             roster.sequence > 1 || digest(&encode(&roster.members)) == genesis.members,
             Invalid::Roster,
         )?;
+        ensure(
+            roster.policy == digest(policy)
+                && (roster.sequence > 1 || roster.policy == genesis.policy),
+            Invalid::Policy,
+        )?;
         Ok(Self {
             id,
             genesis,
             roster,
+            policy: Policy::parse(policy)?,
         })
     }
     pub fn id(&self) -> Hash {
@@ -115,6 +122,15 @@ impl Marketplace {
     }
     fn number(&self) -> u64 {
         self.genesis.market
+    }
+    /// The envelopes here carry one approval. A rule that asks for more is not met by it.
+    fn one_approval_suffices(&self, action: Governed) -> Result<(), Invalid> {
+        let rule = self
+            .policy
+            .rules
+            .iter()
+            .find(|r| r.action == action && r.with.is_none());
+        ensure(rule.is_some_and(|r| r.approvals == 1), Invalid::Policy)
     }
     fn reserved(&self, key: &Key) -> bool {
         [self.genesis.authority, self.genesis.witness].contains(key)
@@ -268,8 +284,10 @@ impl SignedAdmit {
             !market.reserved(&enrol.agent) && !enrol.recovery.is_some_and(|k| market.reserved(&k)),
             Invalid::Key,
         )?;
+        market.one_approval_suffices(Governed::Admit)?;
         market.approved(&s, &self.approval, barred)?;
-        ensure(now < s.expiry, Invalid::Expired)?;
+        // The enrolment may have been verified long before this admission is committed.
+        ensure(now < s.expiry && now < enrol.expiry, Invalid::Expired)?;
         Ok(Binding {
             marketplace: s.marketplace,
             participant: s.participant,
@@ -332,6 +350,7 @@ impl SignedDeviceChange {
                     approval.key != binding.agent && Some(approval.key) != binding.recovery,
                     Invalid::Approver,
                 )?;
+                market.one_approval_suffices(Governed::ReplaceDevice)?;
                 market.approved(&s, approval, barred)?;
             }
             _ => return Err(Invalid::Proofs),

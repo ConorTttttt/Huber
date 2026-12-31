@@ -58,6 +58,15 @@ const members = [
   organisation,
   duties,
 }));
+// Admission by one approver is the accepted rule. The replacement rule is synthetic.
+const rule = (action, approvals = 1, organisations = 1, support = null) => ({
+  action,
+  with: support,
+  approvals,
+  organisations,
+});
+const policyOf = (...rules) => ({ domain: "huber.policy", version: 1, rules });
+const policy = policyOf(rule("admit"), rule("replace-device"));
 const genesis = {
   domain: "huber.genesis",
   version: 1,
@@ -65,6 +74,7 @@ const genesis = {
   authority: pub("market"),
   witness: pub("witness"),
   members: D(members),
+  policy: D(policy),
   salt: "878b2635bc6c1ebae641bd670f1583f01a33c8fd4f478cfdb3554395eb582fa7",
 };
 const marketplace = D(genesis);
@@ -75,7 +85,7 @@ const roster = {
   sequence: 1,
   previous: "0".repeat(64),
   members,
-  policy: "30dbf04480177719890d7dfaadf9ff21d24436931336ccbd77e0f7c0508d8d4e",
+  policy: D(policy),
 };
 const dna = "6a125e94876d088b0debe8ff4e8e2d49d294bb1abce34028787189f0d685f45f";
 const challenge = sha("huber-test/challenge");
@@ -94,6 +104,7 @@ const bind = (role, participant) => ({
 const given = {
   genesis: json(genesis),
   roster: json(roster),
+  policy: json(policy),
   binding: bind("passenger", 2),
   epoch: 7,
   now: NOW,
@@ -835,6 +846,109 @@ add("device", "challenge already used", device(renew), "Challenge", {
 });
 add("device", "expired", device(renew), "Expired", { now: LATER });
 add("device", "another participant", device(renew), "Participant", DRIVER);
+
+// ---- A marketplace whose own policy differs, with everything else re-signed to match it.
+const governed = (p) => {
+  const g = { ...genesis, policy: D(p) };
+  const r = { ...roster, marketplace: D(g), policy: D(p) };
+  const names = { marketplace: D(g) };
+  return {
+    names,
+    roster: D(r),
+    context: {
+      genesis: json(g),
+      roster: json(r),
+      policy: json(p),
+      binding: { ...given.binding, ...names },
+    },
+  };
+};
+for (const [name, p, expect] of [
+  ["policy with only the admit rule", policyOf(rule("admit")), "ok"],
+  ["policy without an admit rule", policyOf(rule("replace-device")), "Policy"],
+  ["policy that needs two approvals", policyOf(rule("admit", 2)), "Policy"],
+  [
+    "admit rule that needs extra evidence",
+    policyOf(rule("admit", 1, 1, "recovery")),
+    "Policy",
+  ],
+]) {
+  const m = governed(p);
+  const s = enrolment(m.names);
+  const a = admission(s, { ...m.names, roster: m.roster });
+  add("admit", name, admit(a, "approver-1", enrol(s)), expect, m.context);
+}
+{
+  const m = governed(policyOf(rule("admit")));
+  add(
+    "device",
+    "replacement without a policy rule",
+    device(change("replace", m.names)),
+    "Policy",
+    m.context,
+  );
+  add(
+    "device",
+    "renewal needs no policy rule",
+    device(change("renew", m.names)),
+    "ok",
+    m.context,
+  );
+}
+// Same members, same marketplace, another policy: the substitution the genesis must stop.
+const pins = (g, r, p) => ({
+  genesis: json(g),
+  roster: json(r),
+  policy: json(p),
+});
+const loose = policyOf(rule("admit"));
+add("pin", "founding roster and policy", pins(genesis, roster, policy));
+add(
+  "pin",
+  "founding roster names another policy",
+  pins(genesis, { ...roster, policy: D(loose) }, loose),
+  "Policy",
+);
+add(
+  "pin",
+  "policy text differs from the roster",
+  pins(genesis, roster, loose),
+  "Policy",
+);
+add(
+  "pin",
+  "founding members differ",
+  pins(genesis, { ...roster, members: members.slice(1) }, policy),
+  "Roster",
+);
+add(
+  "pin",
+  "genesis names another policy",
+  pins({ ...genesis, policy: D(loose) }, roster, policy),
+  "Marketplace",
+);
+for (const [name, p] of [
+  ["policy without rules", policyOf()],
+  [
+    "policy rules out of order",
+    policyOf(rule("replace-device"), rule("admit")),
+  ],
+  ["policy rule repeated", policyOf(rule("admit"), rule("admit"))],
+  ["policy rule needing nobody", policyOf(rule("admit", 0, 0))],
+  [
+    "policy with more organisations than approvals",
+    policyOf(rule("admit", 1, 2)),
+  ],
+  ["policy for EndedSafely", policyOf(rule("resolve-ended-safely"))],
+]) {
+  const m = governed(p).context;
+  add(
+    "pin",
+    name,
+    { genesis: m.genesis, roster: m.roster, policy: m.policy },
+    "Malformed",
+  );
+}
 
 // ---- Suspension.
 const standing = (x = {}) => ({
