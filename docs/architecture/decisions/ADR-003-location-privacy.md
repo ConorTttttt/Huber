@@ -13,3 +13,7 @@ Static geographic DHT indexing (useful for listings but inappropriate for live p
 
 ## Consequences and gates
 Presence expiry means some unavailable results during connection gaps. Use freshness in matching and UI. Test expiry, permission expiry/revocation, no shared GPS or PII, public action/link metadata and logs using synthetic data. Verify backup and retention policy before pilot. Do not assert anonymous or legally compliant based solely on design.
+
+## Maintainer requirement, 2026-12-31
+
+Recorded with [ADR-005](ADR-005-geospatial-stack.md). It applies now, although the rest of this record is still Proposed. **No exact journey coordinates or address searches may appear in logs**, across routing, geocoding, proxies, diagnostics and monitoring. The [WP4b plan](../../development/GEO02_WP04B_PLAN.md#5-privacy) lists each place to check.

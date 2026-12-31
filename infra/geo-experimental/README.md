@@ -24,6 +24,12 @@ bounded logs and process, CPU and memory limits. Use synthetic journeys and
 public landmarks or streets for search. Keep query outputs out of Git.
 Valkey has no password or persistence in this localhost experiment.
 
+## Choose the area
+
+`GEO_AREA` selects a block of [`areas.json`](areas.json): map, address dump, bounds, fixtures and probe
+points. The default is `valencia`. Set `GEO_AREA=lancaster` for the regression area. Each area has its own
+map file and address index, and router graphs are named by map hash, so both can stay on one disk.
+
 ## Set up the two default services
 
 From the repository root:
@@ -47,7 +53,7 @@ must be readable by the daemon and are mounted read-only. Use rootless Docker
 where available.
 
 Routing setup verifies the pinned Geofabrik snapshot before installing it as
-`input/lancashire.osm.pbf`. The Geofabrik rolling URL provided the dated snapshot and its checksum. Each router sees the same read-only file. To compare
+`input/<area>.osm.pbf`. Each router sees the same read-only file. To compare
 another snapshot, select a new state directory, record and verify the new
 download independently, and place it at that path before starting the
 routers. Keep the snapshot hash with any results.
@@ -55,14 +61,14 @@ routers. Keep the snapshot hash with any results.
 Valhalla's official base image takes the actual PBF path as an argument to
 `valhalla_build_admins` and `valhalla_build_tiles`. The first start builds
 an admin database and tiles in a temporary directory, then publishes the
-completed tree as `tiles-<pbf-sha>-v1` in the Valhalla volume. The service
+completed tree as `tiles-3.9.3-<pbf-sha>-v1` in the Valhalla volume. The service
 starts with two workers after building. This configuration serves static
 road routing, with no live traffic, terrain, transit or timezone dataset.
 Follow the build with
 `docker compose -f compose.experimental.yaml logs -f valhalla`.
 A restart reuses completed tiles. To rebuild the same snapshot independently,
-stop the service and use a new Compose project name. Bump the cache suffix
-in `routing.sh` when changing its build inputs, including the engine version.
+stop the service and use a new Compose project name. Cache names carry the
+engine version. Bump the suffix in `routing.sh` when changing other build inputs.
 The graph is limited to the extract. Routes beyond the boundary and paths
 affected by omitted regional data require separate coverage tests.
 
@@ -75,8 +81,21 @@ Compose runs
 with the Java 21 image and configured heap limit. The data-dir is the
 **parent** of `photon_data` and must be writable for OpenSearch. Start-up
 takes time. Run `./verify.sh` when Valhalla and Photon are ready. It checks
-positive route distance/time, forward search for Market Street in Lancaster
+positive route distance/time, forward search for a known street
 and a reverse result near a synthetic point.
+
+### Coordinates in engine logs
+
+Engine defaults break Huber's rule against logging trip coordinates:
+
+| Engine | Default | This stack |
+| --- | --- | --- |
+| OSRM | Logs every request path, which contains the points. The API has no body form | `--verbosity WARNING` |
+| GraphHopper | Logs the points of each GET request | `com.graphhopper.resources` at `WARN` |
+| Valhalla | Logs the full URL of a GET, but only the path of a POST | Use POST only |
+
+`measure.py` searches each engine's log for the benchmark coordinates after a run.
+Any proxy placed in front of these services needs the same care.
 
 ### Install a prebuilt Photon index
 
@@ -133,24 +152,54 @@ docker compose -f compose.experimental.yaml --profile benchmark-gh up -d --wait 
 ./verify.sh graphhopper
 ```
 
-OSRM preprocessing runs `osrm-extract -t 2 -p /opt/car.lua lancashire.osm.pbf`,
-`osrm-partition -t 2 lancashire.osrm` and
-`osrm-customize -t 2 lancashire.osrm` in that order. The script stages a copy
+OSRM preprocessing runs `osrm-extract -t 2 -p /opt/car.lua map.osm.pbf`,
+`osrm-partition -t 2 map.osrm` and
+`osrm-customize -t 2 map.osrm` in that order. The script stages a copy
 of the shared PBF so OSRM can place sidecars beside its input, discards the
-copy and publishes the complete MLD graph as `mld-<pbf-sha>-v1` in its Docker volume.
+copy and publishes the complete MLD graph as `mld-26.11.0-<pbf-sha>-v1` in its Docker volume.
 Serving uses `osrm-routed --algorithm mld`. Run the build first and rerun it
 when the snapshot changes. Run one build per cache directory at a time.
 
 GraphHopper imports on first start. It uses the JAR's bundled `car.json`,
-release-compatible car encoded values and a contraction hierarchy.
+release-compatible car encoded values and a contraction hierarchy. The profile
+sets `turn_costs`. Without it GraphHopper ignores OSM turn restrictions, so it would
+drive through banned turns and report distances that look too short.
 `-Ddw.graphhopper.datareader.file` and `-Ddw.graphhopper.graph.location`
 supply the PBF and version-specific work path via Dropwizard. The path uses
-both PBF and configuration hashes. If an interrupted import leaves an
-unopenable cache, stop GraphHopper and use a new Compose project name. Use a fresh volume
-when changing the engine pin.
-Valhalla uses its shipped curl for health. OSRM ships wget and has no curl
-in the tested image. The host smoke test uses curl and jq for consistent
+the engine version and both PBF and configuration hashes. If an interrupted import leaves an
+unopenable cache, stop GraphHopper and use a new Compose project name.
+Valhalla uses its shipped curl for health. The OSRM image has neither curl nor wget,
+so its probe uses bash. The host smoke test uses curl and jq for consistent
 assertions across providers.
+
+## Measure all four providers
+
+After the setup steps above, with nothing else using the ports:
+
+```sh
+./setup.sh graphhopper
+./measure.py                    # or: ./measure.py valhalla photon
+```
+
+For each provider in turn this builds the graph or index, runs the
+[benchmark](../../tools/geo-benchmark/README.md) at concurrency 1 and 4, freezes and
+kills the container while a route is requested, and times the restart. It records
+latency, snap distances, peak memory, data size and whether coordinates reached the
+log. Reports go to the ignored `results/` directory. They contain synthetic route
+geometry. Results from one host are not production capacity figures.
+
+[A GitHub workflow](../../.github/workflows/geo-routing.yml) runs the routing part on the real Valencia map,
+with the route audit, the CartoCiudad comparison and the Rust port check. Use it where Geofabrik is
+unreachable. It runs by hand once merged, and on pull requests that touch its inputs.
+
+## Settings that differ from upstream
+
+Both were found by auditing routes on the real Valencia map.
+
+- **Permit-only streets.** Valhalla's `graph.lua` opens `motor_vehicle=permit` to every car, including the
+  pedestrian squares by the cathedral. `routing.sh` builds with a patched copy that closes them.
+- **Ferries.** Valhalla and GraphHopper started harbour trips on a shipping line. The Valhalla patch and the
+  GraphHopper `custom_model` leave ferries out. OSRM did not do this.
 
 ## Optional cache and tiles
 

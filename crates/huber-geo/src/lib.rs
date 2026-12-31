@@ -4,7 +4,7 @@
 //! [`quote_route`] and the lookup functions. Every failure is a fixed [`ErrorCode`],
 //! which cannot carry a distance, duration, fare, coordinate or provider message.
 //!
-//! The contract is the draft in PR #18 and may still change.
+//! The contract is the draft in `contracts/geo-02` and may still change.
 mod geometry;
 mod places;
 mod recorded;

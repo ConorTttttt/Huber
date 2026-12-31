@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "status": "experimental_candidates",
+  "warning": "For benchmarks only. Nobody has approved these. service-area.json stays unresolved until the maintainer decides.",
+  "coordinate_order": "longitude_latitude",
+  "boundary_inclusion": "Points on the edge are inside, matching huber_geo::Area.",
+  "provenance": "Boxes drawn by hand for this experiment. They follow no administrative or licensed boundary.",
+  "candidates": [
+    {
+      "id": "city",
+      "covers": "Lancaster centre, station, infirmary, Williamson Park and the university. Excludes Morecambe and Heysham.",
+      "bbox": {"west": -2.83, "south": 54.0, "east": -2.76, "north": 54.07}
+    },
+    {
+      "id": "city-and-bay",
+      "covers": "Adds Morecambe and Heysham Port. Same bounds as the experimental address index.",
+      "bbox": {"west": -2.92, "south": 53.98, "east": -2.67, "north": 54.12}
+    }
+  ]
+}

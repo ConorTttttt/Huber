@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "status": "experimental_candidates",
-  "warning": "For benchmarks only. Nobody has approved these, and none is an operating or licensing area. PR 31 checked 16 landmark pins against them. Road access is not implied.",
+  "warning": "For experiments only. On 2026-12-31 the maintainer accepted valencia-city-and-airport for experiments and synthetic demonstrations (ADR-005). None is an operating or licensing area. PR 31 checked 16 landmark pins against them. Road access is not implied.",
   "coordinate_order": "longitude_latitude",
   "boundary_inclusion": "Points on the edge are inside, matching huber_geo::Area.",
   "provenance": "Boxes drawn by hand from general knowledge on 2026-12-31, without a map extract. They follow no administrative or licensed boundary.",
