@@ -30,7 +30,7 @@ Calls return at once and need no async runtime. A network adapter works in the b
 6. **Revocation is immediate** and is remembered until every earlier grant has expired. If a relay restarts or has no room to remember, it refuses all grants issued before that moment, and honest parties fetch new ones.
 7. **The passenger's end repeats the checks,** because a relay may be faulty or hostile. A frame that does not open cannot use up a sequence.
 8. **Age counts from the GPS fix.** Delay in transit makes a position older, never younger. The receiver erases it at 30 seconds.
-9. **Expiry uses a clock that never goes back.** Setting the wall clock back does not revive a grant. If the wall clock once jumps far ahead, grants are refused until it catches up or the process restarts.
+9. **Open and new connections share one expiry rule:** the grant's own expiry on a wall clock that never goes back. Setting the clock back revives nothing. If it jumps ahead, open connections end and new ones are refused at the same grant time. This fails closed: after a wrong jump, tracking stops until real time catches up or the process restarts.
 
 | State | Meaning for the map |
 |---|---|
@@ -49,7 +49,7 @@ They exist only with the `synthetic` feature, which is off by default. An applic
 
 | Stand-in | What it does not do |
 |---|---|
-| `StubVerifier` | Looks a grant up in a list of those it issued. Checks no signature |
+| `StubVerifier` | Looks a grant up among the last 64 it issued. Checks no signature |
 | `PlaintextSealer` | Leaves the position readable, marked `SYNTHETIC-NOT-ENCRYPTED!`. Its label catches mix-ups, not attackers |
 | `SyntheticTransport` | One process's memory. Provides no network encryption and holds no identity keys |
 | `ManualClock`, `SyntheticTrack` | Time and a straight-line drive in Valencia, both invented |
@@ -131,13 +131,17 @@ cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
 ```
 
-35 tests pass on Linux with Rust 1.100.1. The memory test publishes 200,000 samples, over 160 hours at one every 3 seconds, to a reader that never reads. Publishing allocated no memory. It then runs 2,000 rides in turn, and at most 5 ended rides were remembered.
+37 tests pass on Linux with Rust 1.100.1. The memory test counts every allocation in the process:
+
+- 200,000 samples, over 160 hours at one every 3 seconds, to a reader that never reads. Publishing allocated nothing.
+- 12,000 rides in turn, each with grants, both connections, both phones' state and a revocation. After the first 2,000, the other 10,000 left memory exactly where it was. At most 5 ended rides were remembered.
 
 Unit tests of a model in one process. **Not tested:** a network, a relay, a phone, real GPS, concurrent load, or a real ride.
 
 ## Limits and next steps
 
 - Every open, publish and read scans all rides to erase old frames. Fine for tests. A relay needs a timer or an ordered queue.
+- A phone whose wall clock is over 30 seconds fast sees every position as too old. That is safe but shows nothing, so a real app must detect it.
 - If both parties let their grants lapse for over 5 minutes, the transport forgets the sequence. The issuer must then raise the epoch.
 - The crate has its own workspace, lockfile and workflow while [#27](https://github.com/ConorTttttt/Huber/pull/27) is open. Joining the root later means one member line and deleting those files.
 - **Rollback:** delete the crate, its workflow and these two pages. Nothing depends on them.

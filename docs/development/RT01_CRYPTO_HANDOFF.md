@@ -36,7 +36,7 @@ Status: **questions and proposals for a reviewer. Nothing here is approved or im
 | 1 | Who vouches for each party's agent key? Today the Market supplies both and could swap one | Block real use on SEC-02 package 2b. Synthetic work can pin test keys |
 | 2 | How does a relay know that the holder of a grant is its subject? | The holder signs a fresh relay challenge together with the grant and the TLS connection |
 | 3 | What does the relay learn? A grant with ride and agent keys links two people | Give the relay a separate, smaller admission: random channel, role, tracking epoch, times, and a **fresh key for this session only**. The full grant stays between the Market and the phones |
-| 4 | What survives a relay restart? | Refuse admissions issued before the restart, as package 1 does. State the clock error allowed |
+| 4 | What survives a relay restart? | Refuse admissions issued before the restart, as package 1 does. State the clock error allowed: a relay that restarts with a slow clock could accept a grant that was revoked just before |
 | 5 | Which exact bytes are signed? | See below |
 | 6 | How are nonces chosen? | 24 random bytes per frame with an extended-nonce cipher. This does not depend on a counter surviving a crash. R05B's epoch and sequence in the nonce would |
 | 7 | How do the phones exchange session keys, and what if the Market drops or delays them? | Signed messages through the participant services. A missing one means no tracking and never affects the ride |

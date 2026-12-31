@@ -129,6 +129,18 @@ fn a_changed_or_invented_grant_is_refused() {
 }
 
 #[test]
+fn the_stub_remembers_a_fixed_number_of_grants() {
+    let w = World::new();
+    let first = w.grant(session(1, 1), Subscriber);
+    for request in 2..=STUB_GRANTS as u64 {
+        w.grant(session(request, 1), Subscriber);
+    }
+    assert!(w.subscriber_with(&first).is_ok());
+    w.grant(session(0, 1), Subscriber);
+    assert_eq!(w.subscriber_with(&first).err(), Some(GrantRefused));
+}
+
+#[test]
 fn grant_times_are_checked_at_their_exact_limits() {
     let w = World::new();
     let now = START.unix_ms;
@@ -173,6 +185,41 @@ fn an_open_session_ends_when_its_grant_expires() {
     };
     assert_eq!(s.latest(), ended);
     assert_eq!(w.subscriber_with(&old).err(), Some(GrantExpired));
+}
+
+#[test]
+fn a_forward_clock_step_ends_open_and_new_connections_at_the_same_grant_time() {
+    // How far the wall clock steps, against a grant of `max` that is 1 second old.
+    let max = TrackingLimits::provisional().max_grant_ms;
+    for (step, expired) in [(max - 1_001, false), (max - 1_000, true), (max * 9, true)] {
+        let w = World::new();
+        let grants = [Publisher, Subscriber].map(|r| w.grant(session(1, 1), r));
+        let mut p = w.publisher_with(&grants[0]).unwrap();
+        let mut s = w.subscriber_with(&grants[1]).unwrap();
+        p.publish(frame(1, 1)).unwrap();
+        w.clock.advance(1_000);
+        w.clock.set_unix(w.clock.now().unix_ms + step);
+        // The open handles answer first, so that they cannot depend on a refused open.
+        let published = p.publish(frame(1, 2));
+        let reading = s.latest();
+        let opened = grants.each_ref().map(|g| match g.grant.role {
+            Publisher => w.publisher_with(g).err(),
+            Subscriber => w.subscriber_with(g).err(),
+        });
+        if expired {
+            assert_eq!(published, Err(Ended(EndReason::Expired)));
+            assert_eq!(reading.link, Link::Ended(EndReason::Expired));
+            assert_eq!(reading.latest, None);
+            assert_eq!(opened, [Some(GrantExpired); 2]);
+            // Correcting the clock again revives neither.
+            w.clock.set_unix(START.unix_ms + 1_000);
+            assert_eq!(s.latest().link, Link::Ended(EndReason::Expired));
+            assert_eq!(w.subscriber_with(&grants[1]).err(), Some(GrantExpired));
+        } else {
+            assert_eq!((published, sequence(reading)), (Ok(()), Some(2)));
+            assert_eq!(opened, [None; 2]);
+        }
+    }
 }
 
 #[test]

@@ -93,9 +93,9 @@ pub enum EndReason {
 /// Both clocks at one moment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Now {
-    /// Never goes back, such as time since process start. Measures every age and deadline.
+    /// Never goes back, such as time since process start. Measures every age.
     pub monotonic_ms: u64,
-    /// Unix time. Only compared with times another machine claims.
+    /// Unix time. Only compared with times another machine claims, such as a grant's expiry.
     pub unix_ms: u64,
 }
 

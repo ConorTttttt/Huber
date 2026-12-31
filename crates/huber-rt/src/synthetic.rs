@@ -3,7 +3,7 @@
 //! nothing about networks or about who holds an identity key.
 use crate::*;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     sync::{Arc, Mutex, MutexGuard},
 };
 
@@ -34,16 +34,24 @@ impl Clock for ManualClock {
     }
 }
 
-/// Accepts exactly the grants it issued, by looking them up. Not a signature scheme.
+/// Accepts the last [`STUB_GRANTS`] grants it issued, by looking them up. Not a signature
+/// scheme. A real verifier checks a signature and remembers no grant.
 #[derive(Clone, Default)]
-pub struct StubVerifier(Arc<Mutex<Vec<TrackingGrant>>>);
+pub struct StubVerifier(Arc<Mutex<VecDeque<TrackingGrant>>>);
+
+/// The stub forgets, and so refuses, any grant older than this many.
+pub const STUB_GRANTS: usize = 64;
 
 /// Not a signature, and shaped so that no signature check could accept it.
 pub const STUB_PROOF: &[u8] = b"SYNTHETIC-NO-SIGNATURE";
 
 impl StubVerifier {
     pub fn issue(&self, grant: TrackingGrant) -> PresentedGrant {
-        self.0.lock().expect("stub lock").push(grant);
+        let mut issued = self.0.lock().expect("stub lock");
+        if issued.len() == STUB_GRANTS {
+            issued.pop_front();
+        }
+        issued.push_back(grant);
         PresentedGrant {
             grant,
             proof: STUB_PROOF.to_vec(),
@@ -153,7 +161,8 @@ impl Shared {
         let mut state = self.state.lock().expect("transport lock");
         // Read under the lock, so that time never runs backwards between two calls.
         let mut now = self.clock.now();
-        // Setting the wall clock back must not revive an expired or revoked grant.
+        // The one clock for every grant decision. It passes at least as fast as real time and
+        // never goes back, so setting the wall clock back revives nothing.
         let passed = now.monotonic_ms.saturating_sub(state.last.monotonic_ms);
         now.unix_ms = now.unix_ms.max(state.last.unix_ms + passed);
         state.last = now;
@@ -253,7 +262,6 @@ impl SyntheticTransport {
                 ..Channel::default()
             };
         }
-        let deadline_ms = now.monotonic_ms + (grant.expires_at_ms - now.unix_ms);
         channel.forget_ms = now.monotonic_ms + self.0.grant_horizon_ms();
         *channel.holder(role) = Some(id);
         Ok(Handle {
@@ -262,7 +270,7 @@ impl SyntheticTransport {
             epoch,
             role,
             id,
-            deadline_ms,
+            expires_at_ms: grant.expires_at_ms,
         })
     }
 }
@@ -343,8 +351,8 @@ struct Handle {
     epoch: TrackingEpoch,
     role: TrackingRole,
     id: u64,
-    /// Monotonic, exclusive.
-    deadline_ms: u64,
+    /// The grant's own expiry, so that this handle and a new one end at the same moment.
+    expires_at_ms: u64,
 }
 
 impl Handle {
@@ -362,7 +370,7 @@ impl Handle {
         {
             return ended(EndReason::Revoked);
         }
-        if now.monotonic_ms >= self.deadline_ms {
+        if now.unix_ms >= self.expires_at_ms {
             return ended(EndReason::Expired);
         }
         // A restart forgot this handle. The client may open again.

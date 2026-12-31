@@ -27,7 +27,7 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static ALLOCATOR: Counting = Counting;
 
-/// Bytes the transport added at most while `work` ran.
+/// Bytes the whole process added at most while `work` ran.
 fn growth(work: impl FnOnce()) -> usize {
     let before = LIVE.load(Relaxed);
     PEAK.store(before, Relaxed);
@@ -65,22 +65,39 @@ fn memory_does_not_grow_with_the_stream_or_the_number_of_past_rides() {
     );
     assert_eq!(sequence(stalled.latest()), Some(200_000));
 
-    // 2,000 rides one after another, each revoked at its end. Only recent ones are remembered.
+    // Rides one after another, each with its grants, connections and both phones' state, and
+    // each revoked at its end.
     let limits = TrackingLimits {
         max_rides: 8,
         ..TrackingLimits::provisional()
     };
     let w = World::with(limits);
-    let mut most = 0;
-    for request in 0..2_000 {
-        let mut p = w.publisher(session(request, 1)).unwrap();
-        p.publish(frame(1, 1)).unwrap();
-        w.control.revoke(ride(request), TrackingEpoch::LAST);
-        w.clock.advance(60_000);
-        most = most.max(w.control.sweep().rides);
-    }
-    // Those of the last 305 seconds.
-    assert_eq!(most, 5);
+    let run = |requests: std::ops::Range<u64>| {
+        let mut most = 0;
+        for request in requests {
+            let s = session(request, 1);
+            let mut publisher = w.publisher(s).unwrap();
+            let mut subscriber = w.subscriber(s).unwrap();
+            let mut sender = TrackSender::new(s, PlaintextSealer);
+            let mut receiver = TrackReceiver::new(s, PlaintextSealer, limits).unwrap();
+            let sample = SyntheticTrack::new().next(w.clock.now().unix_ms);
+            publisher.publish(sender.frame(&sample).unwrap()).unwrap();
+            let now = w.clock.now();
+            receiver.accept(&subscriber.latest(), now).unwrap();
+            assert_eq!(receiver.view(now).sample, Some(sample));
+            w.control.revoke(ride(request), TrackingEpoch::LAST);
+            w.clock.advance(60_000);
+            most = most.max(w.control.sweep().rides);
+        }
+        most
+    };
+    // Everything in the process counts here: issuer, verifier, transport and phones.
+    let first = growth(|| assert_eq!(run(0..2_000), 5));
+    let settled = LIVE.load(Relaxed);
+    let later = growth(|| assert_eq!(run(2_000..12_000), 5));
+    println!("first 2,000 rides added at most {first} bytes, the next 10,000 {later}");
+    assert_eq!(LIVE.load(Relaxed), settled, "memory grew with past rides");
+    assert!(later < 1_024, "{later} bytes at once");
     w.clock.advance(400_000);
     assert_eq!(
         w.control.sweep(),
