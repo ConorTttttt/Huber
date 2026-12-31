@@ -1,0 +1,9 @@
+{
+  "terms": "{\"domain\":\"huber.ride\",\"version\":2,\"market\":1,\"epoch\":7,\"request\":42,\"reservation\":\"1-7-42\",\"passenger\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"driver\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"quote\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"authority\":\"4444444444444444444444444444444444444444444444444444444444444444\",\"revision\":5,\"expiry\":100,\"outcome\":\"Confirmed\"}",
+  "digest": "1745a9765675faeb918dbe7eb8d45bef8d15edce135f0c9b4d912a5149889b35",
+  "consent_passenger": "[\"huber.consent\",2,\"passenger\",\"1745a9765675faeb918dbe7eb8d45bef8d15edce135f0c9b4d912a5149889b35\"]",
+  "consent_driver": "[\"huber.consent\",2,\"driver\",\"1745a9765675faeb918dbe7eb8d45bef8d15edce135f0c9b4d912a5149889b35\"]",
+  "receipt": "[\"huber.commit\",2,\"1745a9765675faeb918dbe7eb8d45bef8d15edce135f0c9b4d912a5149889b35\",5,\"Confirmed\"]",
+  "retained_passenger": "[\"huber.retained\",2,\"passenger\",\"[\\\"huber.commit\\\",2,\\\"1745a9765675faeb918dbe7eb8d45bef8d15edce135f0c9b4d912a5149889b35\\\",5,\\\"Confirmed\\\"]\"]",
+  "retained_driver": "[\"huber.retained\",2,\"driver\",\"[\\\"huber.commit\\\",2,\\\"1745a9765675faeb918dbe7eb8d45bef8d15edce135f0c9b4d912a5149889b35\\\",5,\\\"Confirmed\\\"]\"]"
+}
