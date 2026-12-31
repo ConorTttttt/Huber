@@ -14,7 +14,7 @@ Decision owner: repository maintainer
 2. Holds stay with a permanent participant number. A new key inherits them and cannot shed them.
 3. Every ride command carries its participant's signature, not only consent and retention.
 4. Changing an agent key and closing a committed ride for an absent party always need independent people. Elapsed time never releases a committed ride.
-5. Each approval binds marketplace, roster, exact state and expiry. The authority checks it.
+5. Each approval binds marketplace, roster, exact state and expiry. The authority checks it. The marketplace digest binds the founding approvers and their approval policy.
 6. Suspension needs one signature. Reinstatement needs independent approval.
 7. No code decides that a journey ended safely. That path stays absent until a policy exists.
 

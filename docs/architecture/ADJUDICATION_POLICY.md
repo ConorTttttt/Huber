@@ -122,6 +122,19 @@ Move the ride to a **new terminal phase**, provisionally `Resolved`, that holds 
 
 Both participants are released from this ride, because its end has been established for both. A missing or compromised participant **stays suspended** separately. No one-sided hold is needed.
 
+### Delivering the result
+
+The Market can withhold a message, so it must not be the only way a case reaches the authority or a result reaches the parties. The records prove themselves, so **any** route may carry them.
+
+1. **To the authority.** An approver, or a service acting for them, can submit the signed statement to the witness without passing through the Market. The witness checks the same signatures whoever sends it. This needs a separate route in AUTH-01 package 4.
+2. **Proof of commit.** Approvals alone prove a decision, not a release. The witness returns its signed outcome, with proof that it is in the current history, to whoever submitted.
+3. **To both parties.** Each party can fetch that outcome from the witness. The approvers also send the statement, approvals and outcome to each party through the contact channel recorded at enrolment. They send digests, not case contents.
+4. **On the participant's device.** Approvals without an outcome show as "decided, not yet recorded", and the hold still shows. Only a verified outcome shows as released. A copy that disagrees with the Market's view is kept and reported.
+5. **Follow-up.** An approver who gets no outcome, or a party who gets no notice, escalates to the maintainer. Silence never counts as a release or a refusal.
+6. **A missing participant** may be unreachable. Their record stays undelivered in the case and must be shown when they are reinstated or succeeded, before they can book again.
+
+**Limit:** if the Market and witness act together, they can refuse to record a decision or hide it from later readers. Copies held by the approvers and parties then prove what was approved, and any outcome already issued. They cannot force a release.
+
 ## Settlement
 
 Stays blocked after every resolution and for as long as a ride is open, suspended or disputed. A resolution never creates a fare, a receipt, an acknowledgement or a rating. Whether any payment can follow belongs to PAY-01, and would need its own approved process.
@@ -144,7 +157,7 @@ An **appeal** can correct the case record, eligibility or settlement. It cannot 
 | Risk | Control | Limit |
 |---|---|---|
 | One corrupt or coerced approver | Two approvals, separate organisations | One suffices in option C with a signed no-travel statement |
-| Two collude | Both parties get the signed record. Regular outside review. Removal through the roster | Accountability comes after the harm |
+| Two collude | Both parties get the signed record [directly](#delivering-the-result). Regular outside review. Removal through the roster | Accountability comes after the harm |
 | Approver and Market collude | Market cannot supply the second signature | With a threshold of colluding approvers it succeeds |
 | Same people recover an identity, then release its ride | Duties kept apart | Needs enough people |
 | Stolen approver key | Threshold, roster change, statement expiry | A roster change must commit before misuse |
@@ -158,6 +171,7 @@ An optional **notice period** between approval and release would give a missing 
 
 - Holds stay. Rides whose two parties can act continue normally.
 - Partly signed cases remain valid until expiry, then need fresh signatures.
+- If only the Market withholds a case or result, use the [direct route](#delivering-the-result).
 - Losing the case files does not alter the ledger. Losing the authority stops all resolution.
 - If too few approvers remain, a roster change is needed, itself signed by the current threshold. If that is impossible, follow [D12](SEC02_OPEN_DECISIONS.md).
 - No operator override, database edit or temporary single approval is allowed. An override used under pressure would become the normal route.

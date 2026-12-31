@@ -51,6 +51,12 @@ These are requests to its owner. This work changes none of its code or specifica
 
 PR #27 also warns that heads hold unsalted digests of outcomes and rows. Approvers and archives here keep only a head **digest**. Sharing full heads with approvers needs the privacy review it asks for.
 
+One more request came from review:
+
+| # | Need | Package | In PR #27 | Without it |
+|---|---|---|---|---|
+| R9 | The witness accepts signed resolutions, and serves outcomes to the parties, by a route that does not pass through the Market | 4 | No. There is no network service yet | The Market can hide a decision |
+
 ### What waits for what
 
 | SEC-02 package | Build | Merge | Enable |

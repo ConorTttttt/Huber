@@ -34,8 +34,8 @@ sequenceDiagram
   W-->>P: Signed outcome and head
 ```
 
-1. **Invitation.** The participant gets the marketplace digest from an approver, not only from the Market. The digest covers the authority key, witness key, first approvers and a random salt, so it identifies one marketplace. Market number `1` does not.
-2. **Local creation.** The participant verifies the software digest, creates its keys and pins the genesis and roster.
+1. **Invitation.** The participant gets the marketplace digest from an approver, not only from the Market. The digest covers the authority key, witness key, first approvers, their [approval policy](SEC02_MESSAGE_FORMATS.md#approval-policy) and a random salt, so it identifies one marketplace. Market number `1` does not.
+2. **Local creation.** The participant verifies the software digest, creates its keys and pins the genesis, roster and policy. It stops unless the first roster matches the genesis in both members and policy.
 3. **Request.** One statement binds marketplace, DNA, purpose, role, agent key, certificate fingerprint, recovery key, challenge and expiry. The agent key and device key both sign it. So does the recovery key if present.
 4. **Comparison.** Both sides read a code computed from the **whole request**. Use at least 80 bits. The proposal is 20 base32 characters, 100 bits. A six-digit or eight-character code is unsafe here, because an attacker can generate keys offline until a short code matches.
 5. **Independent approval.** An approver from the roster signs an admission naming the request digest and the participant number. The Market operator's agreement is not an approval.
@@ -55,7 +55,7 @@ This affects membership proofs later. In Holochain 0.7.2 an app installed with `
 | Attack | Blocked by | Test |
 |---|---|---|
 | Resubmit an accepted request | Challenge used once. An exact retry of the same command returns the original outcome | EN-02 |
-| Submit after it lapses | Expiry checked at commit with the authority's clock | EN-03 |
+| Submit after it lapses, or check it early and admit it late | Request **and** admission expiry both checked at commit, with the authority's clock | EN-03, EN-17 |
 | Send a request to another marketplace | Marketplace digest and DNA in the signed bytes | EN-04 |
 | Market enrols a key it owns | Approver signature and comparison code | EN-05 |
 | Swap the certificate, keep the agent key | Both keys sign the same digest | EN-06 |
@@ -65,6 +65,7 @@ This affects membership proofs later. In Holochain 0.7.2 an app installed with `
 | Reuse a proof as ride consent | Separate domains. Ride messages begin `["huber.consent"` | EN-10 |
 | Enrol the same key under two numbers | Agent and device keys unique across all versions, past and present | EN-11 |
 | Substitute the marketplace itself | Digest learned from an approver, then pinned | EN-12 |
+| Offer the real approvers with weaker approval rules | Genesis binds the policy | EN-15, EN-16 |
 | Present an old roster that includes a removed approver | Admission names the roster digest, and it must be current | EN-13 |
 
 One person can still enrol twice with fresh keys, and so avoid a hold. Cryptography cannot detect that. The approver's duplicate check is the only control, and it must not put identity documents on the DHT or in the booking store.
@@ -75,7 +76,7 @@ One person can still enrol twice with fresh keys, and so avoid a hold. Cryptogra
 |---|---|---|
 | **Renew** before expiry, same device | Agent, old device and new device keys | Not needed. [ADR-015](decisions/ADR-015-enrolment-rules.md) |
 | **Replace** a lost, expired or exposed device key | Agent and new device keys | Required |
-| **Suspend** | Any one of: the participant's agent or recovery key, the Market operator, an approver | Not needed |
+| **Suspend** | Any one of: the participant's agent or recovery key, the Market operator's [suspend key](SEC02_MESSAGE_FORMATS.md#operator-suspension), an approver | Not needed |
 | **Reinstate** | Approver signature and the next standing sequence | Required |
 
 - **Overlap.** Old and new certificates are both valid for a stated window. Proposed: start renewal with 72 of 168 hours left, overlap 24 hours. At most two certificates per participant.

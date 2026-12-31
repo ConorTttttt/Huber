@@ -78,7 +78,7 @@ The witness is AUTH-01 work. Until it has a separate administrator, the Market a
 | **Device after suspension commits** | Read local data, sign bytes nobody accepts | Change authoritative state |
 | **Network path** | Delay, drop, replay, observe timing | Alter or reuse a message. TLS, signatures, revision and expiry each block it |
 | **One approver** | Whatever a threshold of one allows | Meet a threshold of two, or adjudicate a ride it is a party to |
-| **Approver threshold** | Approve a false recovery or release | Hide it. The signed record reaches both parties and is kept |
+| **Approver threshold** | Approve a false recovery or release | Erase it from the retained history. The Market can delay the record, and [direct delivery](ADJUDICATION_POLICY.md#delivering-the-result) limits that |
 | **Host of everything** | Everything | Nothing is protected. This is SEC-01 today |
 
 An attacker with the Market sees everyone but should be able to forge no one. An attacker with a device can forge one person completely. The controls differ: the first needs signatures and an independent history, the second needs fast suspension and human recovery.
@@ -89,9 +89,9 @@ Test references are in the [test plan](../development/SEC02_TEST_PLAN.md).
 
 ### T1. Malicious or compromised Market operator
 
-- **Attack:** forges acknowledgements (finding 1), enrols a key it owns as a participant, reinstates a stolen device, restores an old store, ships altered software.
-- **Control:** signed ride commands checked by the witness. Approvals signed by roster keys the operator does not hold. Pinned marketplace digest. Suspension kept in retained history. Software digest checked by the participant.
-- **Residual:** censorship, denial of service and metadata exposure. An operator who also runs the witness can fork history. Tests: EN-05, CM-01, CM-05, RB-01, TH-01 to TH-05.
+- **Attack:** forges acknowledgements (finding 1), offers a first roster with weaker approval rules, enrols a key it owns as a participant, reinstates a stolen device, restores an old store, ships altered software.
+- **Control:** signed ride commands checked by the witness. Approvals signed by roster keys the operator does not hold. Pinned marketplace digest, which covers the founding approvers and their approval policy. Suspension kept in retained history. Software digest checked by the participant.
+- **Residual:** censorship, denial of service and metadata exposure. An operator who also runs the witness can fork history. Tests: EN-05, EN-15, EN-16, CM-01, CM-05, RB-01, TH-01 to TH-05.
 
 ### T2. Compromised driver device
 
@@ -150,8 +150,8 @@ Test references are in the [test plan](../development/SEC02_TEST_PLAN.md).
 ### T11. Adjudicator abuse or collusion
 
 - **Attack:** approvers release an unsafe ride, favour a party, are coerced, or refuse to act.
-- **Control:** threshold, separate people and organisations, conflict rules, signed records delivered to both parties, separation from identity recovery, later review.
-- **Residual:** a colluding threshold can release a ride. The record makes them accountable afterwards and does not undo harm. Tests: AJ-01 to AJ-04, AJ-13, AJ-14.
+- **Control:** threshold, separate people and organisations, conflict rules, signed records delivered to both parties [without relying on the Market](ADJUDICATION_POLICY.md#delivering-the-result), separation from identity recovery, later review.
+- **Residual:** a colluding threshold can release a ride. The record makes them accountable afterwards and does not undo harm. Tests: AJ-01 to AJ-04, AJ-13, AJ-14, AJ-17 to AJ-19.
 
 ### T12. Loss of all independent recovery authorities
 

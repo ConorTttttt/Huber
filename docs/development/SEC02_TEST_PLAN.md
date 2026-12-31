@@ -30,6 +30,9 @@ Expected errors use the meanings in the [recovery matrix](../architecture/RECOVE
 | EN-12 | Genesis with one changed field given to the participant | Participant stops before creating a request |
 | EN-13 | Admission names the previous roster, or an approver lacks the `enrol` duty | `Denied` |
 | EN-14 | Unknown field, missing field, reordered fields, whitespace, uppercase hex, number above the limit | Refused before any signature check |
+| EN-15 | Genuine genesis and members, with a first roster naming another policy digest | Refused before a request is created, and by the authority |
+| EN-16 | Policy text that does not match the roster digest, has repeated or unordered rules, zero approvals, or more organisations than approvals. Then an action with no rule and any number of valid approvals | Refused each time |
+| EN-17 | Enrolment verified before its expiry, admission still valid, commit at the enrolment's expiry | `Denied`. One second earlier, accepted |
 
 ## Devices and standing
 
@@ -44,6 +47,7 @@ Expected errors use the meanings in the [recovery matrix](../architecture/RECOVE
 | DV-07 | Third certificate during an overlap | `Conflict` |
 | DV-08 | Market certificate change missing the witness signature, or repeated sequence | Participant keeps the old pin |
 | DV-09 | Old certificate removed while its connection is open, then its session resumed | `Denied` on the next request, both ways |
+| DV-10 | Operator `suspend` key signs a suspension, then a reinstatement, admission, succession and resolution. Then a roster gives that member a second duty | Suspended with holds kept. Each other approval `Denied`. The roster is refused |
 
 ## Signed ride commands
 
@@ -95,6 +99,9 @@ Tests marked † use `EndedSafely`. Before decision D3 the only expected result 
 | AJ-14 | Committed outcome altered or withheld by the Market | Participant refuses the altered one, and shows the ride as unconfirmed, not released |
 | AJ-15 | No reachable approvers, clock +10 years, repeated status reads and restarts, every committed phase | Holds identical. Ordinary rides still complete |
 | AJ-16 † | `EndedSafely` with one approval, then two | `Denied`, then released |
+| AJ-17 | Market drops every message about a case. An approver submits to the witness directly | Released once. Both parties can fetch and verify the outcome |
+| AJ-18 | A party receives valid approvals with no outcome, or an outcome from another history | Shown as not recorded. Hold still shown |
+| AJ-19 | Market and witness both withhold | Nothing released. The approver's follow-up is raised. Clock +1 year changes nothing |
 
 **Property test.** Over seeded random schedules of commands, suspensions, successions, restarts, duplicates and clock jumps: no participant number is in two held rides, and every transition from held to released is one of the known steps, never time after confirmation.
 
@@ -151,12 +158,12 @@ Each of the 56 rows, [RM-A1 to RM-G8](../architecture/RECOVERY_MATRIX.md), is on
 | Package | Must pass before merge |
 |---|---|
 | 2a | EN-10, EN-14, example bytes reproduced in Rust |
-| 2b | EN-01 to EN-13, TH-01, TH-03, TH-05 |
+| 2b | EN-01 to EN-13, EN-15 to EN-17, TH-01, TH-03, TH-05 |
 | 2c | CM-01 to CM-05, TH-02, TH-04, RM-D rows except D5 and D7 |
 | 3 | DV-01 to DV-09 |
-| 4a | AJ-01 to AJ-15, RM-A, B, C and F rows, RB-01, RB-03 to RB-05, the property test |
+| 4a | AJ-01 to AJ-15, AJ-17 to AJ-19, RM-A, B, C and F rows, RB-01, RB-03 to RB-05, the property test |
 | 4b | AJ-16, and the tests the safety policy adds |
-| 5 | SU-01 to SU-13, RM-D5, D7, E and G rows, RB-02, VA-06 |
+| 5 | SU-01 to SU-13, DV-10, RM-D5, D7, E and G rows, RB-02, VA-06 |
 | 5b | VA-01 to VA-05 |
 | 6 | Agent without a proof cannot join. Agent with another marketplace's proof cannot join. A suspended agent with a valid proof still cannot book |
 
