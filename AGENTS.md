@@ -5,7 +5,7 @@ Build an original, reliable ride-hailing marketplace with a familiar rider/drive
 
 ## Read before editing
 1. [README](README.md) — actual repository status and setup.
-2. [Roadmap](docs/development/ROADMAP.md) — choose the first unfinished, unblocked milestone.
+2. [Active work register](docs/development/ACTIVE_WORK.md), checked against the open pull requests, then the [roadmap](docs/development/ROADMAP.md) — choose the first unfinished, unblocked and unclaimed work. The [handoff guide](docs/development/AGENT_HANDOFF.md) covers claiming, handing over and conflicts.
 3. [System architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and [open questions](docs/architecture/OPEN_QUESTIONS.md).
 4. [Research integration](docs/research/RESEARCH_INTEGRATION.md), [research index](docs/research/README.md), and relevant [ADRs](docs/architecture/decisions/README.md). Read individual report sections when needed; do not load all long reports indiscriminately.
 5. Inspect current source, tests, lockfiles, Git state and any nested AGENTS.md. Implementation records under docs/development state what exists; the roadmap and ADRs are proposals.

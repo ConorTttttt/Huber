@@ -1,8 +1,8 @@
 # Stabilisation report
 
-2026-12-31. The review started from `main` at `0cc1a2e91a359a7c1350c34269bf2f8e2eda3b5f`. Synthetic data only. The maintainer then authorised merging what was safe, and ten drafts were merged. Nothing was deployed, and no policy was approved.
+2026-12-31. The review started from `main` at `0cc1a2e91a359a7c1350c34269bf2f8e2eda3b5f`. Synthetic data only. The maintainer then authorised merging what was safe, and eleven drafts were merged. Nothing was deployed, and no policy was approved.
 
-**Result.** The open pull requests merge together without conflict, except #13. An external review then found defects in six drafts that the first combined test did not cover. All are fixed, and the fixed branches pass the Rust, web, browser and library tests together. **The Holochain runs on the fixed code are still in progress.** **It does not make Huber safe for independent participants.** See the [blocker register](SECURITY_BLOCKERS.md).
+**Result.** The open pull requests merge together without conflict, except #13. An external review then found defects in six drafts that the first combined test did not cover. All are fixed, and the fixed branches pass the Rust, web, browser, library and real-conductor tests together. **It does not make Huber safe for independent participants.** See the [blocker register](SECURITY_BLOCKERS.md).
 
 ## Merge readiness
 
@@ -20,11 +20,11 @@ Commits are the ones in the second combined test, except #28, where a later comm
 | [#28](https://github.com/ConorTttttt/Huber/pull/28) SEC-02 design | `5df2e76` | **Merged** as `e5615f2` | H3 fixed. Merged as a proposal. Its open decisions are not approved |
 | [#35](https://github.com/ConorTttttt/Huber/pull/35) SEC-02 package 2a | `3939ac8` | **Merged** as `ca6b980` | H3 and M1 fixed. Nothing calls it yet, so blocker B1 stays open |
 | [#37](https://github.com/ConorTttttt/Huber/pull/37) RT-01 package 1 | `b4459ab` | **Merged** as `489499f` | M4 and M5 fixed. No network, encryption or phone |
-| [#30](https://github.com/ConorTttttt/Huber/pull/30) REL-01 workload | `7476197` | **Wait for its campaign** | M2 and M3 fixed. The 120 runs are being repeated with the stronger audit |
-| [#33](https://github.com/ConorTttttt/Huber/pull/33) this integration branch | See the pull request | **Ready** | Everything its ADR index links to is merged |
+| [#30](https://github.com/ConorTttttt/Huber/pull/30) REL-01 workload | `f2e9111` | **Ready** | M2 and M3 fixed. Its [repeated campaign](https://github.com/ConorTttttt/Huber/actions/runs/53016349063) and [damage control](https://github.com/ConorTttttt/Huber/actions/runs/53016351880) passed on `7476197`. Later commits change only documents |
+| [#33](https://github.com/ConorTttttt/Huber/pull/33) this integration branch | `9943984` | **Merged** as `8b74ad7` | Everything its ADR index links to is merged |
 | [#20](https://github.com/ConorTttttt/Huber/pull/20) register and handoff guide | See the pull request | **After #33** | Its links then change to `main` |
 | [#31](https://github.com/ConorTttttt/Huber/pull/31) GEO-02 benchmark | `3f50f08` | **Separate review** | Real Valencia results are in it |
-| [#38](https://github.com/ConorTttttt/Huber/pull/38) GEO-02 package 4a | `c4d4fe4` | **Hold** | M6 fixed. Waits for #31 and ADR-005 accepted |
+| [#38](https://github.com/ConorTttttt/Huber/pull/38) GEO-02 package 4a | `c4d4fe4` | **Hold** | M6 fixed. Waits for #31 |
 | [#36](https://github.com/ConorTttttt/Huber/pull/36) RT-01 transport lab | | **Do not merge** | Lab branch |
 | [#13](https://github.com/ConorTttttt/Huber/pull/13) parallel session guide | `234e287` | **Close as superseded** | Conflicts with `main` |
 | [#2](https://github.com/ConorTttttt/Huber/pull/2) to [#5](https://github.com/ConorTttttt/Huber/pull/5) | Pinned | **Leave open** | Experiments |
@@ -35,10 +35,10 @@ Commits are the ones in the second combined test, except #28, where a later comm
 
 | Step | Pull requests | Condition |
 |---|---|---|
-| Done | #32, #21, #25, #29, #34, #39, #27, #37, #28, #35, in that order | None |
-| 1 | #33, then #20 | None |
-| 2 | #30 | Repeated campaign passes |
-| 3 | #31, then #38 | Valencia review, then ADR-005 accepted |
+| Done | #32, #21, #25, #29, #34, #39, #27, #37, #28, #35, #33, in that order | None |
+| 1 | #20 | None |
+| 2 | #30 | None |
+| 3 | #31, then #38 | The maintainer's approval. ADR-005 is accepted for experiments |
 
 Use merge commits. If a branch changes after the combined test, repeat the test before merging it.
 
@@ -96,7 +96,7 @@ Commit `3957716e6f2d5edfe11a72a703b3da397095d21f`: `main` at `0cc1a2e` plus ever
 | Contract | 57 benchmark tests and 11 contract tests, on samples | Passed |
 | Browser, no conductor | INT-01, GEO-01 and Paris journeys in Chromium, without real map tiles | Passed |
 | Security control | `tests/sec02_unsigned.mjs` | Gap still present, as expected |
-| **Real conductors** | [INT-02](https://github.com/ConorTttttt/Huber/actions/runs/53016715149), [SEC-01](https://github.com/ConorTttttt/Huber/actions/runs/53016717714), [REL-01 workload, 4 runs each](https://github.com/ConorTttttt/Huber/actions/runs/53016720313) | **In progress** |
+| **Real conductors** | [INT-02](https://github.com/ConorTttttt/Huber/actions/runs/53016715149), [SEC-01](https://github.com/ConorTttttt/Huber/actions/runs/53016717714), [REL-01 workload, 4 runs each](https://github.com/ConorTttttt/Huber/actions/runs/53016720313) | Passed, 24 of 24 workload runs |
 
 ### First combined test, before the review
 
@@ -138,7 +138,7 @@ The conductor runs use real Holochain 0.7.2 on GitHub machines with synthetic ri
 | Close #13 | Yes | Nothing |
 | Sign every ride command (SEC-02 package 2c) together with AUTH-01 package 4 | Yes. Neither alone stops the operator acting for a participant | Any independent participant |
 | Paris after Valencia lands | Keep it as an opt-in second-city test, not the default | The Valencia demo change |
-| Routing provider (ADR-005), Valencia area and snap limit | Follow #31: Valhalla and Photon, still experimental, the larger area, and 50 m until there are kerbside pins | #38, GEO-02 package 4b |
+| Routing provider, Valencia area and snap limit | **Decided on 2026-12-31, for experiments only:** Valhalla and Photon, `valencia-city-and-airport`, 50 m. Recorded in #31 | GEO-02 package 4b still waits for #31 and #38 |
 | When a second phone may take over a driver's shift | Decide before connecting #34. Today a phone that sends rejected positions still keeps its shift | GEO-03 package 2 |
 | R05B's six open policy questions, and its changes to ADR-003 and ADR-006. Deferring MoQ is **decided** | Leave the rest proposed | GEO-03 and RT-01 beyond synthetic work |
 | The 12 open decisions in #28 | Start with the five that unblock package 4a | SEC-02 packages 4 and 5 |
@@ -146,10 +146,10 @@ The conductor runs use real Holochain 0.7.2 on GitHub machines with synthetic ri
 
 ## Next checkpoint
 
-**When:** #33, #20 and #30 are merged.
+**When:** #20 and #30 are merged.
 
 1. Agree one design for AUTH-01 package 4 and SEC-02 package 2c before either is coded, because both change `crates/int01`. This closes blocker B1.
 2. Make the database record its city, then make Valencia the demo default.
 3. Bring the new crates into the root workspace in one change, now that #27 no longer holds it.
 4. Check that no draft adds a second default city, a second signed-statement format or its own copy of the presence rules.
-5. Settle ADR-005, then merge #38.
+5. Merge #31, then #38, with the maintainer's approval.

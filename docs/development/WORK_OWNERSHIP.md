@@ -44,4 +44,4 @@ The second pull request to merge resolves a conflict, by merging `main`. Do not 
 
 ## ADR numbers
 
-001 to 016 are on `main`. The next free number is **017**. Claim it by naming it in a draft pull request.
+001 to 016 are on `main`, and **017** is #41. The next free number is **018**. Claim it by naming it in a draft pull request.
