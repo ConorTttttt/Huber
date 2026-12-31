@@ -1,5 +1,11 @@
 use super::*;
 
+impl Clock for u64 {
+    fn seconds(self) -> Result<u64> {
+        Ok(self)
+    }
+}
+
 fn status(db: &mut Service, now: u64) -> Value {
     handle(db, "/v1/status/1", "", now).unwrap()
 }

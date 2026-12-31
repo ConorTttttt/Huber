@@ -101,7 +101,7 @@ Synthetic data only. Run `cargo test --locked -p huber-authority` and `cargo tes
 
 As a one-off check, a separate Node script also read a real six-head store. It recomputed every link, outcome digest and signature, the latest state digest and one evidence signature. That script is not in the repository.
 
-Local results: formatting and Clippy with warnings denied passed. The locked workspace went from 69 to **91 Rust tests**, all passing (7 contract and 15 authority tests are new). The existing tests are unchanged. TypeScript checks, web tests, the production build, the v2 exact-byte vector and the INT-01 and GEO-01 Chromium journeys passed. INT-02 and SEC-01 were not run for WP3, because this session did not start conductors or containers.
+Local results: formatting and Clippy with warnings denied passed. The locked workspace went from 69 to **92 Rust tests**, all passing (7 contract and 15 authority tests are new, plus one for the same clock fix in the running service). The existing tests are unchanged. TypeScript checks, web tests, the production build, the v2 exact-byte vector and the INT-01 and GEO-01 Chromium journeys passed. INT-02 and SEC-01 were not run for WP3, because this session did not start conductors or containers.
 
 ## Known limitations
 
