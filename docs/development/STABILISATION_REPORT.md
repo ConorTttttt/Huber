@@ -1,5 +1,7 @@
 # Stabilisation report
 
+**Continued in [integration round 2](INTEGRATION_ROUND_2.md),** which has the current merge order.
+
 2026-12-31. The review started from `main` at `0cc1a2e91a359a7c1350c34269bf2f8e2eda3b5f`. Synthetic data only. The maintainer then authorised merging what was safe, and eleven drafts were merged. Nothing was deployed, and no policy was approved.
 
 **Result.** The open pull requests merge together without conflict, except #13. An external review then found defects in six drafts that the first combined test did not cover. All are fixed, and the fixed branches pass the Rust, web, browser, library and real-conductor tests together. **It does not make Huber safe for independent participants.** See the [blocker register](SECURITY_BLOCKERS.md).

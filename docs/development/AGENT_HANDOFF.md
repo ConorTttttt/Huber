@@ -1,6 +1,6 @@
 # Agent handoff guide
 
-How coding agents share this repository. [AGENTS.md](../../AGENTS.md) holds the engineering rules and wins if the two differ. The [active work register](ACTIVE_WORK.md) says what is in progress.
+How coding agents share this repository. [AGENTS.md](../../AGENTS.md) holds the engineering rules and wins if the two differ. The [active work register](ACTIVE_WORK.md) says what is in progress, and [work ownership](WORK_OWNERSHIP.md) says who may change which files.
 
 ## Find your way
 
@@ -57,11 +57,11 @@ Unpushed work is lost when a cloud session ends.
 - Name the kind of evidence: simulated, Rust integration, real conductors or physical device. The [evidence guide](evidence/README.md) has a template.
 - "Passed" means you ran it. Say "reported by" for someone else's result and "not run" for the rest.
 - An author's own checks do not replace review. The reviewer should reproduce the key failure case, not only read the diff.
-- Stop for review after each package. Only the maintainer merges.
+- Stop for review after each package. Merge only with the maintainer's approval for that pull request or stage.
 
 ### Limits of a test machine
 
-- Browser and conductor suites share fixed ports, so run one at a time on each machine.
+- Browser and conductor suites share fixed ports (3000, 4317, 4318 and 4321 to 4325), and SEC-01 uses fixed container names. Run one suite at a time on each machine.
 - Holochain 0.7.2 exits if IPv6 is disabled. If `cat /proc/net/if_inet6` fails or prints nothing, use the manual **Holochain integration** workflow. [Details](MAIN01_INTEGRATION.md#ipv6-disabled-hosts).
 
 ## Conflicts and merge order
