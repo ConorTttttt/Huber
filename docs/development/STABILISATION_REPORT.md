@@ -68,13 +68,13 @@ Combined commit `ca167f8f3cdab7d723da80d2af7a35ca21e43c34`: `main` before #26, p
 
 The conductor runs use real Holochain 0.7.2 on GitHub machines with synthetic riders, all on one host each.
 
-**Not run:** any physical phone, two hosts with separate administrators, a multi-hour run, network partitions, slow disk, a real map file for any router, and Valencia data of any kind. The browser tests used no real map tiles.
+**Not run:** any physical phone, two hosts with separate administrators, a multi-hour run, network partitions, slow disk, any router on real roads, and any Valencia measurement. The browser tests used no real map tiles.
 
 ## Research intake
 
 - [R05B checked against the code](../research/summaries/R05B-Realtime-Networking.md). Ten security gaps in the tracking design need answers before encryption code. The original is unchanged.
 - [GEO-03 dependencies](specs/GEO-03.md) and [RT-01 dependencies](specs/RT-01.md#required-before-each-step).
-- [Valencia as the primary test location](VALENCIA_GEOGRAPHY.md). The map file could not be downloaded, so coverage is unverified.
+- [Valencia as the primary test location](VALENCIA_GEOGRAPHY.md). The map file has been downloaded and its checksum recorded. Coverage of the candidate areas is not checked yet.
 - [Work ownership](WORK_OWNERSHIP.md) and the shared-file procedure.
 
 ## Decisions for the maintainer
@@ -97,4 +97,4 @@ The conductor runs use real Holochain 0.7.2 on GitHub machines with synthetic ri
 1. Repeat the combined test on the new `main` with every open draft. Include `huber-presence`, the SEC-02 statement library and the holochain-moq audit, which started on 2026-12-31.
 2. Agree one design for AUTH-01 package 4 and SEC-02 package 2c before either is coded, because both change `crates/int01`.
 3. Check that no draft adds a second default city, a second signed-statement format or its own copy of the presence rules.
-4. Run the first real Valencia routing test, if the map file has arrived.
+4. Review the first real Valencia routing results from #31.

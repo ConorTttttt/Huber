@@ -8,7 +8,7 @@
 
 | Use Valencia first for | Status today |
 |---|---|
-| GEO-02 routing and address-search benchmarks | Assigned to [#31](https://github.com/ConorTttttt/Huber/pull/31). Blocked on the map file |
+| GEO-02 routing and address-search benchmarks | Assigned to [#31](https://github.com/ConorTttttt/Huber/pull/31). Map file found, run being prepared |
 | Synthetic driver discovery and GEO-03 movement tracks | Not started |
 | RT-01 synthetic tracking | Not started |
 | React and MapLibre demo defaults | Not started. Still Lancaster |
@@ -28,11 +28,15 @@ Proposed test areas, not an approved operating area: city centre, City of Arts a
 | Item | State |
 |---|---|
 | Official source | [Geofabrik, Valencia](https://download.geofabrik.de/europe/spain/valencia/) |
-| Retrieved | **No.** Every request from two test hosts was reset, including the file and its checksum. The page itself could not be read either |
-| File name, extract date, size, SHA-256, coverage | **Unknown.** Do not fill these in from memory |
+| Retrieved | **Yes, on a GitHub runner**, 2026-12-31, by [#31's workflow](https://github.com/ConorTttttt/Huber/actions/runs/53006646111). That run is marked failed because a later install step broke, after the download was verified. Two cloud test hosts still cannot reach Geofabrik |
+| File | `https://download.geofabrik.de/europe/spain/valencia/valencia-261201.osm.pbf` |
+| Size and date | 141,882,049 bytes, last modified 2026-12-02 01:51:43 GMT |
+| MD5, matching Geofabrik's own file | `f238ee16dc7c3d19723b79b55c43fd49` |
+| SHA-256 | `ac0959b9ec79fd317e3349edca0687445a90d7bd13fc0e0a6fc52c7c0fc8bc27` |
+| Coverage of the candidate boxes | **Not checked yet** |
 | Licence | Open Database License 1.0, © OpenStreetMap contributors. Attribution must be visible on maps |
 
-**When a file arrives,** record the exact address, date, size, SHA-256, licence and clipping command in the GEO-02 provenance record before any run. Pin a dated file, not `latest`. Check that it covers the chosen box before choosing the box. The #31 owner does this, following the maintainer's work package 3b.
+**Next, in #31:** add the clipping command to the GEO-02 provenance record, and check that the file covers a box before choosing that box. Always pin a dated file, not `latest`.
 
 ## Candidate boundaries
 
