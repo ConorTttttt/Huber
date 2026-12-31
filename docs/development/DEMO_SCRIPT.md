@@ -1,6 +1,6 @@
 # Paris demo script
 
-A guided demo on one computer, for a general audience. Allow about 10 minutes. All people, places and rides are synthetic. No payment is taken.
+A guided demo on one computer, for a general audience. Allow about 10 minutes. The landmarks are real, but all people and rides are synthetic. No payment is taken.
 
 ## Set up (15 minutes before)
 
