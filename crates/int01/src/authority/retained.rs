@@ -1,5 +1,7 @@
-//! In-process RetainedAuthority over the format 2 rows plus a signed history (format 3).
+//! The witness's RetainedAuthority: format 2 rows plus signed history and authorship (format 4).
 //!
+//! Every ride command must carry its participant's signature, checked here under the write lock
+//! against keys this store committed itself. Nothing the caller says about identity counts.
 //! Every commit appends exactly one head in the same transaction as the rows it describes.
 //! This store shares one rollback domain with its heads. Restoring the whole file restores a
 //! valid older history, so this module alone does not detect rollback.
@@ -8,7 +10,11 @@ use crate::{Result, Service, attach, journal, stage};
 use ed25519_dalek::SigningKey;
 use huber_authority::{
     Evidence, FreshHead, Head, Outcome, Receipt, Refusal, RetainedAuthority, SignedHead,
-    Submission, Trust, digest as sha256, genesis, is_nonce,
+    Submission, Trust, authorship, digest as sha256, genesis, is_nonce,
+};
+use huber_statements::{
+    Binding, CommandAuthorship, Genesis, Hex, Invalid, Marketplace, RideCommand, Role, Roster,
+    SignedCommand, Statement,
 };
 use rusqlite::{
     Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
@@ -16,8 +22,10 @@ use rusqlite::{
 };
 
 const SCHEMA: &str = include_str!("retained.sql");
-const VERSION: i64 = 3;
+const VERSION: i64 = 4;
 const MARKET: u64 = 1;
+/// Heads returned at once when a caller follows history.
+pub(crate) const PAGE: usize = 256;
 type Reply<T> = std::result::Result<T, Refusal>;
 
 pub(crate) struct Key {
@@ -25,8 +33,135 @@ pub(crate) struct Key {
     pub signer: SigningKey,
 }
 
+/// What a new store commits before its first head. Opening one reads all of this back.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Founding {
+    pub epoch: u64,
+    /// Agent keys of participants 1 to 5.
+    pub agents: [String; 5],
+    pub genesis: String,
+    pub roster: String,
+    pub policy: String,
+}
+
+/// Who may author commands, from committed rows only.
+struct Law {
+    market: Marketplace,
+    bindings: Vec<Binding>,
+    suspended: Vec<u64>,
+}
+
+impl Law {
+    fn load(tx: &Transaction, registry: &Registry, head: &SigningKey) -> Result<Self> {
+        let (genesis, roster, policy): (String, String, String) =
+            tx.query_row("SELECT genesis,roster,policy FROM marketplace", [], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })?;
+        let market = Marketplace::pinned(&genesis, &roster, &policy)?;
+        // The marketplace participants sign for must name exactly the keys this process holds.
+        let named = Genesis::parse(&genesis)?;
+        let public = |k: &SigningKey| Hex(k.verifying_key().to_bytes());
+        if (named.market, named.authority, named.witness)
+            != (MARKET, public(&registry.signer), public(head))
+        {
+            return Err("marketplace names other keys".into());
+        }
+        let staff = Roster::parse(&roster)?.members;
+        let bindings = tx
+            .prepare_cached(
+                "SELECT participant,agent_version,role,agent FROM binding ORDER BY participant,agent_version",
+            )?
+            .query_map([], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })?
+            .collect::<rusqlite::Result<Vec<(u64, u64, String, String)>>>()?
+            .into_iter()
+            .map(|(participant, agent_version, role, agent)| {
+                Ok(Binding {
+                    marketplace: market.id(),
+                    participant,
+                    role: serde_json::from_value(Value::String(role))?,
+                    agent_version,
+                    agent: Hex::parse(&agent)?,
+                    recovery: None,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        // Succession does not exist yet, so each participant has exactly one key.
+        let expected = (1..=5).map(|n| (n, 1, role(n), registry.keys[n as usize - 1].clone()));
+        if !bindings
+            .iter()
+            .map(|b| (b.participant, b.agent_version, b.role, b.agent.to_string()))
+            .eq(expected)
+            || bindings.iter().any(|b| {
+                [named.authority, named.witness].contains(&b.agent)
+                    || staff.iter().any(|m| m.key == b.agent)
+            })
+        {
+            return Err("invalid participant bindings".into());
+        }
+        let suspended = tx
+            .prepare_cached("SELECT participant FROM standing ORDER BY participant")?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(Self {
+            market,
+            bindings,
+            suspended,
+        })
+    }
+
+    /// The command, if the participant that its statement names really signed it.
+    fn author(
+        &self,
+        command: &str,
+        statement: &str,
+        signature: &str,
+        epoch: u64,
+        now: u64,
+    ) -> std::result::Result<RideCommand, Invalid> {
+        let participant = CommandAuthorship::parse(statement)?.participant;
+        let binding = self
+            .bindings
+            .iter()
+            .find(|b| b.participant == participant)
+            .ok_or(Invalid::Participant)?;
+        let signed = SignedCommand {
+            command: command.into(),
+            statement: statement.into(),
+            signature: Hex::parse(signature)?,
+        };
+        Ok((*signed.verify(&self.market, binding, epoch, now)?).clone())
+    }
+}
+
+fn role(participant: u64) -> Role {
+    if DRIVERS.contains(&participant) {
+        Role::Driver
+    } else {
+        Role::Passenger
+    }
+}
+
+/// Everything that may change this store. Only `Command` can move a ride on a person's behalf.
+enum Step<'a> {
+    Command(&'a Submission),
+    /// Time acts on pending rides, and one driver's existing shift may be extended.
+    Advance(Option<u64>),
+    /// The complete list of suspended participants.
+    Standing(&'a [u64]),
+}
+
+struct Written {
+    head: SignedHead,
+    outcome: Option<Outcome>,
+    state: State,
+}
+
 pub(crate) struct Retained {
     pub(crate) service: Service,
+    registry: Arc<Registry>,
     key: Key,
     trust: Trust,
     /// The authority's own clock in seconds. Callers never supply the time.
@@ -37,30 +172,35 @@ impl Retained {
     /// Create a new store. An existing path, even an empty file, is refused.
     pub(crate) fn create(
         path: &str,
-        registry: Option<Arc<Registry>>,
+        founding: &Founding,
+        receipts: SigningKey,
         key: Key,
-        epoch: u64,
         clock: Box<dyn Fn() -> u64 + Send>,
     ) -> Result<Self> {
         std::fs::File::create_new(path)?;
-        Self::start(path, registry, key, Some(epoch), clock)
+        let made = Self::start(path, receipts, key, Some(founding), clock);
+        if made.is_err() {
+            // Ours, and nothing was committed. Leaving it would block a corrected attempt.
+            std::fs::remove_file(path)?;
+        }
+        made
     }
 
     /// Open an existing store. A missing, empty or unverifiable one is refused, never replaced.
     pub(crate) fn open(
         path: &str,
-        registry: Option<Arc<Registry>>,
+        receipts: SigningKey,
         key: Key,
         clock: Box<dyn Fn() -> u64 + Send>,
     ) -> Result<Self> {
-        Self::start(path, registry, key, None, clock)
+        Self::start(path, receipts, key, None, clock)
     }
 
     fn start(
         path: &str,
-        registry: Option<Arc<Registry>>,
+        receipts: SigningKey,
         key: Key,
-        create: Option<u64>,
+        create: Option<&Founding>,
         clock: Box<dyn Fn() -> u64 + Send>,
     ) -> Result<Self> {
         let mut db = Connection::open_with_flags(
@@ -69,19 +209,47 @@ impl Retained {
         )?;
         db.execute_batch("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;")?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let keys: Vec<String> = match create {
+            Some(f) => f.agents.to_vec(),
+            None => tx
+                .prepare("SELECT agent FROM binding ORDER BY participant,agent_version")
+                .map_err(|_| "not a witness store")?
+                .query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?,
+        };
+        if keys.iter().any(|k| !int02_protocol::key(k))
+            || keys.iter().collect::<std::collections::BTreeSet<_>>().len() != keys.len()
+        {
+            return Err("invalid participant keys".into());
+        }
+        let registry = Arc::new(Registry {
+            keys: keys.try_into().map_err(|_| "invalid participant count")?,
+            signer: receipts,
+        });
         storage::initialize_format(
             &tx,
-            registry.as_deref(),
-            create.unwrap_or_default(),
+            Some(&registry),
+            create.map(|f| f.epoch).unwrap_or_default(),
             create.is_some(),
             (SCHEMA, VERSION),
         )?;
         let public = hex::encode(key.signer.verifying_key().to_bytes());
-        if create.is_some() {
+        if let Some(f) = create {
             tx.execute(
                 "INSERT INTO key_version VALUES(?,?)",
                 params![key.version, public],
             )?;
+            tx.execute(
+                "INSERT INTO marketplace VALUES(?,?,?)",
+                params![f.genesis, f.roster, f.policy],
+            )?;
+            for (participant, agent) in (1..).zip(&f.agents) {
+                let role = serde_json::to_value(role(participant))?;
+                tx.execute(
+                    "INSERT INTO binding VALUES(?,1,?,?)",
+                    params![participant, role.as_str(), agent],
+                )?;
+            }
         }
         let keys = tx
             .prepare("SELECT version,public_key FROM key_version")?
@@ -90,6 +258,7 @@ impl Retained {
         if keys != [(key.version, public)] {
             return Err("authority signing key mismatch".into());
         }
+        let law = Law::load(&tx, &registry, &key.signer)?;
         let trust = Trust {
             market: MARKET,
             epoch: tx.query_row("SELECT epoch FROM authority", [], |r| r.get(0))?,
@@ -99,15 +268,16 @@ impl Retained {
         if create.is_some() {
             append(&tx, &trust, &key, None, None)?;
         }
-        verify_history(&tx, &trust)?;
+        verify_history(&tx, &trust, &law)?;
         tx.commit()?;
         Ok(Self {
             service: Service {
                 suspended: Vec::new(),
-                registry,
+                registry: Some(registry.clone()),
                 db,
                 spatial: Default::default(),
             },
+            registry,
             key,
             trust,
             clock,
@@ -117,16 +287,59 @@ impl Retained {
     /// Let time act on pending rides, optionally refreshing one driver's presence. Commits a
     /// head without an outcome only if a row other than the clock changed.
     pub(crate) fn advance(&mut self, heartbeat: Option<u64>) -> Reply<SignedHead> {
-        self.write(None, heartbeat)
-            .map(|(head, _)| head)
+        self.write(Step::Advance(heartbeat))
+            .map(|w| w.head)
             .map_err(refusal)
     }
 
-    fn write(
-        &mut self,
-        command: Option<(&Submission, &Command)>,
-        heartbeat: Option<u64>,
-    ) -> Result<(SignedHead, Option<Outcome>)> {
+    /// Commit who is suspended. The witness's own operator decides, never the Market. It cancels
+    /// what is still pending, as before, and releases no confirmed ride.
+    pub(crate) fn standing(&mut self, suspended: &[u64]) -> Reply<SignedHead> {
+        if !suspended.iter().all(|n| (1..=5).contains(n))
+            || !suspended.windows(2).all(|n| n[0] < n[1])
+        {
+            return Err(Refusal::Malformed);
+        }
+        self.write(Step::Standing(suspended))
+            .map(|w| w.head)
+            .map_err(refusal)
+    }
+
+    /// One participant's view. The front end vouches for who is asking, so this can disclose and
+    /// extend an existing shift, but never moves a ride for anyone.
+    pub(crate) fn status(&mut self, actor: u64, pickup: Option<&str>) -> Reply<Value> {
+        if !(1..=5).contains(&actor) {
+            return Err(Refusal::Malformed);
+        }
+        let state = self
+            .write(Step::Advance(Some(actor)))
+            .map_err(refusal)?
+            .state;
+        if state.suspended.contains(&actor) {
+            return Err(Refusal::Rejected("Suspended".into()));
+        }
+        let mut view = state.snapshot(actor);
+        if let Some(pickup) = pickup {
+            view["candidates"] = json!(state.nearby(pickup));
+            view["pickup"] = json!(pickup);
+        }
+        Ok(view)
+    }
+
+    /// Up to [`PAGE`] canonical heads after one sequence, for evidence that was cut short.
+    pub(crate) fn links(&mut self, after: u64, through: u64) -> Reply<Vec<String>> {
+        let read = |db: &Connection| -> Result<Vec<String>> {
+            Ok(db
+                .prepare_cached(
+                    "SELECT head FROM history WHERE sequence>? AND sequence<=? ORDER BY sequence LIMIT ?",
+                )?
+                .query_map(params![after, through, PAGE as u64], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?)
+        };
+        read(&self.service.db).map_err(refusal)
+    }
+
+    fn write(&mut self, step: Step) -> Result<Written> {
         let service = &mut self.service;
         // Take the write lock before reading, so no other writer can share this revision.
         let tx = service
@@ -135,37 +348,78 @@ impl Retained {
         // Waiting for the lock takes time. Read the clock only once this writer can decide.
         let now = (self.clock)();
         let (sealed, current) = current(&tx, &self.trust)?;
-        if let Some((s, _)) = command {
-            // A lost reply is answered before the revision check, which it would always fail.
-            if let Some((stored, receipt)) = find(&tx, &self.trust, &s.id)? {
+        let law = Law::load(&tx, &self.registry, &self.key.signer)?;
+        let original = storage::load(&tx, service.registry.as_deref())?;
+        let mut author = None;
+        if let Step::Command(s) = &step {
+            // Stored time never runs back, so a clock that does cannot revive a command.
+            let checked = law.author(
+                &s.command,
+                &s.statement,
+                &s.signature,
+                self.trust.epoch,
+                now.max(original.now),
+            );
+            if let Err(e) = checked
+                && e != Invalid::Expired
+            {
+                return Err(Refusal::Rejected(format!("{e:?}")).into());
+            }
+            // Only now is the ID known to be its owner's. A lost reply is answered before the
+            // expiry and revision checks, which it would otherwise fail.
+            if let Some((stored, receipt)) = find(&tx, &self.trust, &law, &s.id)? {
                 return if stored == s.command {
-                    Ok((receipt.head, Some(receipt.outcome)))
+                    Ok(Written {
+                        head: receipt.head,
+                        outcome: Some(receipt.outcome),
+                        state: original,
+                    })
                 } else {
                     Err(Refusal::Conflict.into())
                 };
             }
+            let c = checked.map_err(|_| Refusal::Rejected("Stale".into()))?;
             if s.expected != current.reference() {
                 return Err(Refusal::Stale.into());
             }
+            if law.suspended.contains(&c.actor) {
+                return Err(Refusal::Rejected("Suspended".into()).into());
+            }
+            author = Some((s, Command::from(c)));
         }
-        let original = storage::load(&tx, service.registry.as_deref())?;
-        let mut state = attach(
-            &original,
-            &service.suspended,
-            &service.registry,
-            &service.spatial,
-        );
+        let mut suspended = law.suspended;
+        let mut restanding = false;
+        if let Step::Standing(next) = &step
+            && *next != suspended
+        {
+            restanding = true;
+            suspended = next.to_vec();
+            tx.execute("DELETE FROM standing", [])?;
+            for participant in &suspended {
+                tx.execute("INSERT INTO standing VALUES(?,'suspended')", [participant])?;
+            }
+        }
+        let mut state = attach(&original, &suspended, &service.registry, &service.spatial);
+        let heartbeat = match step {
+            Step::Advance(driver) => driver.filter(|&d| !state.fresh(d, now)),
+            _ => None,
+        };
         state.tick(now, heartbeat);
         let mut outcome = None;
         let mut rejected = None;
-        if let Some((s, c)) = command {
+        if let Some((s, c)) = &author {
             let (result, durable) = stage(&mut state, c);
             if durable {
                 let result = result.to_string();
                 journal(&tx, c, &s.command, &result)?;
+                tx.execute(
+                    "INSERT INTO authorship VALUES(?,?,?)",
+                    params![s.id, s.statement, s.signature],
+                )?;
                 outcome = Some(Outcome {
                     id: s.id.clone(),
                     command: s.digest.clone(),
+                    authorship: authorship(&s.statement, &s.signature),
                     result,
                 });
             } else {
@@ -174,7 +428,7 @@ impl Retained {
             }
         }
         let changed = storage::save(&tx, &original, &state)?;
-        let head = if changed || outcome.is_some() {
+        let head = if changed || restanding || outcome.is_some() {
             let head = append(
                 &tx,
                 &self.trust,
@@ -183,13 +437,13 @@ impl Retained {
                 outcome.as_ref(),
             )?;
             #[cfg(test)]
-            let path = command.map_or("", |_| "/v1/command");
+            let path = author.as_ref().map_or("", |_| "/v1/command");
             #[cfg(test)]
             crate::tests::persistence::crash_point(path, "before");
             tx.commit()?;
             #[cfg(test)]
             crate::tests::persistence::crash_point(path, "after");
-            service.spatial = state.spatial;
+            service.spatial.clone_from(&state.spatial);
             head
         } else {
             // Leave the clock alone too: no row may change without a head.
@@ -198,14 +452,19 @@ impl Retained {
         };
         match rejected {
             Some(r) => Err(r.into()),
-            None => Ok((head, outcome)),
+            None => Ok(Written {
+                head,
+                outcome,
+                state,
+            }),
         }
     }
 
     fn evidence(&mut self, id: &str, nonce: &str) -> Result<Evidence> {
         let tx = self.service.db.transaction()?;
         let (_, current) = current(&tx, &self.trust)?;
-        let (_, receipt) = find(&tx, &self.trust, id)?.ok_or(Refusal::Unknown)?;
+        let law = Law::load(&tx, &self.registry, &self.key.signer)?;
+        let (_, receipt) = find(&tx, &self.trust, &law, id)?.ok_or(Refusal::Unknown)?;
         let links = tx
             .prepare_cached(
                 "SELECT head FROM history WHERE sequence>(SELECT sequence FROM history WHERE command=?) ORDER BY sequence",
@@ -236,17 +495,19 @@ impl RetainedAuthority for Retained {
     }
 
     fn submit(&mut self, s: &Submission) -> Reply<Receipt> {
-        let c: Command = serde_json::from_str(&s.command).map_err(|_| Refusal::Malformed)?;
-        if !valid_id(&s.id)
-            || c.id != s.id
-            || serde_json::to_string(&c).ok().as_ref() != Some(&s.command)
-            || sha256(&s.command) != s.digest
-        {
+        // The parser owns the canonical form and who may use which command ID.
+        let c = RideCommand::parse(&s.command).map_err(|_| Refusal::Malformed)?;
+        if c.id != s.id || sha256(&s.command) != s.digest {
             return Err(Refusal::Malformed);
         }
-        let (head, outcome) = self.write(Some((s, &c)), None).map_err(refusal)?;
-        let outcome = outcome.ok_or_else(|| Refusal::Unavailable("missing outcome".into()))?;
-        Ok(Receipt { outcome, head })
+        let written = self.write(Step::Command(s)).map_err(refusal)?;
+        let outcome = written
+            .outcome
+            .ok_or_else(|| Refusal::Unavailable("missing outcome".into()))?;
+        Ok(Receipt {
+            outcome,
+            head: written.head,
+        })
     }
 
     fn outcome(&mut self, id: &str, nonce: &str) -> Reply<Evidence> {
@@ -266,12 +527,21 @@ fn refusal(e: Box<dyn std::error::Error + Send + Sync>) -> Refusal {
         .map_or_else(Refusal::Unavailable, |refusal| *refusal)
 }
 
-/// Bind every mutable row. Outcomes are bound one by one through the head chain instead, so a
+/// Bind every mutable row. Outcomes and their signatures are bound one by one through the head chain instead, so a
 /// commit does not rehash the whole journal. Column order is fixed by the validated schema.
 fn state_digest(tx: &Transaction) -> Result<String> {
     let mut tables = Vec::new();
-    for table in ["authority", "participant", "ride", "hold", "key_version"] {
-        let mut query = tx.prepare_cached(&format!("SELECT * FROM {table} ORDER BY 1"))?;
+    for table in [
+        "authority",
+        "participant",
+        "ride",
+        "hold",
+        "key_version",
+        "marketplace",
+        "binding",
+        "standing",
+    ] {
+        let mut query = tx.prepare_cached(&format!("SELECT * FROM {table} ORDER BY 1,2"))?;
         let width = query.column_count();
         let mut rows = query.query([])?;
         let mut values = Vec::new();
@@ -289,7 +559,7 @@ fn state_digest(tx: &Transaction) -> Result<String> {
         }
         tables.push((table, values));
     }
-    Ok(sha256(&serde_json::to_string(&("huber.state", 1, tables))?))
+    Ok(sha256(&serde_json::to_string(&("huber.state", 2, tables))?))
 }
 
 /// The latest head, if it is ours and still describes the stored rows.
@@ -344,36 +614,55 @@ fn append(
     Ok(sealed)
 }
 
-/// A stored command and its receipt. An outcome without valid history is an error, not unknown:
-/// treating it as unknown would let the same ID execute twice.
-fn find(tx: &Transaction, trust: &Trust, id: &str) -> Result<Option<(String, Receipt)>> {
+/// A stored command and its receipt. An outcome without valid history or without its author's
+/// signature is an error, not unknown: unknown would let the same ID execute twice.
+fn find(tx: &Transaction, trust: &Trust, law: &Law, id: &str) -> Result<Option<(String, Receipt)>> {
     let row = tx
         .prepare_cached(
-            "SELECT o.command,o.result,h.head,h.signature FROM outcomes o LEFT JOIN history h ON h.command=o.id WHERE o.id=?",
+            "SELECT o.command,o.result,h.head,h.signature,a.statement,a.signature FROM outcomes o
+             LEFT JOIN history h ON h.command=o.id LEFT JOIN authorship a ON a.command=o.id WHERE o.id=?",
         )?
         .query_row([id], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get(1)?,
+                SignedHead {
+                    head: r.get(2)?,
+                    signature: r.get(3)?,
+                },
+                r.get::<_, String>(4)?,
+                r.get::<_, String>(5)?,
+            ))
         })
         .optional()?;
-    let Some((command, result, head, signature)): Option<(String, _, _, _)> = row else {
+    let Some((command, result, head, statement, signature)) = row else {
         return Ok(None);
     };
+    // Expiry was judged when it committed. Everything else must still hold.
+    let author = law
+        .author(&command, &statement, &signature, trust.epoch, 0)
+        .map_err(|e| format!("stored outcome without its author: {e:?}"))?;
     let receipt = Receipt {
         outcome: Outcome {
             id: id.into(),
             command: sha256(&command),
+            authorship: authorship(&statement, &signature),
             result,
         },
-        head: SignedHead { head, signature },
+        head,
     };
     receipt
         .verify(trust, id, &receipt.outcome.command)
         .map_err(|e| format!("invalid stored outcome: {e:?}"))?;
+    if author.id != id {
+        return Err("stored outcome under another ID".into());
+    }
     Ok(Some((command, receipt)))
 }
 
-/// Full check on open: signatures, continuity from creation, every outcome and the live rows.
-fn verify_history(tx: &Transaction, trust: &Trust) -> Result<()> {
+/// Full check on open: signatures, continuity from creation, every outcome and its author, and
+/// the live rows.
+fn verify_history(tx: &Transaction, trust: &Trust, law: &Law) -> Result<()> {
     let mut query =
         tx.prepare("SELECT sequence,head,signature,command FROM history ORDER BY sequence")?;
     let mut rows = query.query([])?;
@@ -387,7 +676,7 @@ fn verify_history(tx: &Transaction, trust: &Trust) -> Result<()> {
         let command: Option<String> = r.get(3)?;
         let head = match &command {
             Some(id) => {
-                let (_, receipt) = find(tx, trust, id)?.ok_or("missing outcome")?;
+                let (_, receipt) = find(tx, trust, law, id)?.ok_or("missing outcome")?;
                 outcomes += 1;
                 (receipt.head == sealed)
                     .then(|| Head::parse(&sealed.head))

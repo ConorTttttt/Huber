@@ -1,10 +1,6 @@
-# Own workspace and lock, so the shared root manifest and lockfile do not change yet.
-# To join the root workspace: delete this table and Cargo.lock, then add the member there.
-[workspace]
-
 [package]
 name = "huber-statements"
-version = "0.1.0-alpha.1"
+version.workspace = true
 edition = "2024"
 publish = false
 

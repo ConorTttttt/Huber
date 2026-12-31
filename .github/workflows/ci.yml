@@ -41,7 +41,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
-      - name: SEC-02 known-gap control
+      - name: SEC-02 unsigned ride commands are refused
         run: |
           cargo build --locked -p int01
           node tests/sec02_unsigned.mjs

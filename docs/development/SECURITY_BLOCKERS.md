@@ -6,7 +6,7 @@
 
 | ID | Blocker | Status | Closed by |
 |---|---|---|---|
-| **B1** | Whoever runs the Market can act for a passenger or driver, because most ride commands carry no participant signature | **Reproduced** on `main` and on the combined branches | SEC-02 package 2c with AUTH-01 package 4 |
+| **B1** | Whoever runs the Market can act for a passenger or driver, because most ride commands carry no participant signature | **Fix in review.** Stays open until it is merged | SEC-02 package 2c with AUTH-01 package 4 |
 | **B2** | Restoring an older Market database is not detected and can fork booking history | Known. #27 adds signed history but **does not** detect this | AUTH-01 packages 4 and 5 |
 | **B3** | One host administrator can read every participant's keys. Containers on one host are not independent custody | Known | SEC-02 package 2b on two hosts with separate administrators |
 | **B4** | A lost signing identity cannot be recovered, and a stuck ride has no authorised release | Known. Design in #28 | SEC-02 packages 4 and 5, after policy decisions |
@@ -15,26 +15,17 @@
 
 ## B1: unsigned ride commands
 
-The Market worker reads commands from its host. It checks a participant signature on two of them only.
+**Before.** The Market accepted 14 of 16 ride commands with no participant signature. An unsigned passenger `Acknowledge` completed a ride and released both holds, and another passenger could then book the driver. Suspension was a value the host supplied on each line, so leaving it out lifted it. This was reproduced on `main` at `0cc1a2e`.
 
-| Command | Without a valid participant signature |
-|---|---|
-| `Sign`, `Retain` | **Refused** |
-| `Request`, `Accept`, `Decline`, `Cancel` | Accepted |
-| `Available`, `Away` | Accepted |
-| `Verify`, `Approach`, `Arrive`, `Start`, `Progress` | Accepted |
-| `Report`, `Acknowledge` | Accepted. **An unsigned passenger `Acknowledge` moved a ride to Completed and released both holds** |
-| `Dispute` | Accepted. Both holds stay |
+**Now.** The [witness](AUTH01_WITNESS.md) refuses all 16 without the participant's own signature, and reads suspension from its own committed rows. The Market holds no booking store and no signing key.
 
-**Demonstrated consequence.** After that forged completion, another passenger could book the same driver. Suspension is also only a value the host supplies on each line, so leaving it out lifts it.
+**What B1 never covered.** One administrator still controls every container (B3), a restored store is still not detected (B2), and the Market can still withhold or misreport.
 
-**What still holds.** A ride cannot be confirmed without both parties' real signatures. An outsider without a pinned certificate cannot send these commands in SEC-01. This is power held by the operator, not an outside attack.
-
-**Evidence.** `cargo build --locked -p int01 && node tests/sec02_unsigned.mjs` drives the real worker with synthetic keys and a throwaway database. It passes while the gap exists and **fails if the set of unsigned commands changes**. #28 reached the same conclusion separately.
+**Evidence.** `cargo build --locked -p int01 && node tests/sec02_unsigned.mjs` drives the real witness as the Market host would. It fails if any command is accepted unsigned.
 
 ### Tests required to close it
 
-When package 2c lands, change that script so every party command must be refused, and add:
+[Where each one is](AUTH01_WITNESS.md#evidence):
 
 1. Each party command with no signature, the other party's signature, and a stranger's signature: refused, with the ride and both holds unchanged.
 2. A valid signature reused for another ride, revision, role, command ID or Market: refused.
@@ -64,4 +55,4 @@ When package 2c lands, change that script so every party command must be refused
 - A Market database does not record its city. See the [Valencia record](VALENCIA_GEOGRAPHY.md#the-paris-demo-in-25).
 - `Point`, `Presence` and `Candidate` in `crates/int01` print exact coordinates through `Debug`. Harmless for synthetic places. Remove before GEO-03 uses real positions.
 - Presence sequence checks live in memory and are lost on restart.
-- #27 hashes whole tables on each commit and the whole history when opened. Correct, but it will slow down as history grows. Measure before package 4.
+- #27 hashes whole tables on each commit and the whole history when opened. Correct, but it will slow down as history grows. [Measured in package 4](AUTH01_WITNESS.md#evidence).

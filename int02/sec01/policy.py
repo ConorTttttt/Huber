@@ -1,4 +1,4 @@
-"""Local Market administrator tool. Serialize updates and atomically publish one policy."""
+"""Local witness administrator tool. The Market cannot read or change this policy. Serialize updates and atomically publish one policy."""
 import fcntl
 import json
 import os
@@ -34,4 +34,4 @@ def change(directory, operation, slot):
 
 if __name__ == "__main__":
     os.umask(0o077)
-    change(Path(os.environ["SEC01_HOME"]) / "market", sys.argv[1], int(sys.argv[2]))
+    change(Path(os.environ["SEC01_HOME"]) / "witness", sys.argv[1], int(sys.argv[2]))

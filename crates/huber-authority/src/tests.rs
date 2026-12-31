@@ -20,6 +20,7 @@ fn outcome() -> Outcome {
     Outcome {
         id: "cmd-1".into(),
         command: digest(r#"{"id":"cmd-1"}"#),
+        authorship: authorship("statement", "signature"),
         result: r#"{"error":null}"#.into(),
     }
 }
@@ -56,7 +57,7 @@ fn next(h: &Head) -> Head {
 #[test]
 fn independent_vector() {
     let h = head();
-    let o = "71e01178da247ed6c24b71db5cf4bdd65772fcb6abcd32b29b841a4555d0c433";
+    let o = "a80a17db24a4d7afb897c6ddb14c1f57c1c443aea48e613dbddd77b70ac96405";
     assert_eq!(
         h.encode(),
         format!(
@@ -71,7 +72,7 @@ fn independent_vector() {
     );
     assert_eq!(
         h.digest(),
-        "0fa5fee861d4364d0a4cb39c8143b20b6af6ce85250aff04855079ca7c0a807e"
+        "0b051cb267401100d33c1d2da91f71b1c8d074f61dcca823ced1ddcdfd5fe229"
     );
     assert_eq!(
         hex::encode(trust().key.to_bytes()),
@@ -79,15 +80,15 @@ fn independent_vector() {
     );
     assert_eq!(
         SignedHead::seal(&h, &key(7)).signature,
-        "7b12e7b9263a60ee672f3eeb2bf7d6086002099bd12fa74df200ac2e8d793a2ea6314e63b6b529c526ee9057d1df84685b4a10dc6d796441baa459b86c6a0809"
+        "01f1d581c44b8fafb2d855109208e18ab66c5f44cd6811958af4aa1528fbe9d660f36b59fd2ca141c02b42eb6cbaec0d8c7d9aecaf56f1c36df7a8b13b177f04"
     );
     assert_eq!(
         FreshHead::seal(&h, &nonce(), &key(7)).signature,
-        "7ee98f7a9d541e05acdf99098459b4b4bdb9f4c32a00c35cd230df4017dd6c4d1bf15b118e84836f407edc32bfffecbaeab6ea50c8e68ff8c3cb108e408d3500"
+        "cbec3055c8079ea5ac11e3ca5cdfb6ebfaa962c05eed1bacb9df60f67e6cd326b50ccf475a49d5e10b833caf3840264e90444e1d5ed89cf39485196c69c3590e"
     );
     assert_eq!(
         Evidence::seal(receipt(), vec![], &nonce(), &key(7)).signature,
-        "4fca70bc67c22f152c0490ac3bf3068e05fb11d79a92e28651be7100e51b34f38880cab5818356066f8300700cfb7ceadab922a2cf2e436056f0453a2eb7df0f"
+        "0597d7aebff1251c41162b3e229b3b2f692cd8bc536d4c4095ff5581d918fc858dfca6e5798a39daded5f1af228733a5661e0edc098612f7623d5faf084fbb04"
     );
 }
 

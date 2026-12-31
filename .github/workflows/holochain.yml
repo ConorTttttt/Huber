@@ -138,6 +138,8 @@ jobs:
             done
           }
           market() {
+            ./sec01/fleet.sh witness
+            timeout 60 bash -c 'until docker logs sec01-witness 2>&1 | grep -q ready; do sleep 1; done'
             ./sec01/fleet.sh market
             timeout 60 bash -c 'until docker logs sec01-market 2>&1 | grep -q ready; do sleep 1; done'
           }
@@ -145,9 +147,10 @@ jobs:
           agents
           # Synthetic actors created by this job. Real enrolment needs a human comparison.
           for i in 1 2 3 4 5; do ./sec01/fleet.sh approve "$i"; done
+          ./sec01/fleet.sh found
           market
           node ../tests/sec01.mjs
-          docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market
+          docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market sec01-witness
           # Driver shifts are 30-second leases that survive a restart. The repeat journey
           # starts from offline drivers, so let them lapse.
           sleep 31

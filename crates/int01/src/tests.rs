@@ -541,3 +541,15 @@ fn simultaneous_requests_for_different_drivers_and_delayed_retry() {
 
 pub(super) mod persistence;
 mod retained;
+
+/// Participant services rebuild this digest before they show or sign a fare. The same value is
+/// pinned in int02/sec01/quote.test.mjs.
+#[test]
+fn displayed_fare_keeps_its_signed_digest() {
+    let snapshot = status(&mut open(":memory:").unwrap(), 1);
+    assert_eq!(snapshot["quote"]["fare"]["total"], 1295);
+    assert_eq!(
+        snapshot["quote_digest"],
+        "87b95f41385be8804cf86ba8ff309d852e116f69bbfa385b12fbf5c5c8550dfa"
+    );
+}

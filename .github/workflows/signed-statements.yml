@@ -1,4 +1,4 @@
-# SEC-02 statement library. Synthetic keys only. Nothing in a running mode uses it yet.
+# SEC-02 statement library. Synthetic keys only.
 name: Signed statements
 on:
   pull_request:
@@ -41,7 +41,5 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
           cargo build --locked --target wasm32-unknown-unknown
-      - name: Command bytes match the real Market binary
-        run: |
-          cargo build --locked -p int01
-          node crates/huber-statements/tests/int01_parity.mjs
+      - name: Command bytes match what the witness stores
+        run: cargo test --locked -p int01 --bin int01 verified_commands_keep_their_exact_bytes

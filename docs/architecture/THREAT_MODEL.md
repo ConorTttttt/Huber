@@ -30,6 +30,7 @@ Protected interests are consent, exclusivity, passenger safety, private evidence
 |---|---|---|
 | Administrator of the shared host reads or impersonates any participant | Not prevented | SEC-02 |
 | Old Market store restored, reviving incompatible history | Not detected. Reproduced in HC-03, HC-04, the WP2 closed-store rollback test and the WP3 signed-store control, where the fork carries valid signatures | AUTH-01 |
+| Market operator acts for a passenger or driver | Prevented in INT-02 and SEC-01 by [signed commands](../development/AUTH01_WITNESS.md). The Market can still withhold or misreport | AUTH-01 WP5 for misreporting |
 | Lost signing identity | No recovery. A new key cannot adopt old obligations | SEC-02 |
 | Participant never returns | Both holds remain with no authorised release | SEC-02 |
 | Market database copied | Plaintext routes, signatures and command history exposed | AUTH-01 |

@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
+import { sha256 } from "./authority.mjs";
+import { canonical, quoteDigest } from "./command.mjs";
 import { canaries, measure } from "./runtime.mjs";
 
 export function vault(agent, trip) {
@@ -21,6 +23,37 @@ export function vault(agent, trip) {
   return result.stdout.trim();
 }
 
+/// The Market carries both the fare and the digest that gets signed. Refuse a status where they
+/// differ, so nobody can be shown one fare and sign another.
+function matched(s) {
+  const agree = (a, b) => {
+    if (a !== b) throw Error("Displayed terms differ from signed terms");
+  };
+  agree(quoteDigest(s.quote), s.quote_digest);
+  for (const t of s.trips) {
+    agree(quoteDigest(t.terms.quote), t.quote_digest);
+    if (!t.agreement) continue;
+    agree(sha256(t.agreement.terms), t.agreement_digest);
+    const signed = JSON.parse(t.agreement.terms);
+    agree(signed.quote, t.quote_digest);
+    agree(signed.request, t.terms.request);
+  }
+  return s;
+}
+
+/// This participant's own agent signs the exact command. The Market can only carry the result.
+async function author(agent, actor, c) {
+  const command = canonical(c);
+  const proof = await agent.call("author", {
+    marketplace: agent.trust.marketplace,
+    participant: actor,
+    agent_version: 1,
+    role: [1, 4, 5].includes(actor) ? "driver" : "passenger",
+    command,
+  });
+  return { command, ...proof };
+}
+
 async function reconcile(agent, actor, s, t, market) {
   const a = t.agreement;
   if (!a) return;
@@ -38,17 +71,18 @@ async function reconcile(agent, actor, s, t, market) {
       vault(agent, t);
       const signature = await agent.call("retain", e);
       if (!a.retained) {
-        const result = await market("command", {
+        const command = await author(agent, actor, {
           actor,
           action: "Retain",
           id: "retain-" + actor + "-" + digest,
           signature,
           market: s.market,
-          epoch: s.epoch,
+          epoch: agent.trust.epoch,
           request: t.terms.request,
           revision: 5,
           expiry: t.terms.deadline,
         });
+        const result = await market("command", command);
         if (result.error) throw Error("Archive rejected");
       }
       agent.seen.set(digest, bytes);
@@ -93,7 +127,7 @@ export async function request(
       (place && !/^lan-[a-z-]+$/.test(place))
     )
       reject();
-    const s = await market(path);
+    const s = matched(await market(path));
     for (const t of s.trips) await reconcile(agent, actor, s, t, market);
     return { ...s, agent: agent.raw };
   }
@@ -114,8 +148,11 @@ export async function request(
     reject();
   const id = c.id;
   c.id = actor + "-" + id;
+  // The epoch was pinned at setup, so a Market cannot have a command signed for another one.
+  if (c.epoch !== agent.trust.epoch)
+    return summary({ event: "Outcome", error: "Stale" }, id);
   if (c.action === "Sign") {
-    const s = await market("status/" + actor);
+    const s = matched(await market("status/" + actor));
     const t = s.trips.find((t) => t.terms.request === c.request);
     if (
       !t?.agreement ||
@@ -128,13 +165,15 @@ export async function request(
       return summary({ event: "Outcome", error: "Stale" }, id);
     }
     authorize();
-    delete c.digest;
     const start = performance.now();
     c.signature = await agent.call("consent", t.agreement.terms);
     measure("consent", start);
   }
   const start = performance.now();
-  const result = await market("command", c);
+  authorize();
+  const signed = await author(agent, actor, c);
+  measure("author", start);
+  const result = await market("command", signed);
   if (c.action === "Accept" && !result.error) measure("prepare", start);
   return summary(result, id);
 }
