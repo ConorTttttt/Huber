@@ -1027,3 +1027,77 @@ fn founding_keys_cannot_overlap() {
     assert!(attempt(&|f| f.agents[0].make_ascii_uppercase()).is_err());
     assert!(attempt(&|_| {}).is_ok());
 }
+
+// Everything that can happen without a signature, at every stage after confirmation: any amount
+// of time, lapsed shifts, polling in anyone's name, suspension of either or both, and a restart.
+#[test]
+fn nothing_unsigned_moves_or_releases_a_confirmed_ride() {
+    fn pressure(r: &mut Rig, now: &mut u64) {
+        let row = |r: &Rig| -> (String, u64, bool, bool, u64) {
+            r.db.service
+                .db
+                .query_row(
+                    "SELECT phase,revision,halfway,reported,(SELECT count(*) FROM hold h WHERE h.request=10 AND h.passenger=2 AND h.driver=1) FROM ride WHERE request=10",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+                )
+                .unwrap()
+        };
+        let before = row(r);
+        assert_eq!(before.4, 1);
+        for suspended in [&[][..], &[1], &[2], &[1, 2], &[1, 2, 3, 4, 5], &[]] {
+            *now += 100_000;
+            r.at(*now);
+            r.db.standing(suspended).unwrap();
+            r.db.advance(None).unwrap();
+            for actor in 1..=5 {
+                r.db.advance(Some(actor)).unwrap();
+                assert_eq!(
+                    r.db.status(actor, Some("lan-station")).is_err(),
+                    suspended.contains(&actor)
+                );
+            }
+            assert_eq!(row(r), before);
+        }
+        drop(reopen(&r.store, &r.clock).unwrap());
+        assert_eq!(row(r), before);
+    }
+    for last in ["Acknowledge", "Dispute"] {
+        let mut now = 7;
+        // Confirmed, before either party has acknowledged the receipt.
+        let mut r = Rig::confirmed();
+        pressure(&mut r, &mut now);
+        for actor in [1, 2] {
+            let s = r.v2(now, actor, 5, "Retain");
+            assert!(error(&r.db.submit(&s).unwrap()).is_null());
+            pressure(&mut r, &mut now);
+        }
+        for (i, (actor, action)) in [
+            (1, "Approach"),
+            (1, "Arrive"),
+            (2, "Verify"),
+            (1, "Start"),
+            (1, "Progress"),
+            (1, "Report"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let revision = 5 + i as u64;
+            // The other party's suspension stops this one too, even with a genuine signature.
+            r.db.standing(&[3 - actor]).unwrap();
+            assert_eq!(r.run(now, actor, 10, revision, action), "Invalid");
+            r.db.standing(&[]).unwrap();
+            assert!(r.run(now + 1, actor, 10, revision, action).is_null());
+            pressure(&mut r, &mut now);
+        }
+        // Only the passenger's own signed answer ends it, and a dispute still keeps both holds.
+        assert!(r.run(now, 2, 10, 11, last).is_null());
+        if last == "Dispute" {
+            assert_eq!(r.phase(10), "Disputed");
+            pressure(&mut r, &mut now);
+        } else {
+            assert_eq!((r.phase(10).as_str(), r.holds()), ("Completed", 0));
+        }
+    }
+}

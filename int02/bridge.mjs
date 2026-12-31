@@ -25,8 +25,6 @@ const store = resolve(root, "witness.sqlite");
 const founding = resolve(root, "founding");
 /// Runs once for each state directory. A store that later goes missing is never replaced.
 function foundOnce() {
-  if (existsSync(resolve(root, "market.sqlite")))
-    throw Error("Use fresh state");
   if (!existsSync(founding)) {
     const heads = random();
     const made = { heads, epoch: Date.now(), ...charter(authoritySeed, heads) };
@@ -113,6 +111,9 @@ async function serve(req, res) {
   }
 }
 export async function boot(isolated = false) {
+  // Before any conductor opens: an older directory's bookings are not known here.
+  if (existsSync(resolve(root, "market.sqlite")))
+    throw Error("Use fresh state");
   await network();
   for (const i of slots) {
     if (isolated && i !== 1) await network();
