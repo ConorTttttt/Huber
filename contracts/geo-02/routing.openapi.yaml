@@ -1,0 +1,175 @@
+openapi: 3.1.0
+info:
+  title: Huber GEO-02 routing facade proposal
+  version: 0.1.0
+  description: >-
+    Optional authenticated internal transport for the Market-owned Router port.
+    This proposal leaves service placement and the credential binding to architectural review.
+    Upstream provider APIs follow their own protocol, including GET where required.
+    Never put endpoints or address queries in facade URLs or logs.
+    Send Cache-Control: no-store on every response, including gateway rejections.
+paths:
+  /v1/geo/route:
+    post:
+      operationId: route
+      summary: Obtain a road route between two points
+      x-authentication:
+        required: true
+        scope: marketplace
+        binding: provisional
+      x-max-request-body-bytes: 4096
+      description: >-
+        Accept application/json only and cap the decoded body at 4096 bytes before parsing.
+        Authenticate and authorise the caller for the requested marketplace before invoking the port.
+        Market configuration selects the effective routing profile and geometry representation.
+        A failure produces no road metrics, ETA or quote.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteRequest'
+      responses:
+        '200':
+          description: Normalised road route
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: './route-response.schema.json#/$defs/RouteSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          description: Route rejected or no road route
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: './route-response.schema.json#/$defs/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamFailure'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+components:
+  schemas:
+    RouteRequest:
+      type: object
+      additionalProperties: false
+      required: [marketplace_id, from, to]
+      properties:
+        marketplace_id:
+          $ref: './route-response.schema.json#/$defs/MarketplaceId'
+        from:
+          $ref: './route-response.schema.json#/$defs/Point'
+        to:
+          $ref: './route-response.schema.json#/$defs/Point'
+  headers:
+    NoStore:
+      required: true
+      schema:
+        type: string
+        const: no-store
+  responses:
+    BadRequest:
+      description: Invalid request or coordinates
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/BadRequest'
+    Unauthenticated:
+      description: Missing or invalid caller credentials
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+        WWW-Authenticate:
+          required: true
+          description: Challenge defined by the credential scheme if the facade is adopted.
+          schema:
+            type: string
+            minLength: 1
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/Unauthenticated'
+    Forbidden:
+      description: Caller lacks access to this marketplace
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/Forbidden'
+    PayloadTooLarge:
+      description: Decoded request body exceeds the limit
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/PayloadTooLarge'
+    UnsupportedMediaType:
+      description: Unsupported request media type
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/UnsupportedMediaType'
+    RateLimited:
+      description: Caller exceeded a facade limit
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/RateLimited'
+    UpstreamFailure:
+      description: Invalid upstream data or rejected upstream credentials
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/UpstreamFailure'
+    Unavailable:
+      description: Upstream provider unavailable or rate limited
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/Unavailable'
+    Timeout:
+      description: Upstream deadline exceeded
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/json:
+          schema:
+            $ref: './route-response.schema.json#/$defs/Timeout'

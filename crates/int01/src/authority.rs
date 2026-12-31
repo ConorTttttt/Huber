@@ -1,7 +1,8 @@
+pub(crate) mod storage;
 use crate::agreement::{Agreement, Registry};
 use huber_core::{
     fare::FareQuote,
-    simulation::{Error, Market, Phase::*, RealtimePort, RideAgreement, Sample},
+    simulation::{Error, Holds, Market, Phase::*, RealtimePort, RideAgreement, Sample},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -53,67 +54,39 @@ pub struct Command {
     pub quote_digest: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq)]
 struct Detail {
     route: [String; 2],
     confirm_at: u64,
     halfway: bool,
     reported: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     agreement: Option<Agreement>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone)]
 pub struct State {
-    #[serde(skip)]
     pub suspended: Vec<u64>,
-    #[serde(skip)]
     pub registry: Option<Arc<Registry>>,
     market: Market,
     now: u64,
     epoch: u64,
-    #[serde(default)]
     shifts: BTreeMap<u64, u64>,
-    #[serde(skip)]
     pub spatial: Spatial,
     seq: u64,
     trips: BTreeMap<u64, Detail>,
 }
 
 impl State {
-    pub fn new(epoch: u64) -> Self {
-        Self {
-            registry: None,
-            suspended: Vec::new(),
-            market: Market::new(quote().sheet),
-            epoch,
-            now: 0,
-            shifts: BTreeMap::new(),
-            spatial: Spatial::default(),
-            seq: 0,
-            trips: BTreeMap::new(),
-        }
-    }
-
     fn online(&self, driver: u64) -> bool {
-        !self.suspended.contains(&driver) && self.spatial.latest(1, driver, self.now).is_some()
+        self.shifts.contains_key(&driver)
+            && !self.suspended.contains(&driver)
+            && self.spatial.latest(1, driver, self.now).is_some()
     }
 
     fn busy(&self, driver: u64, except: Option<u64>) -> bool {
         self.trips.keys().any(|&id| {
             let r = self.market.ride(id).unwrap();
-            Some(id) != except
-                && r.terms.driver == driver
-                && matches!(
-                    r.phase,
-                    ReservationPending
-                        | Confirmed
-                        | DriverEnRoute
-                        | DriverArrived
-                        | PickupVerified
-                        | InProgress
-                        | Disputed
-                )
+            Some(id) != except && r.terms.driver == driver && r.holds() == Holds::Both
         })
     }
 
@@ -132,7 +105,11 @@ impl State {
             .discover(
                 &query,
                 self.now,
-                &|driver| !self.suspended.contains(&driver) && !self.busy(driver, None),
+                &|driver| {
+                    self.shifts.contains_key(&driver)
+                        && !self.suspended.contains(&driver)
+                        && !self.busy(driver, None)
+                },
                 &Nearest,
             )
             .unwrap()
@@ -277,9 +254,7 @@ impl State {
             }
             for &k in self.trips.keys() {
                 let r = self.market.ride(k)?;
-                if r.terms.passenger == c.actor
-                    && !matches!(r.phase, Completed | Expired | Cancelled | Declined)
-                {
+                if r.terms.passenger == c.actor && r.holds() != Holds::Released {
                     return Err(Error::Busy);
                 }
             }
@@ -446,7 +421,7 @@ impl State {
             // Suspension is an online policy overlay. Keep the underlying phase and both holds.
             if (self.suspended.contains(&r.terms.driver)
                 || self.suspended.contains(&r.terms.passenger))
-                && !matches!(r.phase, Completed | Expired | Cancelled | Declined)
+                && r.holds() != Holds::Released
             {
                 trip["recovery_required"] = json!(true);
                 trip["steps"] = json!([]);

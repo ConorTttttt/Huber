@@ -18,6 +18,7 @@ import {
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { createDiagnostics } from "./diagnostics.mjs";
 
 // Local development only. Never store run data under the Vite project.
 process.umask(0o077);
@@ -84,6 +85,12 @@ async function port() {
   return value;
 }
 
+// Off by default. Writes identifiers, timings and error classes, never payloads.
+const recorder =
+  process.env.INT02_DIAGNOSTICS === "1"
+    ? createDiagnostics(resolve(root, "diagnostics.jsonl"))
+    : undefined;
+const closed = [];
 const diagnostics = { sqliteLocks: 0, staleSignals: 0, closedConnections: 0 };
 function countDiagnostics(data) {
   if (participant || process.env.INT02_SAVE_LOGS === "1")
@@ -96,11 +103,25 @@ function countDiagnostics(data) {
   ).length;
   leak ||= canaries.some((c) => line.includes(c));
 }
-function launch(binary, args, password = "") {
+function launch(name, binary, args, password = "") {
   const proc = spawn(binary, args, {
     env: { ...process.env, RUST_LOG: "error" },
   });
   children.add(proc);
+  if (recorder) {
+    recorder.note("launch", name);
+    recorder.log(name, proc.stdout);
+    recorder.log(name, proc.stderr);
+    proc.label = name;
+    closed.push(once(proc, "close"));
+    proc.once("exit", (code, signal) =>
+      recorder.note("exit", name, {
+        code,
+        signal,
+        deliberate: !!proc.stopping,
+      }),
+    );
+  }
   proc.stdin.end(password);
   proc.stdout.on("data", countDiagnostics);
   proc.stderr.on("data", countDiagnostics);
@@ -110,6 +131,8 @@ function launch(binary, args, password = "") {
 
 async function stop(proc) {
   if (!children.has(proc)) return;
+  proc.stopping = true;
+  recorder?.note("stop", proc.label);
   const done = once(proc, "exit");
   proc.kill("SIGTERM");
   const timeout = setTimeout(() => proc.kill("SIGKILL"), 5000);
@@ -120,6 +143,13 @@ async function stop(proc) {
 export async function cleanup() {
   await Promise.all([...children].map(stop));
   console.log("Local runtime diagnostic matches", diagnostics);
+  if (!recorder) return;
+  // Output can still be in the pipe after a process exits.
+  await Promise.race([Promise.all(closed), delay(2000)]);
+  console.log(
+    "Runtime diagnostics summary",
+    JSON.stringify(recorder.summary(canaries), null, 2),
+  );
 }
 
 export async function until(fn, reason, ms = 30000) {
@@ -133,10 +163,11 @@ export async function until(fn, reason, ms = 30000) {
 }
 
 let endpoint;
+let relays = 0;
 export async function network() {
   const p = await port();
   endpoint = "http://127.0.0.1:" + p;
-  const srv = launch("kitsune2-bootstrap-srv-iroh-relay", [
+  const srv = launch("relay-" + ++relays, "kitsune2-bootstrap-srv-iroh-relay", [
     "--listen",
     "127.0.0.1:" + p,
     "--quic-bind-addr",
@@ -155,6 +186,7 @@ export async function network() {
 export class Agent {
   signals = [];
   constructor(name) {
+    this.name = participant ?? name;
     this.dir = resolve(root, name);
     mkdirSync(this.dir, { recursive: true });
     this.password = secret(resolve(this.dir, "password"));
@@ -210,6 +242,7 @@ export class Agent {
       }),
     );
     this.proc = launch(
+      this.name,
       "holochain",
       ["--piped", "--config-path", config],
       this.password,
@@ -223,6 +256,7 @@ export class Agent {
       60000,
     );
     measure("startup", started);
+    recorder?.note("ready", this.name);
     this.seen.clear();
     this.online = false;
   }
@@ -303,15 +337,17 @@ export class Agent {
     await stop(this.proc);
   }
   call(fn_name, payload = null) {
-    return this.app.callZome(
-      {
-        role_name: "market",
-        zome_name: "rides",
-        fn_name,
-        payload,
-      },
-      30000,
-    );
+    const send = () =>
+      this.app.callZome(
+        {
+          role_name: "market",
+          zome_name: "rides",
+          fn_name,
+          payload,
+        },
+        30000,
+      );
+    return recorder ? recorder.call(this.name, fn_name, payload, send) : send();
   }
   dump() {
     return this.admin.dumpFullState({ cell_id: this.cell });
@@ -325,4 +361,5 @@ export async function sync(agents) {
     )
   ).flat();
   await Promise.all(agents.map((a) => a.admin.addAgentInfo({ agent_infos })));
+  recorder?.note("peer-exchange", "all");
 }

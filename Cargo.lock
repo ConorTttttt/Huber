@@ -327,6 +327,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "huber-geo"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "huber-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "int01"
 version = "0.1.0-alpha.1"
 dependencies = [
