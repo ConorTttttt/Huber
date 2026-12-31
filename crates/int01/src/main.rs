@@ -2,6 +2,7 @@
 //! participant's signature. Serialize the clock, Market and command outcomes together.
 mod agreement;
 mod authority;
+mod city;
 mod witness;
 use agreement::Registry;
 use authority::{Command, State, storage};
@@ -176,6 +177,9 @@ fn main() -> Result<()> {
         Some(_) => return Err("unknown mode".into()),
     }
 
+    if let Ok(name) = std::env::var("HUBER_CITY") {
+        city::select(&name)?;
+    }
     let server = Server::http("127.0.0.1:4317")?;
     let mut db =
         open(&std::env::var("INT01_DB").unwrap_or_else(|_| "int01-format2.sqlite".into()))?;
