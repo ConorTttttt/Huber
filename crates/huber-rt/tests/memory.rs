@@ -95,8 +95,10 @@ fn memory_does_not_grow_with_the_stream_or_the_number_of_past_rides() {
     let first = growth(|| assert_eq!(run(0..2_000), 5));
     let settled = LIVE.load(Relaxed);
     let later = growth(|| assert_eq!(run(2_000..12_000), 5));
+    // Read before printing, because the test runner stores what is printed.
+    let end = LIVE.load(Relaxed);
     println!("first 2,000 rides added at most {first} bytes, the next 10,000 {later}");
-    assert_eq!(LIVE.load(Relaxed), settled, "memory grew with past rides");
+    assert_eq!(end, settled, "memory grew with past rides");
     assert!(later < 1_024, "{later} bytes at once");
     w.clock.advance(400_000);
     assert_eq!(
