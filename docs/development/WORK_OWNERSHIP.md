@@ -8,12 +8,12 @@
 
 | Owner | Files | Must not |
 |---|---|---|
-| **AUTH-01** | `crates/huber-core`, `crates/int01`, `crates/huber-authority`, root `Cargo.toml` and `Cargo.lock`, `int02/bridge.mjs`, `int02/sec01/market.mjs`, `int02/sec01/fleet.sh` | Change v2 signed bytes |
+| **AUTH-01** | `crates/huber-core`, `crates/int01`, `crates/huber-authority`, root `Cargo.toml` and `Cargo.lock`, `int02/bridge.mjs`, `int02/sec01/market.mjs`, `int02/sec01/fleet.sh`. With #41 also `int02/authority.mjs`, `int02/command.mjs`, `int02/witness.mjs`, `int02/sec01/witness.mjs`, `int02/sec01/link.mjs` and the coordinator's `author` function | Change v2 signed bytes |
 | **GEO-02 benchmark** | `infra/geo-experimental`, `tools/geo-benchmark`, `fixtures/geo-02`, `GEO02_R05_REVIEW.md`, ADR-005 evidence | Add a provider to the application |
-| **GEO-02 adapter** | One new provider crate behind the `huber-geo` traits | Edit the Market or select the provider |
-| **SEC-02** | Signed statement library in a new crate, enrolment, SEC-02 documents, ADR-014, ADR-015 | Edit `crates/int01` without AUTH-01's agreement |
-| **GEO-03** | Presence and session types in a new crate, synthetic tests, `specs/GEO-03.md` | Change `PresenceStore`, or use real positions |
-| **RT-01** | Transport-neutral sample, grant and port types in a new crate, the holochain-moq audit, `specs/RT-01.md` | Touch booking state, or publish anything to the DHT |
+| **GEO-02 adapter** | `crates/huber-geo-providers`, behind the `huber-geo` traits | Edit the Market or select the provider |
+| **SEC-02** | Signed statement library `crates/huber-statements`, enrolment, SEC-02 documents, ADR-014, ADR-015 | Edit `crates/int01` without AUTH-01's agreement |
+| **GEO-03** | `crates/huber-presence`, synthetic tests, `specs/GEO-03.md` | Change `PresenceStore`, or use real positions |
+| **RT-01** | `crates/huber-rt`, the holochain-moq audit, `specs/RT-01.md` | Touch booking state, or publish anything to the DHT |
 | **REL-01** | `int02/runtime.mjs`, `int02/workload`, diagnostics, `int02/bootstrap-linux.sh`, `int02/package.json`, `.github/workflows/holochain.yml`. The coordinator, integrity zome and `int02/Cargo.lock` for a version upgrade only | Change versions while an AUTH-01 change to `int02/` is open |
 | **MOBILE-01** | `mobile/`, its workflow, ADR-016 | Link the Market into an app |
 | **Web demo** | `src/`, `package.json`, `bun.lock` | Decide bookings or prices |
@@ -44,4 +44,4 @@ The second pull request to merge resolves a conflict, by merging `main`. Do not 
 
 ## ADR numbers
 
-001 to 016 are on `main`. The next free number is **017**. Claim it by naming it in a draft pull request.
+001 to 016 are on `main`, and **017** is #41. The next free number is **018**. Claim it by naming it in a draft pull request.
