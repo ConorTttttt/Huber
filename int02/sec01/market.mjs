@@ -1,10 +1,16 @@
-// The authority accepts pinned client certificates, never browser bearers or Lair credentials.
+// A replaceable front end. It accepts pinned client certificates, never browser bearers or Lair
+// credentials, and relays to the witness. It holds no bookings, no signing key and no fallback:
+// what a participant did not sign, it cannot get committed.
 import { createServer } from "node:https";
 import { X509Certificate } from "node:crypto";
-import { spawn } from "node:child_process";
-import { createInterface } from "node:readline";
+import { existsSync } from "node:fs";
 import { read } from "./device.mjs";
 import { body, deny } from "./session.mjs";
+import { front } from "../authority.mjs";
+import { witness } from "./link.mjs";
+// An older layout kept bookings here. Dropping it silently would drop its holds.
+if (existsSync("/state/market.sqlite")) throw Error("Use fresh state");
+const market = front(witness);
 const roster = [1, 2, 3, 4, 5].map((slot) => {
   const entry = JSON.parse(read(slot));
   if (entry.slot !== slot || entry.market !== 1) deny();
@@ -14,44 +20,30 @@ const roster = [1, 2, 3, 4, 5].map((slot) => {
   };
 });
 if (new Set(roster.map((e) => e.fingerprint)).size !== 5) deny();
-const worker = spawn("../target/debug/int01", ["--sec01"], {
-  stdio: ["pipe", "pipe", "inherit"],
-});
-const lines = createInterface({ input: worker.stdout })[Symbol.asyncIterator]();
-async function rpc(data) {
-  worker.stdin.write(JSON.stringify(data) + "\n");
-  const result = JSON.parse((await lines.next()).value);
-  if (!result) throw Error("Worker failure");
-  return result;
-}
-await rpc(["/state/market.sqlite", roster.map((e) => e.agent), read("signer")]);
-function handle(peer, { slot, market, agent, path, command: c }) {
+function handle(peer, { slot, market: number, agent, path, command: signed }) {
   const device = roster.find((e) => e.fingerprint === peer.fingerprint256);
-  const suspended = JSON.parse(read("suspended"));
-  if (
-    !Array.isArray(suspended) ||
-    !suspended.every((x) => [1, 2, 3, 4, 5].includes(x))
-  )
-    throw Error("Invalid policy");
   if (
     !device ||
     slot !== device.slot ||
-    market !== 1 ||
-    device.agent !== agent ||
-    suspended.includes(slot)
+    number !== 1 ||
+    device.agent !== agent
   )
     deny();
   const approved = JSON.parse(read(slot));
   if (
     approved.slot !== slot ||
-    approved.market !== market ||
+    approved.market !== number ||
     approved.cert !== device.cert ||
     approved.agent !== agent
   )
     deny();
-  if (path === "check") return { version: 1 };
+  // The witness refuses a suspended participant.
+  if (path === "check")
+    return market("status/" + slot).then(() => ({ version: 1 }));
   const id = new RegExp("^" + slot + "-[a-f0-9-]{36}$");
   if (path === "command") {
+    // Turns away another slot's traffic early. Consent is the signature the witness checks.
+    const c = JSON.parse(signed?.command);
     if (c?.actor !== slot || c.market !== 1) deny();
     if (
       c.action === "Retain"
@@ -67,7 +59,7 @@ function handle(peer, { slot, market, agent, path, command: c }) {
     )
   )
     deny();
-  return rpc(["/v1/" + path, c ? JSON.stringify(c) : "", suspended]);
+  return market(path, signed);
 }
 let queue = Promise.resolve();
 createServer(
