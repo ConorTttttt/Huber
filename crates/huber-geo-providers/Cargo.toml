@@ -1,0 +1,19 @@
+[package]
+name = "huber-geo-providers"
+version = "0.1.0-alpha.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+huber-core = { path = "../huber-core" }
+huber-geo = { path = "../huber-geo" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+# No TLS, proxy, cookie or compression support. Providers are on loopback or a private network.
+ureq = { version = "3.6.1", default-features = false }
+# ureq writes the query string, which holds the point or address, at trace level. These features
+# compile trace logging out of the whole program, so no logger can turn it on.
+log = { version = "0.4", features = ["max_level_debug", "release_max_level_debug"] }
+
+# Its own workspace and lock until the integration owner adds it to the root members.
+[workspace]

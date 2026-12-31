@@ -1,0 +1,77 @@
+# Real Valhalla on real Valencia roads, called through the Rust adapter. Downloads a 142 MB
+# public map that Geofabrik later deletes, so it is never a required check.
+name: GEO-02 adapter smoke test (manual)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/geo-adapters-smoke.yml
+      - crates/huber-geo-providers/src/valhalla.rs
+      - crates/huber-geo-providers/examples/smoke.rs
+permissions:
+  contents: read
+concurrency:
+  group: geo-adapters-smoke-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # The provider stack and Valencia trips are still in review in #31. Use the checkout once merged.
+  STACK_COMMIT: 4897f505492513b237418eac2384c24a67923d14
+  GEO_AREA: valencia
+
+jobs:
+  valhalla:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Take the provider stack from its pinned commit
+        run: |
+          echo "GEO_STATE_DIR=$RUNNER_TEMP/geo" >> "$GITHUB_ENV"
+          echo "STACK=$RUNNER_TEMP/stack" >> "$GITHUB_ENV"
+          git fetch --quiet --depth 1 origin "$STACK_COMMIT"
+          git worktree add --quiet --detach "$RUNNER_TEMP/stack" "$STACK_COMMIT"
+      - name: Build the adapter
+        working-directory: crates/huber-geo-providers
+        run: |
+          rustup toolchain install
+          cargo build --locked --example smoke
+          echo "SMOKE=$PWD/target/debug/examples/smoke" >> "$GITHUB_ENV"
+      - name: Start Valhalla on the pinned map
+        working-directory: ${{ runner.temp }}/stack/infra/geo-experimental
+        run: |
+          ./setup.sh routing
+          docker compose -f compose.experimental.yaml up -d --wait --wait-timeout 900 valhalla
+          cat "$GEO_STATE_DIR/input/valencia.json"
+      - name: Ask the same trips with separate Python code
+        working-directory: ${{ runner.temp }}/stack/tools/geo-benchmark
+        run: |
+          python3 benchmark-routing.py --provider valhalla --endpoint http://127.0.0.1:18002 \
+            --engine-version 3.9.3 --dataset-version valencia-261201 \
+            --pbf-sha256 "$(jq -r .sha256 "$GEO_STATE_DIR/input/valencia.json")" --profile-evidence "$STACK_COMMIT" \
+            --fixtures "$STACK/fixtures/geo-02/valencia" --json "$RUNNER_TEMP/report.json" || test $? -eq 1
+          python3 export-contract.py "$RUNNER_TEMP/report.json" \
+            --fixtures "$STACK/fixtures/geo-02/valencia" > "$RUNNER_TEMP/routes.jsonl"
+          wc -l < "$RUNNER_TEMP/routes.jsonl"
+      - name: Ask through the adapter and the Market rules
+        run: |
+          for snap in 50 250; do
+            echo "snap limit $snap m"
+            "$SMOKE" routes 127.0.0.1:18002 -0.51 39.42 -0.29 39.53 "$snap" < "$RUNNER_TEMP/routes.jsonl"
+          done
+      - name: Stop and restart the provider
+        working-directory: ${{ runner.temp }}/stack/infra/geo-experimental
+        run: |
+          docker compose -f compose.experimental.yaml stop valhalla
+          if "$SMOKE" routes 127.0.0.1:18002 -0.51 39.42 -0.29 39.53 250 < "$RUNNER_TEMP/routes.jsonl"; then exit 1; fi
+          docker compose -f compose.experimental.yaml up -d --wait valhalla
+          "$SMOKE" routes 127.0.0.1:18002 -0.51 39.42 -0.29 39.53 250 < "$RUNNER_TEMP/routes.jsonl"
+      - name: Look for coordinates in Valhalla's log
+        working-directory: ${{ runner.temp }}/stack/infra/geo-experimental
+        run: |
+          docker compose -f compose.experimental.yaml logs --no-color valhalla |
+            sed -E 's/[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+//g' > "$RUNNER_TEMP/valhalla.log"  # Seconds look like latitudes.
+          jq -r '.from, .to | "\(.lat)", "\(.lon)"' "$RUNNER_TEMP/routes.jsonl" | sort -u > "$RUNNER_TEMP/points"
+          wc -l < "$RUNNER_TEMP/valhalla.log"
+          if grep -q -F -f "$RUNNER_TEMP/points" "$RUNNER_TEMP/valhalla.log"; then echo "coordinates found"; exit 1; fi
