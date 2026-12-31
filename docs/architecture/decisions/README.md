@@ -15,6 +15,13 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [009](ADR-009-participant-custody.md) | Participant containers, device revocation and loss handling | Proposed |
 | [010](ADR-010-main01-baseline.md) | Consolidate the application by merge, keep experiments pinned | Accepted |
 | [011](ADR-011-booking-holds.md) | Classify booking holds in core | Proposed |
+| [012](ADR-012-runtime-diagnostics.md) | Opt-in runtime diagnostics that never record content | Proposed |
+| [013](ADR-013-signed-authority-head.md) | Sign one linked head per authority commit | Proposed |
+| [014](ADR-014-independent-custody.md) | Human-approved recovery under one booking authority | Proposed |
+| [015](ADR-015-enrolment-rules.md) | Rules for enrolling independent participants | Accepted |
+| [016](ADR-016-mobile-ffi.md) | UniFFI over a read-only mobile library | Proposed |
+
+The next free number is **017**. Add the row here in a separate documentation change after an ADR merges, so that feature branches do not conflict. Numbers inside research reports are the reports' own and do not refer to this table.
 
 ## Decision lifecycle
 
