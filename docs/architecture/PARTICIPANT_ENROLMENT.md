@@ -75,7 +75,7 @@ One person can still enrol twice with fresh keys, and so avoid a hold. Cryptogra
 | Event | Required proof | Independent approval |
 |---|---|---|
 | **Renew** before expiry, same device | Agent, old device and new device keys | Not needed. [ADR-015](decisions/ADR-015-enrolment-rules.md) |
-| **Replace** a lost, expired or exposed device key | Agent and new device keys | Required |
+| **Replace** a lost, expired or exposed device key | Agent and new device keys | Required. One approver proposed, [D20](SEC02_OPEN_DECISIONS.md) |
 | **Suspend** | Any one of: the participant's agent or recovery key, the Market operator's [suspend key](SEC02_MESSAGE_FORMATS.md#operator-suspension), an approver | Not needed |
 | **Reinstate** | Approver signature and the next standing sequence | Required |
 
