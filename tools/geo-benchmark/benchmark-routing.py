@@ -25,7 +25,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "geo-02"
-PROFILES = {"osrm": "driving", "valhalla": "auto", "graphhopper": "car", "huber": "car"}
+PROFILES = {"osrm": "driving", "valhalla": "auto", "graphhopper": "car", "huber": "auto"}
 LOCAL = {
     "osrm": "http://127.0.0.1:5000",
     "valhalla": "http://127.0.0.1:8002",
@@ -44,6 +44,33 @@ STATUSES = ("PASSED", "FAILED", "SKIPPED", "UNEXECUTED")
 MAX_BODY = 8 * 1024 * 1024
 U32_MAX = 2**32 - 1
 GEOMETRY_ENDPOINT_TOLERANCE_M = 2
+
+# Huber facade contract: contracts/geo-02 in PR #18. The tests compare these values with the
+# contract samples copied to fixtures/geo-02/contract.
+HUBER_PROFILES = ("auto", "taxi")
+HUBER_MARKETPLACE = "1"  # sheet.market in fixtures/lancaster.json
+HUBER_REQUEST = {"route": ("from", "to"), "search": ("text", "area"), "reverse": ("point",)}
+HUBER_SUCCESS = {
+    "route": {"marketplace_id", "road_distance_metres", "estimated_duration_seconds",
+              "from_snap", "to_snap", "geometry", "provider", "routing_profile"},
+    "search": {"marketplace_id", "results", "provider"},
+    "reverse": {"marketplace_id", "result", "provider"},
+}
+HUBER_ERRORS = {
+    400: ("invalid_request", "invalid_coordinates"),
+    401: ("authentication_failed",),
+    403: ("authorisation_failed",),
+    413: ("payload_too_large",),
+    415: ("unsupported_media_type",),
+    422: ("outside_service_area", "identical_endpoints", "excessive_snap_distance", "no_route"),
+    429: ("rate_limited",),
+    502: ("malformed_response", "provider_authentication_failed", "provider_authorisation_failed"),
+    503: ("provider_unavailable", "provider_rate_limited"),
+    504: ("timeout",),
+}
+HUBER_MAX_POINTS = 10_000
+HUBER_MAX_RESULTS = 20
+HUBER_ENDPOINT_TOLERANCE_DEG = Decimal("0.0000005")
 
 
 class Rejected(ValueError):
@@ -126,6 +153,17 @@ def point(value):
     return [float(v) for v in value]
 
 
+def named_point(value):
+    """The facade's {lat, lon} object, returned in the harness's [longitude, latitude] order."""
+    if not isinstance(value, dict) or set(value) != {"lat", "lon"}:
+        raise ValueError("expected a point with lat and lon")
+    return point([value["lon"], value["lat"]])
+
+
+def fixture_point(value):
+    return named_point(value) if isinstance(value, dict) else point(value)
+
+
 def haversine_m(a, b):
     lon1, lat1 = map(math.radians, a)
     lon2, lat2 = map(math.radians, b)
@@ -147,19 +185,22 @@ def line_string(value):
     return {"type": "LineString", "coordinates": coords}
 
 
-def decode_polyline(encoded, precision):
+def polyline_points(encoded, precision, canonical=False):
+    """Decode positions. The contract also requires canonical deltas of at most six groups."""
     if not isinstance(encoded, str) or precision not in (5, 6):
         raise ValueError("invalid encoded polyline")
     values = []
     current = shift = 0
     for char in encoded:
         byte = ord(char) - 63
-        if not 0 <= byte <= 63 or shift >= 35:
+        if not 0 <= byte <= 63 or shift >= (30 if canonical else 35):
             raise ValueError("invalid polyline character or delta")
         current |= (byte & 31) << shift
         if byte & 32:
             shift += 5
             continue
+        if canonical and shift and byte == 0:
+            raise ValueError("non-minimal polyline delta")
         values.append(~(current >> 1) if current & 1 else current >> 1)
         current = shift = 0
     if shift or len(values) % 2:
@@ -171,7 +212,11 @@ def decode_polyline(encoded, precision):
         lat += dlat
         lon += dlon
         coords.append(point([lon / scale, lat / scale]))
-    return line_string({"type": "LineString", "coordinates": coords})
+    return coords
+
+
+def decode_polyline(encoded, precision):
+    return line_string({"type": "LineString", "coordinates": polyline_points(encoded, precision)})
 
 
 def metric(value, scale=1, integer=False):
@@ -220,6 +265,7 @@ def request(ep, method, path, body, timeout, observation):
         conn.request(method, ep.prefix + path, body, headers)
         with conn.getresponse() as response:
             observation["http_status"] = response.status
+            observation["headers"] = response.headers
             raw = response.read(MAX_BODY + 1)
         if time.monotonic() >= deadline:
             raise TimeoutError
@@ -247,19 +293,38 @@ def profile_name(provider, profile):
     value = profile or PROFILES[provider]
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", value):
         raise ValueError("invalid profile name")
-    if provider in ("valhalla", "huber") and value != PROFILES[provider]:
+    allowed = {"valhalla": (PROFILES["valhalla"],), "huber": HUBER_PROFILES}.get(provider)
+    if allowed and value not in allowed:
         raise ValueError("the comparison uses the passenger-car profile")
     return value
 
 
-def route_request(provider, profile, params):
+def marketplace_id(value):
+    if (not isinstance(value, str) or not re.fullmatch(r"0|[1-9][0-9]{0,19}", value) or
+            int(value) >= 2**64):
+        raise ValueError("marketplace ID must be a canonical decimal u64 string")
+    return value
+
+
+def huber_request(params, marketplace):
+    """Send only contract fields. Malformed fixture values pass through for the facade to reject."""
+    operation = params.get("operation", "route")
+    if operation not in HUBER_REQUEST:
+        raise ValueError("unsupported Huber operation")
+    body = {"marketplace_id": marketplace}
+    for field in HUBER_REQUEST[operation]:
+        if field in params:
+            value = params[field]
+            if field in ("from", "to", "point") and isinstance(value, list) and len(value) == 2:
+                value = {"lat": value[1], "lon": value[0]}
+            body[field] = value
+    return "POST", "/v1/geo/" + operation, body
+
+
+def route_request(provider, profile, params, marketplace=HUBER_MARKETPLACE):
     if provider == "huber":
-        operation = params.get("operation", "route")
-        if operation not in ("route", "search", "reverse"):
-            raise ValueError("unsupported Huber operation")
-        return "POST", "/v1/" + ("route" if operation == "route" else "geocode/" + operation), {
-            **{k: v for k, v in params.items() if k != "operation"}, "profile": profile
-        }
+        # Market configuration selects the profile, so the contract has no profile field here.
+        return huber_request(params, marketplace)
     a, b = [point(params[key]) for key in ("from", "to")]
     if provider == "osrm":
         coordinates = ";".join(f"{lon},{lat}" for lon, lat in (a, b))
@@ -274,21 +339,140 @@ def route_request(provider, profile, params):
     }
 
 
-def huber_envelope(status, data):
-    if type(data.get("ok")) is not bool:
-        raise Rejected("response_validation", "INVALID_HUBER_ENVELOPE")
-    if data["ok"]:
-        if status != 200 or set(data) != {"ok", "result"} or not isinstance(data["result"], dict):
+def huber_headers(status, headers):
+    if (headers.get("Cache-Control") or "").strip().lower() != "no-store":
+        raise Rejected("response_validation", "MISSING_NO_STORE")
+    if status == 401 and not (headers.get("WWW-Authenticate") or "").strip():
+        raise Rejected("response_validation", "MISSING_AUTH_CHALLENGE")
+
+
+def huber_error_codes(status, operation):
+    if status == 422 and operation != "route":
+        return ("outside_service_area",)
+    return HUBER_ERRORS.get(status, ())
+
+
+def huber_envelope(status, data, operation):
+    if status == 200:
+        if set(data) != HUBER_SUCCESS[operation]:
             raise Rejected("response_validation", "INVALID_HUBER_ENVELOPE")
-        return data["result"]
+        return data
     error = data.get("error")
-    if (not 400 <= status < 600 or set(data) != {"ok", "error"} or
-            not isinstance(error, dict) or set(error) != {"code", "message"} or
+    if (set(data) != {"error"} or not isinstance(error, dict) or set(error) != {"code"} or
             not isinstance(error["code"], str) or
-            not re.fullmatch(r"[A-Z][A-Z0-9_]*", error["code"]) or
-            not isinstance(error["message"], str) or not error["message"].strip()):
+            error["code"] not in huber_error_codes(status, operation)):
         raise Rejected("response_validation", "INVALID_HUBER_ENVELOPE")
     raise Rejected("huber", error["code"])
+
+
+def huber_metadata(data, metadata):
+    """Check the shared response fields and return the provider block."""
+    provider = data["provider"]
+    fields = ("id", "software_version", "map_dataset_version")
+    if (not isinstance(provider, dict) or set(provider) != {*fields, "map_attribution"} or
+            any(not isinstance(value, str) for value in provider.values()) or
+            any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}", provider[key])
+                for key in fields) or
+            len(provider["map_attribution"]) > 512 or not provider["map_attribution"].strip() or
+            data["marketplace_id"] != metadata.get("marketplace_id", HUBER_MARKETPLACE) or
+            provider["software_version"] != metadata.get("engine_version") or
+            provider["map_dataset_version"] != metadata.get("dataset_version") or
+            "routing_profile" in data and
+            data["routing_profile"] != metadata.get("profile", PROFILES["huber"])):
+        raise Rejected("response_validation", "MISSING_OR_MISMATCHED_METADATA")
+    return provider
+
+
+def huber_geometry(value):
+    if not isinstance(value, dict) or set(value) != {"format", "value"}:
+        raise ValueError("expected geometry format and value")
+    shape = value["value"]
+    if value["format"] == "polyline6":
+        if not isinstance(shape, str) or len(shape) > 12 * HUBER_MAX_POINTS:
+            raise ValueError("invalid polyline6 value")
+        coords = polyline_points(shape, 6, canonical=True)
+    elif value["format"] == "geojson":
+        if (not isinstance(shape, dict) or set(shape) != {"type", "coordinates"} or
+                shape["type"] != "LineString" or not isinstance(shape["coordinates"], list)):
+            raise ValueError("expected a GeoJSON LineString")
+        coords = shape["coordinates"]
+        for position in coords:
+            point(position)
+    else:
+        raise ValueError("unknown geometry format")
+    if not 2 <= len(coords) <= HUBER_MAX_POINTS:
+        raise ValueError("geometry point count outside the contract")
+    return coords
+
+
+def normalize_huber_route(data, metadata):
+    huber_metadata(data, metadata)
+    try:
+        metres, metres_int = metric(data["road_distance_metres"], integer=True)
+        seconds, seconds_int = metric(data["estimated_duration_seconds"], integer=True)
+    except ValueError as error:
+        raise Rejected("response_validation", "INVALID_OR_MISSING_METRICS") from error
+    snaps = [data["from_snap"], data["to_snap"]]
+    try:
+        for snap in snaps:
+            if not isinstance(snap, dict) or set(snap) != {"point", "snap_distance_metres"}:
+                raise ValueError("invalid snapped endpoint")
+            distance = snap["snap_distance_metres"]
+            if type(distance) is not int or not 0 <= distance <= U32_MAX:
+                raise ValueError("invalid snap distance")
+        snapped = [named_point(snap["point"]) for snap in snaps]
+    except ValueError as error:
+        raise Rejected("response_validation", "INVALID_SNAPPED_WAYPOINTS") from error
+    try:
+        coords = huber_geometry(data["geometry"])
+    except ValueError as error:
+        raise Rejected("response_validation", "INVALID_GEOMETRY") from error
+    for position, snap in zip((coords[0], coords[-1]), snaps):
+        for actual, expected in zip(position, (snap["point"]["lon"], snap["point"]["lat"])):
+            if abs(Decimal(str(actual)) - Decimal(str(expected))) > HUBER_ENDPOINT_TOLERANCE_DEG:
+                raise Rejected("response_validation", "GEOMETRY_ENDPOINT_MISMATCH")
+    return {
+        "metres": metres_int, "travel_seconds": seconds_int,
+        "native_metres": metres, "native_seconds": seconds,
+        "geometry": {"type": "LineString", "coordinates": [point(p) for p in coords]},
+        "snapped_endpoints": snapped, "snap_evidence": "huber_snapped_endpoints",
+        "reported_snap_distances_m": [snap["snap_distance_metres"] for snap in snaps],
+    }
+
+
+def normalize_lookup(operation, data, metadata):
+    huber_metadata(data, metadata)
+    if operation == "search":
+        matches = data["results"]
+    else:
+        matches = [] if data["result"] is None else [data["result"]]
+    try:
+        if not isinstance(matches, list) or len(matches) > HUBER_MAX_RESULTS:
+            raise ValueError("invalid result list")
+        results = []
+        for match in matches:
+            if (not isinstance(match, dict) or set(match) != {"point", "label"} or
+                    not isinstance(match["label"], str) or len(match["label"]) > 512 or
+                    not match["label"].strip()):
+                raise ValueError("invalid labelled point")
+            results.append({"point": named_point(match["point"]), "label": match["label"]})
+    except ValueError as error:
+        raise Rejected("response_validation", "INVALID_LOOKUP_RESULT") from error
+    return {"results": results}
+
+
+def assert_lookup(lookup, params, assertions):
+    area = params.get("area")
+    if area and any(
+        not (area["west"] <= lon <= area["east"] and area["south"] <= lat <= area["north"])
+        for lon, lat in (match["point"] for match in lookup["results"])
+    ):
+        raise Rejected("assertion", "RESULT_OUTSIDE_AREA")
+    count = len(lookup["results"])
+    if not assertions.get("min_results", 0) <= count <= assertions.get(
+        "max_results", HUBER_MAX_RESULTS
+    ):
+        raise Rejected("assertion", "RESULT_COUNT")
 
 
 def provider_error(provider, status, data):
@@ -305,7 +489,7 @@ def provider_error(provider, status, data):
                 raise Rejected("provider", detail.removeprefix(prefix))
 
 
-def response_data(provider, status, raw):
+def response_data(provider, status, raw, operation="route"):
     if status != 200 and (provider != "huber" and status != 400):
         raise Rejected("transport", f"HTTP_{status}")
     try:
@@ -315,14 +499,14 @@ def response_data(provider, status, raw):
     if not isinstance(data, dict):
         raise Rejected("response_validation", "INCORRECT_RESPONSE_TYPE")
     if provider == "huber":
-        return huber_envelope(status, data)
+        return huber_envelope(status, data, operation)
     provider_error(provider, status, data)
     if status != 200:
         raise Rejected("transport", f"HTTP_{status}")
     return data
 
 
-def native_route(provider, data, metadata):
+def native_route(provider, data):
     """Read provider-native response fields. Coordinates are normalized afterward."""
     if provider == "osrm":
         if data.get("code") != "Ok":
@@ -345,30 +529,26 @@ def native_route(provider, data, metadata):
         coords = geometry["coordinates"]
         return (trip["summary"]["length"], trip["summary"]["time"], 1000, 1, geometry,
                 [coords[0], coords[-1]], "valhalla_routed_shape_endpoints")
-    if provider == "graphhopper":
-        if "message" in data:
-            raise Rejected("response_validation", "INVALID_ROUTE_STATUS")
-        route = data["paths"][0]
-        waypoints = route.get("snapped_waypoints")
-        snapped = waypoints.get("coordinates") if isinstance(waypoints, dict) and (
-            waypoints.get("type") == "LineString"
-        ) else None
-        return (route["distance"], route["time"], 1, Decimal("0.001"),
-                route.get("points"), snapped, "graphhopper_snapped_waypoints")
-    for field in ("engine_version", "dataset_version", "pbf_sha256"):
-        if not metadata.get(field) or data.get(field) != metadata[field]:
-            raise Rejected("response_validation", "MISSING_OR_MISMATCHED_METADATA")
-    return (data["metres"], data["travel_seconds"], 1, 1, data.get("geometry"),
-            data.get("snapped_endpoints"), "huber_snapped_endpoints")
+    if "message" in data:
+        raise Rejected("response_validation", "INVALID_ROUTE_STATUS")
+    route = data["paths"][0]
+    waypoints = route.get("snapped_waypoints")
+    snapped = waypoints.get("coordinates") if isinstance(waypoints, dict) and (
+        waypoints.get("type") == "LineString"
+    ) else None
+    return (route["distance"], route["time"], 1, Decimal("0.001"),
+            route.get("points"), snapped, "graphhopper_snapped_waypoints")
 
 
 def normalize_route(provider, data, metadata):
+    if provider == "huber":
+        return normalize_huber_route(data, metadata)
     try:
         distance, duration, dscale, tscale, geometry, snaps, source = native_route(
-            provider, data, metadata
+            provider, data
         )
-        metres, metres_int = metric(distance, dscale, provider == "huber")
-        seconds, seconds_int = metric(duration, tscale, provider == "huber")
+        metres, metres_int = metric(distance, dscale)
+        seconds, seconds_int = metric(duration, tscale)
     except (KeyError, IndexError, TypeError, AttributeError, ValueError, ArithmeticError) as error:
         if isinstance(error, Rejected):
             raise
@@ -391,7 +571,7 @@ def normalize_route(provider, data, metadata):
 
 
 def assert_route(route, params, assertions, max_snap_m):
-    a, b = (point(params[key]) for key in ("from", "to"))
+    a, b = (fixture_point(params[key]) for key in ("from", "to"))
     snaps = route["snapped_endpoints"]
     coords = route["geometry"]["coordinates"]
     if max(haversine_m(coords[0], snaps[0]), haversine_m(coords[-1], snaps[1])) > (
@@ -405,7 +585,7 @@ def assert_route(route, params, assertions, max_snap_m):
     ):
         raise Rejected("assertion", "SNAP_ENDPOINT_ORDER")
     limit = assertions.get("max_snap_m", max_snap_m)
-    if max(offsets) > limit:
+    if max(offsets + route.get("reported_snap_distances_m", [])) > limit:
         raise Rejected("assertion", "SNAP_DISTANCE_EXCEEDED")
 
 
@@ -447,12 +627,20 @@ def read_fixtures(directory):
         ):
             raise ValueError(f"{identifier}: invalid fault mode")
         expected = case["expected"]
-        if expected["status"] not in ("route", "rejected"):
+        operation = case["params"].get("operation", "route")
+        if operation not in HUBER_REQUEST:
+            raise ValueError(f"{identifier}: unknown operation")
+        success = "route" if operation == "route" else "lookup"
+        if expected["status"] not in (success, "rejected"):
             raise ValueError(f"{identifier}: unknown expected result")
         if expected["status"] == "rejected" and (not expected.get("errors") or any(
             not e.get("code") or not e.get("scope") for e in expected["errors"]
         )):
             raise ValueError(f"{identifier}: missing expected error codes")
+        if any(e["scope"] == "huber" and
+               e["code"] not in huber_error_codes(e.get("http_status"), operation)
+               for e in expected.get("errors", [])):
+            raise ValueError(f"{identifier}: Huber error is not in the GEO-02 contract")
         limit = case["assertions"].get("max_snap_m")
         if limit is not None and (not numeric(limit) or limit < 0):
             raise ValueError(f"{identifier}: invalid snap limit")
@@ -535,7 +723,7 @@ def run_case(case, phase, iteration, config, mock_ports):
         "phase": phase, "iteration": iteration, "provider": provider, "metadata": meta,
         "expected": case["expected"], "outcome": "UNEXECUTED", "observed_status": None,
         "error_scope": None, "error_code": None, "http_status": None, "latency_ms": None,
-        "route": None, "reason": None, "observed_provider_metadata": {},
+        "route": None, "lookup": None, "reason": None, "observed_provider_metadata": {},
     }
     if case.get("pending"):
         row["reason"] = case["pending"]
@@ -559,25 +747,40 @@ def run_case(case, phase, iteration, config, mock_ports):
         row["reason"] = "provider endpoint not selected"
         return row
     params = case["params"]
-    method, path, body = route_request(provider, meta["profile"], params)
+    operation = params.get("operation", "route")
+    method, path, body = route_request(
+        provider, meta["profile"], params, meta.get("marketplace_id", HUBER_MARKETPLACE)
+    )
+    observation = {}
     timeout = case["params"].get("mock_timeout_s", 2) if direct else config["timeout"]
     start = time.perf_counter_ns()
     try:
-        status, raw = request(ep, method, path, body, timeout, row)
-        data = response_data(provider, status, raw)
-        row["route"] = normalize_route(provider, data, meta)
+        status, raw = request(ep, method, path, body, timeout, observation)
+        if provider == "huber":
+            huber_headers(status, observation["headers"])
+        data = response_data(provider, status, raw, operation)
+        if operation == "route":
+            row["route"] = normalize_route(provider, data, meta)
+        else:
+            row["lookup"] = normalize_lookup(operation, data, meta)
         if provider == "osrm" and isinstance(data.get("data_version"), str):
             row["observed_provider_metadata"]["data_version"] = data["data_version"]
         if provider == "huber":
             row["observed_provider_metadata"] = {
-                key: data[key] for key in ("engine_version", "dataset_version", "pbf_sha256")
+                key: data[key] for key in ("marketplace_id", "provider", "routing_profile")
+                if key in data
             }
-        assert_route(row["route"], params, case["assertions"], config["max_snap_m"])
-        row["observed_status"] = "route"
+        if operation == "route":
+            assert_route(row["route"], params, case["assertions"], config["max_snap_m"])
+            row["observed_status"] = "route"
+        else:
+            assert_lookup(row["lookup"], params, case["assertions"])
+            row["observed_status"] = "lookup"
     except Rejected as error:
         row["observed_status"] = "rejected"
         row["error_scope"], row["error_code"] = error.scope, error.code
     finally:
+        row["http_status"] = observation.get("http_status")
         row["latency_ms"] = (time.perf_counter_ns() - start) / 1e6
     row["outcome"] = grade(case["expected"], row["observed_status"], row["error_scope"],
                            row["error_code"], row["http_status"])
@@ -607,7 +810,7 @@ def repeatability(rows):
         signatures = {
             json.dumps([r[key] for key in (
                 "observed_status", "error_scope", "error_code", "http_status", "route",
-                "observed_provider_metadata"
+                "lookup", "observed_provider_metadata"
             )], sort_keys=True, allow_nan=False)
             for r in group
         }
@@ -627,6 +830,9 @@ def summarize(rows):
         "correctness_rate": counts["PASSED"] / attempted if attempted else None,
         "successful_route_latency_ms": percentiles(
             r["latency_ms"] for r in rows if r["observed_status"] == "route" and r["outcome"] == "PASSED"
+        ),
+        "successful_lookup_latency_ms": percentiles(
+            r["latency_ms"] for r in rows if r["observed_status"] == "lookup" and r["outcome"] == "PASSED"
         ),
         "rejection_or_error_latency_ms": percentiles(
             r["latency_ms"] for r in rows if r["observed_status"] == "rejected" or r["outcome"] == "FAILED"
@@ -705,7 +911,7 @@ def write_csv(stream, rows):
     fields = [
         "id", "category", "layer", "fault_mode", "metrics_verification", "phase", "iteration",
         "provider", "metadata", "expected", "outcome", "observed_status", "error_scope",
-        "error_code", "http_status", "latency_ms", "route", "reason", "observed_provider_metadata",
+        "error_code", "http_status", "latency_ms", "route", "lookup", "reason", "observed_provider_metadata",
         "engine_version", "dataset_version", "pbf_sha256", "metres", "travel_seconds",
         "native_metres", "native_seconds",
     ]
@@ -764,9 +970,13 @@ def configuration(args):
             "profile_evidence": args.profile_evidence, "profile_intent": "passenger_car",
             "source": "operator", "endpoint": args.endpoint or LOCAL[args.provider],
         }
+        if args.provider == "huber":
+            meta["marketplace_id"] = marketplace_id(args.marketplace_id or HUBER_MARKETPLACE)
+        elif args.marketplace_id is not None:
+            raise ValueError("--marketplace-id applies only to the Huber provider")
     elif any((args.endpoint, args.allow_private_staging, args.profile, args.engine_version,
               args.dataset_version, args.profile_evidence, args.pbf, args.pbf_sha256,
-              args.provider_pid is not None)):
+              args.provider_pid is not None, args.marketplace_id is not None)):
         raise ValueError("provider options require --provider")
     return {
         "endpoint": ep, "provider": args.provider, "metadata": meta,
@@ -782,6 +992,8 @@ def main(argv=None):
     parser.add_argument("--endpoint")
     parser.add_argument("--allow-private-staging", action="store_true")
     parser.add_argument("--profile")
+    parser.add_argument("--marketplace-id",
+                        help=f"Huber marketplace, a decimal u64 (default {HUBER_MARKETPLACE})")
     parser.add_argument("--profile-evidence", help="provenance for passenger-car graph/cost configuration")
     parser.add_argument("--engine-version")
     parser.add_argument("--dataset-version")

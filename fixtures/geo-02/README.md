@@ -11,11 +11,17 @@ Each line in a `*-cases.jsonl` file is one case with its own ID, directed reques
 | Outside service area | 1 | Destination and boundary are unresolved. Huber layer only. |
 | Snap-distance boundary | 3 | Below, exactly at and above the chosen limit. Geographic points and policy are unresolved. Numeric limit behavior is covered in unit tests. |
 | Identical endpoints | 1 | Exact repeated demo coordinate, proposed Huber rejection. |
-| Invalid coordinates | 9 | Latitude/longitude bounds, booleans, text, null and arity. Proposed Huber rejections. NaN and Infinity are covered as malformed provider responses. |
-| Geocoding edges | 5 | Empty and whitespace searches, invalid reversal, and pending ambiguity and no-match cases. |
+| Invalid coordinates | 9 | Latitude/longitude bounds, booleans, text, null, a missing latitude and an extra field. Out-of-range values expect `invalid_coordinates`. The contract does not say which 400 code covers a wrong type or shape, so those cases also accept `invalid_request`. NaN and Infinity are covered as malformed provider responses. |
+| Geocoding edges | 5 | Empty and whitespace searches, invalid reversal, and pending ambiguity and no-match cases. The contract treats both pending cases as successful lookups. |
 | Direct mock faults | 14 | Runnable locally. Covers transport and response handling in the benchmark. |
-| Real adapter-through-upstream faults | 14 | Pending real Huber adapter, agreed errors and isolated fault routing. |
+| Real adapter-through-upstream faults | 14 | Pending real Huber adapter and isolated fault routing. |
 | **Total** | **161** | **110 distinct directed trip candidates, 23 geographic/application edge cases, 28 fault cases.** |
+
+## Contract samples
+
+[`contract/`](contract/) holds unmodified copies of `positive.json` and `negative.json` from `contracts/geo-02/fixtures` at commit `d3dec879233d7538c8f65cb325fef8023dce84cf` ([PR #18](https://github.com/ConorTttttt/Huber/pull/18)). They let the harness tests run before that PR merges. Once both are in one checkout, a test fails if the copies differ from the originals. Update the copies together with the contract.
+
+Huber application cases use the contract's `{"lat", "lon"}` points. Their search area is the synthetic box from the contract sample and is not an approved service area.
 
 ## Coordinate provenance
 
@@ -35,7 +41,7 @@ The existing [Lancaster fare fixture](../lancaster.json) holds a PriceSheet, Met
 | Pinned PBF, provider builds, profile manifests and real local endpoints | Zero live-provider trips verified. Demo anchors can yield distant snaps, shared road access or no route. |
 | Directed road constraints, bridge approaches and disconnected points from a reviewed graph | One-way, bridge and unreachable behavior is unverified. Add exact references and matching assertions before enabling. |
 | Snap policy and sufficiently controlled pickup/access coordinates | Geographic snap boundary coverage is unexecuted. |
-| Huber route/geocoding shim, agreed error codes and genuine upstream wiring | Application validation and intermediary failure mapping are unexecuted. The codes and HTTP statuses are fixture proposals. |
-| Pinned address index and reviewed geocoding behavior | Address ambiguity and no-match expectations remain pending. |
+| Huber route/geocoding adapter and genuine upstream wiring | Application validation and intermediary failure mapping are unexecuted. The codes and HTTP statuses follow the draft contract. |
+| Pinned address index, approved search area and reviewed geocoding behavior | Address ambiguity and no-match expectations remain pending. |
 | Independent distance/time ledger and predeclared comparison thresholds | No acceptance, accuracy, or provider-selection claims. See the [reference procedure](../../tools/geo-benchmark/README.md#independent-reference-and-straight-line-baseline). |
 | Original Gemini test cases and R05 | The original cases were unavailable. This fixture set was constructed from repository evidence and deliberate synthetic cases. |
