@@ -16,7 +16,16 @@ Merged since the first snapshot: #14 to #19, #22 to #24 and #26. That covers AUT
 | [#29](https://github.com/ConorTttttt/Huber/pull/29) | MOBILE-01 feasibility | `claude/mobile01-ffi-feasibility` | `mobile/diagnostics`, one workflow |
 | [#30](https://github.com/ConorTttttt/Huber/pull/30) | REL-01 package 2: repeatable workload | `claude/rel01-wp02-workload` | `int02/runtime.mjs`, `int02/workload`, workflows |
 | [#31](https://github.com/ConorTttttt/Huber/pull/31) | GEO-02 package 3: provider benchmark, moving to Valencia | `claude/project-thread-7tzj8i` | `tools/geo-benchmark`, `infra/geo-experimental`, `fixtures/geo-02` |
+| [#32](https://github.com/ConorTttttt/Huber/pull/32) | Original R05 and R05B reports | `research/r05-r05b-reports-20261231` | `docs/research/reports`. Contained in the integration branch, and the same R05 file as #31 |
 | Integration | R05B review, ownership, Valencia record, ADR index, corrected records | [`claude/integration-r05b-stabilisation`](https://github.com/ConorTttttt/Huber/tree/claude/integration-r05b-stabilisation) | Documents, one new test, one new fixture |
+
+**Started, no pull request at the snapshot:**
+
+| Package | Files | Branch |
+|---|---|---|
+| GEO-03 package 1: observations and shift sessions | `crates/huber-presence`, with its own lock and workflow | `claude/geo03-wp01-observation-foundation` |
+| SEC-02 package 2a: signed statement library | A new crate | Look for a new draft |
+| RT-01: audit of holochain-moq for live position | Documents, and possibly a new crate | Look for a new draft |
 
 - [#13](https://github.com/ConorTttttt/Huber/pull/13) is **superseded**. Its useful corrections are in the integration branch, and its ownership table is replaced. It conflicts with `main`.
 - [#2](https://github.com/ConorTttttt/Huber/pull/2) to [#5](https://github.com/ConorTttttt/Huber/pull/5) are [pinned experiments](../../experiments/README.md). Leave them open and unmerged.
@@ -64,11 +73,10 @@ The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/inte
 | Package | Waits for |
 |---|---|
 | AUTH-01 package 4: separate witness process | #27 merged |
-| SEC-02 package 2a: statement library, new crate | Format review in #28 |
 | SEC-02 package 2c: signature on every ride command | AUTH-01 package 4, same owner's agreement |
 | GEO-02 package 3b: real Valencia routing run | The map file |
 | GEO-02 package 4: provider adapter, new crate | Can be drafted now. Merge after ADR-005 is accepted |
-| GEO-03 and RT-01 synthetic foundations, new crates | Nothing for a draft. Not connected to the Market |
+| RT-01 package 1: synthetic port, new crate | Nothing for a draft. Not connected to the Market |
 | REL-01 package 3: faults | #30 merged |
 
 ## Updating this page
