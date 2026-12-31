@@ -121,7 +121,7 @@ One test sends marked points and text through every success and failure path, th
 
 | Needed | State | Blocks |
 |---|---|---|
-| #38, adapters | Draft. One route per request. [Its handoff list](https://github.com/ConorTttttt/Huber/blob/claude/geo02-wp04a-live-adapters/docs/development/GEO02_WP04A_ADAPTERS.md) | B, C |
+| #38, adapters | [Built, not connected](GEO02_WP04A_ADAPTERS.md). One route per request. See its handoff list | B, C |
 | Signed commands and witness | [On `main`](AUTH01_WITNESS.md). The witness still compares every fare with one fixed quote | Nothing |
 | Private channel from the quote service to the witness | Not designed. The witness takes requests only from its own host process | D in the signed modes |
 | City stored with the database, in the local Market's store **and** the witness's | [Known gap](VALENCIA_GEOGRAPHY.md#the-paris-demo-in-25) | Valencia as a demo |

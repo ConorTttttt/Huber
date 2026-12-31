@@ -2,7 +2,7 @@
 
 Status: **In progress**. Package 4b is planned, not started. Depends on: MAIN-01. Addresses finding M9.
 
-**Status, 2026-12-31:** packages 1 and 2 are merged. Package 3 is merged in [#31](https://github.com/ConorTttttt/Huber/pull/31). Package 4a is in review in [#38](https://github.com/ConorTttttt/Huber/pull/38). [ADR-005](../../architecture/decisions/ADR-005-geospatial-stack.md) selects Valhalla and Photon for experiments in Valencia only. Next is the [WP4b plan](../GEO02_WP04B_PLAN.md).
+**Status, 2026-12-31:** packages 1 and 2 are merged. Package 3 is merged in [#31](https://github.com/ConorTttttt/Huber/pull/31). Package 4a, the unconnected adapters, is merged in [#38](https://github.com/ConorTttttt/Huber/pull/38). [ADR-005](../../architecture/decisions/ADR-005-geospatial-stack.md) selects Valhalla and Photon for experiments in Valencia only. Next is the [WP4b plan](../GEO02_WP04B_PLAN.md).
 
 ## Problem
 

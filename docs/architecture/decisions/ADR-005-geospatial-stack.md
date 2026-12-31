@@ -6,7 +6,7 @@ Status: **Accepted for experimental development and synthetic demonstrations onl
 
 | # | Decision | State today |
 |---|---|---|
-| 1 | Self-hosted **Valhalla** for routes and **Photon** for addresses, behind the replaceable `Router` and `Geocoder` traits. OSRM stays as a benchmark comparator and possible alternative. GraphHopper is deferred | Adapters in draft PR #38. Not connected to the application |
+| 1 | Self-hosted **Valhalla** for routes and **Photon** for addresses, behind the replaceable `Router` and `Geocoder` traits. OSRM stays as a benchmark comparator and possible alternative. GraphHopper is deferred | [Adapters](../../development/GEO02_WP04A_ADAPTERS.md) built. Not connected to the application |
 | 2 | Experimental area **`valencia-city-and-airport`**. Boundary edges count as inside. Check both the requested and the snapped position | Rules built and tested in `huber-geo`. The area is not configured in the Market |
 | 3 | **50 m** automatic snap limit. Beyond it, the passenger chooses and confirms a new pickup point, which must itself pass every check. Add kerbside fixtures and designated pickup points for large landmarks, the airport and restricted places | Limit built. 17 draft pickup points, not checked on the street. Confirmation not started |
 | 4 | **Balanced routing** is the preferred fare policy: the shortest suitable route within 15% of the fastest estimated permitted route. Benchmark it before it is final | [Measured](../../development/GEO02_PACKAGE_A_RESULTS.md), not built. The maintainer has not finalised the rule |

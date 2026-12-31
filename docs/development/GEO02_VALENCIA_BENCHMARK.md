@@ -115,4 +115,4 @@ cd infra/geo-experimental
 - Return the true snap distance. It is the only guard against a pin in the sea or on a runway.
 - Give the airport and other large places a chosen pickup point.
 - Show the town and the snapped point, and ask the rider to confirm.
-- WP4a is in [#38](https://github.com/ConorTttttt/Huber/pull/38). WP4b has a [plan](GEO02_WP04B_PLAN.md). WP5 needs separate approval.
+- WP4a, the [adapters](GEO02_WP04A_ADAPTERS.md), is not connected to the application. WP4b has a [plan](GEO02_WP04B_PLAN.md). WP5 needs separate approval.
