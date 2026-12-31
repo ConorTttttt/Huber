@@ -59,6 +59,8 @@ One more request came from review:
 
 ### What waits for what
 
+**Decide later:** [operator suspension and device replacement](../architecture/SEC02_OPEN_DECISIONS.md#decide-later-suspension-and-device-replacement) were deferred by the maintainer. They block package 5 and the replacement half of package 3.
+
 | SEC-02 package | Build | Merge | Enable |
 |---|---|---|---|
 | 2a statement library | Now, after format review | Now | Not applicable |
