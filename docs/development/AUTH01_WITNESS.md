@@ -56,7 +56,7 @@ Synthetic data only.
 | 4. Signed before a suspension, delivered after | `suspension_is_committed_survives_restart_and_keeps_confirmed_holds` |
 | 5. Suspension comes from committed state | Same test, and `sec02_unsigned.mjs` |
 | 6. What time alone can do | `sec02_unsigned.mjs`: a reported ride survives a restart and waiting |
-| 7. Through participant services and real conductors | `tests/int02.mjs` and `tests/sec01.mjs`. Result in the pull request until recorded here |
+| 7. Through participant services and real conductors | Passed on GitHub runners: [INT-02, normal and delayed discovery](https://github.com/ConorTttttt/Huber/actions/runs/53018533284), and [SEC-01 in seven containers, two rides](https://github.com/ConorTttttt/Huber/actions/runs/53019305047). In both, a forged `Acknowledge` left the ride at `Reported`. In SEC-01 it was sent from inside the Market container with its own credentials |
 
 Opening a store re-checks every signature. In one sample, 1,000 commands opened in 0.3 s and each commit took about 5 ms at both 100 and 1,000 commands. The dev profile optimises two cryptography libraries, because without that the same store took 17 s to open.
 
