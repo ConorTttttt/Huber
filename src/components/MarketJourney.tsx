@@ -19,7 +19,6 @@ const button = 'rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white
 const quiet = 'rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 disabled:opacity-45 dark:border-slate-600 dark:bg-slate-900 dark:text-white';
 const secondary: Action[] = ['Decline', 'Cancel', 'Dispute'];
 export const closed = (t: Trip) => ['Completed','Cancelled','Expired','Declined'].includes(t.phase);
-const fare = (minor: number) => '£' + (minor / 100).toFixed(2);
 const distance = (metres: number) => metres < 50 ? 'At pickup' :
   metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(1) + ' km';
 
@@ -40,6 +39,7 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
     <button className={button}>Connect agent</button>
     <p role="alert">{error}</p>
   </form>;
+  const fare = (minor: number) => (snapshot?.city === 'paris' ? '€' : '£') + (minor / 100).toFixed(2);
   const available = geo ? !!choice : snapshot?.available;
   const trips = snapshot?.trips ?? [];
   const active = trips.filter(t => !closed(t));

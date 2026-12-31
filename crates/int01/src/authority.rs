@@ -13,16 +13,8 @@ use int01::{Candidate, Nearest, Point, Presence, PresenceStore, Search, Spatial,
 
 const DRIVERS: [u64; 3] = [1, 4, 5];
 fn place(id: &str) -> Option<Point> {
-    let (lat, lng) = match id {
-        "lan-dalton-sq" => (54.0472, -2.7988),
-        "lan-station" => (54.0488, -2.8077),
-        "lan-uni" => (54.0104, -2.7877),
-        "lan-rli" => (54.0424, -2.7981),
-        _ => return None,
-    };
-    Point::new(lat, lng).ok()
+    crate::city::current().point(id)
 }
-const PLACES: [&str; 4] = ["lan-dalton-sq", "lan-station", "lan-uni", "lan-rli"];
 
 fn quote() -> FareQuote {
     let fixture: FareQuote =
@@ -139,12 +131,6 @@ impl State {
     }
 
     fn beacon(&mut self, driver: u64, available: bool) {
-        let fixture = match driver {
-            1 => "lan-dalton-sq",
-            4 => "lan-station",
-            5 => "lan-uni",
-            _ => unreachable!(),
-        };
         self.seq += 1;
         self.spatial
             .publish(
@@ -152,7 +138,7 @@ impl State {
                     market: 1,
                     driver,
                     available,
-                    point: place(fixture).unwrap(),
+                    point: crate::city::current().home(driver).unwrap(),
                     at: self.now,
                     seq: self.seq,
                     accuracy_m: None,
@@ -269,7 +255,7 @@ impl State {
             let route = c.route.clone().ok_or(Error::Invalid)?;
             let fare = quote();
             if route[0] == route[1]
-                || route.iter().any(|p| !PLACES.contains(&p.as_str()))
+                || route.iter().any(|p| place(p).is_none())
                 || c.quote_digest != Some(digest(fare))
                 || c.revision != 0
             {
@@ -455,9 +441,14 @@ impl State {
             trips.push(trip);
         }
         let fare = quote();
-        json!({
+        let mut snapshot = json!({
             "version":1,"event":"Snapshot","epoch":self.epoch,"market":1,"available":if DRIVERS.contains(&actor){self.online(actor)}else{DRIVERS.iter().any(|&id|self.online(id)&&!self.busy(id,None))},
             "now":self.now,"expiry":self.now+90,"trips":trips,"quote":fare,"quote_digest":digest(fare)
-        })
+        });
+        let city = crate::city::current().name;
+        if city != crate::city::LANCASTER.name {
+            snapshot["city"] = json!(city);
+        }
+        snapshot
     }
 }
