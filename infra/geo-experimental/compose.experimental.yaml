@@ -1,0 +1,164 @@
+name: huber-geo-experimental
+
+x-local: &local
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:mode=1777,size=256m"]
+  pids_limit: 256
+  cpus: 2
+  user: "0:0"
+  networks: [providers]
+  logging:
+    driver: local
+    options:
+      max-size: 5m
+      max-file: "2"
+
+x-pbf: &pbf
+  type: bind
+  source: ${GEO_STATE_DIR:-./.local}/input/lancashire.osm.pbf
+  target: /input/lancashire.osm.pbf
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-routing-script: &routing-script
+  type: bind
+  source: ./routing.sh
+  target: /opt/huber-routing.sh
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-jars: &jars
+  type: bind
+  source: ${GEO_STATE_DIR:-./.local}/jars
+  target: /jars
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  valhalla:
+    <<: *local
+    image: ghcr.io/valhalla/valhalla:3.9.3@sha256:cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d
+    entrypoint: [/bin/sh, /opt/huber-routing.sh]
+    command: [valhalla]
+    mem_limit: 2g
+    ports: ["127.0.0.1:18002:8002"]
+    volumes:
+      - *pbf
+      - *routing-script
+      - valhalla-data:/state
+    healthcheck:
+      test: [CMD, curl, --noproxy, "*", -fsS, --max-time, "3", "http://127.0.0.1:8002/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5m
+
+  photon:
+    <<: *local
+    image: &java docker.io/library/eclipse-temurin:21.0.11_10-jre-noble@sha256:b251c6e60516a48d6511a33b9afc2f8b1a427e53a598b16c1f29390c9bf916bd
+    working_dir: /data
+    command: [java, -Xmx1536m, -jar, /jars/photon-1.3.0.jar, serve, -data-dir, /data, -listen-ip, 0.0.0.0, -listen-port, "2322"]
+    mem_limit: 3g
+    ports: ["127.0.0.1:12322:2322"]
+    volumes:
+      - *jars
+      - photon-data:/data
+    healthcheck:
+      test: [CMD, curl, --noproxy, "*", -fsS, --max-time, "3", "http://127.0.0.1:2322/api?q=Lancaster&limit=1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 1m
+
+  osrm:
+    <<: *local
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0@sha256:729461bcc9ae9e6aafa92c0f93db9b060a32e85d5e72092c01ae4a4a9f1eb564
+    profiles: [benchmark-osrm]
+    entrypoint: [/bin/sh, /opt/huber-routing.sh]
+    command: [osrm]
+    mem_limit: 2g
+    ports: ["127.0.0.1:15000:5000"]
+    volumes:
+      - *pbf
+      - *routing-script
+      - osrm-data:/state
+    healthcheck:
+      test: [CMD, wget, -Y, "off", -T, "3", -q, -O, /dev/null, "http://127.0.0.1:5000/route/v1/driving/-2.805,54.051;-2.795,54.045?overview=false"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  graphhopper:
+    <<: *local
+    image: *java
+    profiles: [benchmark-gh]
+    working_dir: /state
+    entrypoint: [/bin/sh, /opt/huber-routing.sh]
+    command: [graphhopper]
+    mem_limit: 2g
+    ports: ["127.0.0.1:18989:8989"]
+    volumes:
+      - *pbf
+      - *jars
+      - *routing-script
+      - type: bind
+        source: ./graphhopper-config.yml
+        target: /config/graphhopper.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - graphhopper-data:/state
+    healthcheck:
+      test: [CMD, curl, --noproxy, "*", -fsS, --max-time, "3", "http://127.0.0.1:8989/info"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5m
+
+  valkey:
+    <<: *local
+    image: docker.io/valkey/valkey:9.2.2@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
+    profiles: [cache-valkey]
+    entrypoint: [valkey-server]
+    command: [--bind, 0.0.0.0, --protected-mode, "no", --save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, allkeys-lru]
+    mem_limit: 256m
+    ports: ["127.0.0.1:16379:6379"]
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  martin:
+    <<: *local
+    image: ghcr.io/maplibre/martin:2.1.0@sha256:9c65d7f9cff64805d9cc0a1e7d36ce37e5ed525949d1c9a1ea19f8dcbc7d1493
+    profiles: [tiles-martin]
+    command: [--listen-addresses, "0.0.0.0:3000", /tiles]
+    mem_limit: 512m
+    ports: ["127.0.0.1:13000:3000"]
+    volumes:
+      - type: bind
+        source: ${GEO_STATE_DIR:-./.local}/tiles
+        target: /tiles
+        read_only: true
+        bind:
+          create_host_path: false
+
+networks:
+  providers:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+
+volumes:
+  valhalla-data:
+  photon-data:
+  osrm-data:
+  graphhopper-data:
