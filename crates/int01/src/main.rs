@@ -1,6 +1,8 @@
-//! Trusted synthetic actors only. Serialize the clock, Market and command outcomes together.
+//! Trusted synthetic actors only, except under `--witness`, where every ride command needs its
+//! participant's signature. Serialize the clock, Market and command outcomes together.
 mod agreement;
 mod authority;
+mod witness;
 use agreement::Registry;
 use authority::{Command, State, storage};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
@@ -166,38 +168,12 @@ fn handle(service: &mut Service, path: &str, body: &str, clock: impl Clock) -> R
     Ok(response)
 }
 
-// No HTTP listener in integrated mode. The local bridge owns this child and its pipes.
-fn worker(scoped: bool) -> Result<()> {
-    use std::io::{BufRead, stdin};
-    let mut lines = stdin().lock().lines();
-    let (path, keys, seed): (String, [String; 5], String) =
-        serde_json::from_str(&lines.next().ok_or("missing binding")??)?;
-    let signer = ed25519_dalek::SigningKey::from_bytes(
-        &hex::decode(seed)?.try_into().map_err(|_| "invalid seed")?,
-    );
-    let mut service = open_mode(&path, Some(Arc::new(Registry { keys, signer })))?;
-    println!("true");
-    for line in lines {
-        let line = line?;
-        let (path, body): (String, String) = if scoped {
-            let (path, body, suspended) = serde_json::from_str(&line)?;
-            service.suspended = suspended;
-            (path, body)
-        } else {
-            serde_json::from_str(&line)?
-        };
-        let result = handle(&mut service, &path, &body, WallClock).unwrap_or(Value::Null);
-        println!("{result}");
-    }
-    Ok(())
-}
-
 fn main() -> Result<()> {
-    if std::env::args().nth(1).as_deref() == Some("--int02") {
-        return worker(false);
-    }
-    if std::env::args().nth(1).as_deref() == Some("--sec01") {
-        return worker(true);
+    match std::env::args().nth(1).as_deref() {
+        None => {}
+        Some("--witness") => return witness::run(),
+        // Never fall through to the unsigned local Market.
+        Some(_) => return Err("unknown mode".into()),
     }
 
     let server = Server::http("127.0.0.1:4317")?;

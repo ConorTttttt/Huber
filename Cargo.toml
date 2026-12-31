@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/huber-authority", "crates/huber-core", "crates/huber-geo", "crates/int01"]
+members = ["crates/huber-authority", "crates/huber-core", "crates/huber-geo", "crates/huber-statements", "crates/int01"]
 resolver = "3"
 
 [workspace.package]
