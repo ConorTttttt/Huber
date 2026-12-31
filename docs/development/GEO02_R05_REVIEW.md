@@ -1,6 +1,8 @@
 # R05 review and GEO-02 WP3 status
 
-2026-12-31, on `main` at `fe96dfc7167fa1800d935faf995b2eb5d6fcc3a8`. PRs #14 to #19 and #22 to #24 are merged. Open and untouched here: #2 to #5, #13, #20, #21, #25, #26.
+2026-12-31, on `main` at `fe96dfc7167fa1800d935faf995b2eb5d6fcc3a8`. PRs #14 to #19 and #22 to #24 are merged. At the time, #2 to #5, #13, #20, #21, #25 and #26 were open.
+
+> **Superseded in part.** On 2026-12-31 the maintainer made Valencia the primary area, and the routers were then measured on real roads there. For results, decisions and next steps, read the [Valencia benchmark](GEO02_VALENCIA_BENCHMARK.md). This page keeps the R05 review and the Lancaster evidence. Lancaster routing itself was never measured.
 
 **Verdict.** R05's direction holds: self-hosted Valhalla and Photon behind the Rust ports, no straight-line fallback, limits set before measuring. Its versions, tags, paths and pull request states are unreliable, and it has no measurements. Geocoding has now been measured on Lancaster data. **Routing on Lancaster roads has not been measured**, because Geofabrik reset every connection from the test host. No provider has been selected.
 

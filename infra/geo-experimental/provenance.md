@@ -39,6 +39,24 @@ A loopback port does not make this moot, because any local program can post to i
 **Valhalla stays at 3.9.3** and Photon at 1.3.0. R05 names Valhalla 3.8.3, an older
 release from July 2026. GHCR lists no Valhalla release tag above 3.9.3.
 
+## Valencia inputs
+
+| Item | Map | Address dump |
+| --- | --- | --- |
+| Source | [valencia-261201.osm.pbf](https://download.geofabrik.de/europe/spain/valencia/valencia-261201.osm.pbf) | [photon-dump-spain-release-261220.jsonl.zst](https://download1.graphhopper.com/public/europe/spain/photon-dump-spain-release-261220.jsonl.zst) |
+| Published | 2 December 2026, 01:51:43 GMT | 21 December 2026, 07:31:09 GMT. Data to 19 December, 23:59:17 UTC |
+| Size | 141,882,049 bytes | 516,116,426 bytes |
+| SHA-256 | `ac0959b9ec79fd317e3349edca0687445a90d7bd13fc0e0a6fc52c7c0fc8bc27` | `f215b348e7dd7503f06f6ec301fdcc40374e0f705ffce46b022b0563aee8d02c` |
+| Publisher's MD5 | `f238ee16dc7c3d19723b79b55c43fd49`, matched | `faf62e33bdce0439d05b69742e4ea867`, matched |
+| Licence | ODbL 1.0, © OpenStreetMap contributors | Same |
+| Clipping | None. The whole Valencian Community is routed | Place centres within -0.56, 39.38, -0.27, 39.56. 98,678 places kept |
+
+The 1 December file was chosen because Geofabrik's listing shows first-of-month files outliving daily ones. Its age at deletion is not documented. Move the pin to the 1 January 2027 file, since the listing keeps January files for years.
+
+Valhalla also reads [graph.lua at tag 3.9.3](https://raw.githubusercontent.com/valhalla/valhalla/3.9.3/lua/graph.lua) (MIT), SHA-256 `e594750d6dd407a55d627a5165da0901b7c1900411de96326bf2d4c1e7b2fe6e`. `routing.sh` changes three lines and stops if it changes any other number.
+
+Independent distances come from the [CartoCiudad route service](https://www.idee.es/resources/documentos/Cartociudad/CartoCiudad_ServiciosWeb.pdf), CC BY 4.0 scne.es.
+
 ## Lancashire router input
 
 | Evidence | Value |

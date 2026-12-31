@@ -59,3 +59,13 @@ Linux x86-64, 4 CPUs, 15 GiB, Docker 29.10.2 with the `overlayfs` snapshotter an
 | Valkey, Martin | Configuration only | Not started in this session |
 
 [Results and limits](../../docs/development/GEO02_R05_REVIEW.md).
+
+## Real Valencia map, same day
+
+| Service | Where | Outcome |
+| --- | --- | --- |
+| Valhalla, OSRM, GraphHopper | GitHub runner, [run 53014024588](https://github.com/ConorTttttt/Huber/actions/runs/53014024588) | Built and measured on `valencia-261201.osm.pbf`. Two earlier runs exposed the permit-street and ferry faults |
+| Photon | Cloud container | 98,678 places imported. 25 of 26 lookups |
+| Geofabrik from the cloud container | | Still reset. GitHub's runners can download it, with one refused connection in five runs |
+
+[Results and limits](../../docs/development/GEO02_VALENCIA_BENCHMARK.md).

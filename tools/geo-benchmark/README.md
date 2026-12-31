@@ -65,12 +65,14 @@ Use repeated runs to verify equality of metrics, geometry, snap evidence and cod
 | Tool | Answers | Does not show |
 | --- | --- | --- |
 | `osm_roads.py PBF --bbox W S E N --out roads.json` | Extracts roads and turn restrictions from the pinned PBF | |
-| `audit-routes.py roads.json REPORT...` | Did a route go against a one-way street, onto a way closed to cars or through a banned turn? | Whether OSM itself is right. Both the audit and the engines read it. Via-way and conditional restrictions are not checked |
+| `audit-routes.py roads.json REPORT...` | Did a route go against a one-way street, onto a way closed to cars or through a banned turn, by ferry, or over a river without a bridge? | Whether OSM itself is right. Both the audit and the engines read it. Via-way and conditional restrictions are not checked |
+| `road-cases.py roads.json --bbox W S E N --out DIR` | Builds trips that tempt an engine to break a rule: one-way streets, banned turns, unconnected roads | Cases follow one map, so rebuild them for each |
+| `cartociudad-ledger.py REPORT --out ledger.json` | Builds a distance ledger from Spain's official road network. Sends public pins to `www.cartociudad.es` | True distance. It is a router too, and ignores one-way streets |
 | `export-contract.py REPORT` piped to `cargo run -p huber-geo --example check_routes W S E N SNAP` | Do real provider answers pass the Rust port's own checks and produce a quote? | A live adapter |
 | `compare-runs.py REPORT... [--ledger FILE]` | Latency, snaps, agreement between engines, and error against a ledger | Accuracy without a ledger. It prints `pending` |
 | `benchmark-geocoding.py` | Photon lookup success, distance and latency on [fixed lookups](../../fixtures/geo-02/geocoding-lookups.json) | Kerb-level address accuracy |
 
-A ledger is JSON with a `references` list. Each entry has a fixture `id` and a `distance` in metres, a `duration` in seconds, or both. Every value needs `method`, `date`, `source` and `uncertainty`. Accepted distance methods are `odometer`, `gps_track`, `surveyed_path` and `independent_road_network`. The only accepted duration method is `timed_drive`. An engine's own output is refused. No ledger exists yet.
+A ledger is JSON with a `references` list. Each entry has a fixture `id` and a `distance` in metres, a `duration` in seconds, or both. Every value needs `method`, `date`, `source` and `uncertainty`. Accepted distance methods are `odometer`, `gps_track`, `surveyed_path` and `independent_road_network`. The only accepted duration method is `timed_drive`. An engine's own output is refused.
 
 A fixture can carry a `network_reference`: points on named OSM ways that the route must pass or avoid. It is tied to one PBF digest and does not run against any other map.
 
@@ -93,6 +95,6 @@ A fixture can carry a `network_reference`: points on named OSM ways that the rou
 
 Endpoints are loopback by default. The benchmark maps `localhost` directly to IPv4 loopback, rejects DNS names, disables environment proxy use by connecting directly, blocks redirects and rejects known public service domains and public IP addresses. `--allow-private-staging` permits explicit RFC 1918 or IPv6 ULA literals for authorized staging. Verify ownership and use isolated egress rules. DNS resolution, DNS rebinding, redirect following and IP reassignment are SSRF risks. This tool avoids DNS and redirect destinations, but a private IP can still change ownership or forward requests. Never aim a local or private proxy at a public routing service.
 
-Treat custom fixtures and operator metadata as trusted input. Results can contain precise synthetic route geometry, so use only synthetic Lancaster locations. Keep results, PBF files and deployment manifests containing secrets outside Git. The harness stores no raw provider bodies.
+Treat custom fixtures and operator metadata as trusted input. Results can contain precise synthetic route geometry, so use only synthetic pins and public landmarks. Keep results, PBF files and deployment manifests containing secrets outside Git. The harness stores no raw provider bodies.
 
 Provider API references: [OSRM HTTP API](https://project-osrm.org/docs/v5.24.0/api/), [Valhalla response serializer](https://github.com/valhalla/valhalla/blob/master/src/tyr/route_serializer_valhalla.cc), [GraphHopper API](https://github.com/graphhopper/graphhopper/blob/master/docs/web/api-doc.md).

@@ -14,7 +14,7 @@ All items are open unless recorded as decided in a maintainer-approved ADR. Prio
 | Q08 | P1 | Witness trust and operator changes | Define trust root, signing-key rotation, revocation, incident/partition response, authority for drivers across markets |
 | Q09 | P1 | Holochain runtime and versions | Verify selected release, supported SDK pairing, issues/patch applicability, zero-arc and clone upgrades empirically |
 | Q10 | P1 | Geospatial cell resolutions, freshness and edge choice | R05; benchmark memory vs Valkey, radius coverage, boundary churn, no stale ghost drivers |
-| Q11 | P1 | Mapping/routing/geocoding/nav and cost | R05 [reviewed](../development/GEO02_R05_REVIEW.md), Lancaster routing run outstanding; compare data coverage for pilot, attribution, service usage terms, ETA and server costs, offline routing |
+| Q11 | P1 | Mapping/routing/geocoding/nav and cost | R05 [reviewed](../development/GEO02_R05_REVIEW.md), [measured in Valencia](../development/GEO02_VALENCIA_BENCHMARK.md), independent distances outstanding; compare data coverage for pilot, attribution, service usage terms, ETA and server costs, offline routing |
 | Q12 | P1 | Real-time tracking transport | R05B or experiment; compare baseline, Direct Signals and MoQ, including reconnect, scoped access and mobile limits |
 | Q13 | P1 | Mobile runtime placement, roles, push | R04 physical handset benchmarks, native proof, store requirements, background reliability, key custody fallback |
 | Q14 | P1 | Vault/key recovery and deletion | Evaluate encrypted local storage, hardware sealing, lost-device recovery, backup/restore, journal and retention |

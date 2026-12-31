@@ -9,6 +9,7 @@ on:
       - infra/geo-experimental/areas.json
       - infra/geo-experimental/routing.sh
       - infra/geo-experimental/graphhopper-config.yml
+      - infra/geo-experimental/setup.sh
       - fixtures/geo-02/valencia/route-cases.jsonl
 permissions:
   contents: read

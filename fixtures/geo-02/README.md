@@ -30,6 +30,19 @@ Huber application cases use the contract's `{"lat", "lon"}` points. Their search
 | [`geocoding-lookups.json`](geocoding-lookups.json) | 15 searches and 4 reverse lookups for public landmarks, streets and postcodes, with sources and tolerances fixed before the first run | Used for the Photon measurement |
 | [`candidate-service-areas.json`](candidate-service-areas.json) | Two candidate boxes, `city` and `city-and-bay` | Experimental. Neither is approved, and `service-area.json` stays unresolved |
 
+## Valencia
+
+[`valencia/`](valencia/) is a separate corpus for the primary demonstration area. The Lancaster files above stay unchanged as regression cases.
+
+| File | Contents |
+|---|---|
+| `route-cases.jsonl` | 240 directed trips between 16 pins, and one point in the sea that must be refused |
+| `geocoding-lookups.json` | 22 searches in English, Spanish and Valencian, and 4 reverse lookups |
+| `pins.json` | The pins by name, plus two probes that are not trips |
+| `candidate-service-areas.json` | Candidate boxes. Arrives with PR #33. None is approved |
+
+Fourteen pins are the positions printed on Wikipedia pages. The seafront pin is synthetic. The airport terminal pin comes from OpenStreetMap and was added after the first run.
+
 ## Coordinate provenance
 
 The request coordinates are synthetic demo anchors listed in `LOCATIONS_BY_ALLIANCE['lancaster-coop']` at the reviewed main commit. The Rust authority uses four of the same synthetic locations (Dalton Square, station, university and infirmary). Huber's prototype labels are useful for identifying inputs. Landmark identity, location precision, kerb access, connectivity and geographic claims need independent verification. Direction-specific rows are explicit, with no jitter or invented distance, duration, snap measurement or geometry. Morecambe is included because it is an existing regional demo anchor. It has no established service-area membership. [Web demo anchors](https://github.com/ConorTttttt/Huber/blob/9e2229ed612d5eb4c1c6444a2f49f8215d6e7abe/src/services/mockUnytAdapter.ts#L135-L224) · [Rust authority](https://github.com/ConorTttttt/Huber/blob/9e2229ed612d5eb4c1c6444a2f49f8215d6e7abe/crates/int01/src/authority.rs#L15-L25)
