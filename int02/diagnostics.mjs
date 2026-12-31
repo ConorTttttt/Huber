@@ -264,6 +264,19 @@ export function summarize(events) {
     ["launch", "ready", "stop", "exit", "peer-exchange"].includes(e.event),
   );
   const stops = events.filter((e) => e.event === "stop");
+  // A conductor joins from its launch until it has proved its key, plus a few seconds.
+  const joins = lifecycle
+    .filter((e) => e.event === "launch" && !e.process.startsWith("relay-"))
+    .map(({ at, process }) => {
+      const proof = events.find(
+        (e) =>
+          e.event === "call-end" &&
+          e.process === process &&
+          e.fn === "session" &&
+          e.at >= at,
+      );
+      return { at, process, end: (proof?.at ?? Infinity) + nearStopMs };
+    });
   const calls = {
     total: starts.length,
     retries: starts.filter((e) => e.retryOf).length,
@@ -284,6 +297,7 @@ export function summarize(events) {
       duringCall: 0,
       duringFailedCall: 0,
       nearStop: 0,
+      whilePeerJoins: 0,
       after: {},
     });
     entry.count++;
@@ -301,6 +315,12 @@ export function summarize(events) {
       entry.duringFailedCall++;
     if (stops.some((s) => log.at >= s.at && log.at - s.at <= nearStopMs))
       entry.nearStop++;
+    if (
+      joins.some(
+        (j) => j.process !== log.process && log.at >= j.at && log.at <= j.end,
+      )
+    )
+      entry.whilePeerJoins++;
     const named = rule && rule.named !== false;
     if (rule?.group) {
       relevant++;
