@@ -22,7 +22,7 @@ Presence says who seems to be nearby and willing. The Market alone says who is b
 4. **A sequence number works once.** It is used up even if the fix is then refused, so a refused jump cannot be sent again when it would look possible.
 5. **The server clock decides expiry.** A position lasts 30 seconds, less the time the fix had already spent in transit. The phone's clock can shorten that but never extend it. This keeps GEO-01's rule. R05B counts from arrival, which would allow a position up to 60 seconds old.
 6. **Two server clocks.** Expiry uses one that never goes back. Unix time is only compared with the phone's claim.
-7. **The phone's clocks are checked.** The time since boot must advance, and must stay within 30 seconds of the server's over the shift. Without it, the phone's wall clock must advance.
+7. **The phone's clocks are checked.** The time since boot must advance, and must stay within 30 seconds of the server's, counted from the first fix. Without it, the phone's wall clock must advance.
 8. **Movement** is limited by the time between fixes, not between arrivals, with both accuracy radii allowed.
 9. **A mock or approximate fix withdraws the position at once.** A poor fix is refused and the earlier position runs out normally.
 10. **Eligibility is asked of the Market on every read** and never stored.
@@ -62,7 +62,7 @@ The crate changes four things:
 
 - A phone that lies about its position consistently, at a believable speed, is accepted.
 - Positions are not kept past 30 seconds, so a driver can avoid the movement check by waiting or restarting the shift.
-- A phone clock running ahead can hide a delay of the first fix by up to 30 seconds.
+- A phone clock running up to 60 seconds ahead hides delay. The first fix could then be almost 90 seconds old when accepted. Later fixes may lag it by under 30 seconds more, unless the phone sends no boot clock, when any fix can be that old.
 - A phone whose boot clock restarts or drifts over 30 seconds needs a new shift.
 - The caller must run `prune` at least every 30 seconds to erase expired positions from memory. Reads ignore them either way.
 - There is no rate limit. A flood costs time, not memory.
