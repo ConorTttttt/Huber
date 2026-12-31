@@ -28,7 +28,7 @@ download() (
     fi
     part=$(mktemp "$target.XXXXXX")
     trap 'rm -f -- "$part"' EXIT
-    curl --fail --silent --show-error --location --retry 2 --max-time 1800 \
+    curl --fail --silent --show-error --location --retry 5 --retry-delay 15 --retry-connrefused --max-time 1800 \
         --proto '=https' --proto-redir '=https' "$url" -o "$part"
     check_sha "$sha" "$part"
     chmod 0644 "$part"
