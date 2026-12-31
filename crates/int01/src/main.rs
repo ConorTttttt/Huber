@@ -1,6 +1,7 @@
 //! Trusted synthetic actors only. Serialize the clock, Market and command outcomes together.
 mod agreement;
 mod authority;
+mod city;
 use agreement::Registry;
 use authority::{Command, State, storage};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
@@ -160,6 +161,9 @@ fn main() -> Result<()> {
         return worker(true);
     }
 
+    if let Ok(name) = std::env::var("HUBER_CITY") {
+        city::select(&name)?;
+    }
     let server = Server::http("127.0.0.1:4317")?;
     let mut db =
         open(&std::env::var("INT01_DB").unwrap_or_else(|_| "int01-format2.sqlite".into()))?;

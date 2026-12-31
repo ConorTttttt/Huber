@@ -36,6 +36,7 @@ import {
   WalletSnapshot,
 } from './services/holochainAdapter';
 import { getProvider } from './services/provider';
+import { parisAlliance, parisPlaces } from './services/parisDemo';
 import { interpolatePointOnRoute, calculateFareSplit, FareBreakdown, GeoPoint } from './services/unytPricing';
 import { RideshareMap } from './components/RideshareMap';
 import { AllianceSwitcherModal } from './components/AllianceSwitcherModal';
@@ -640,6 +641,22 @@ function Marketplace() {
       participants: prev.participants.map((p) => ({ ...p, status: 'accepted' })),
     }));
   };
+
+  // The local Market chooses the demo city. Follow it, even if the default city loads later.
+  const paris = integrated && booking.snapshot?.city === 'paris';
+  useEffect(() => {
+    if (!searchResults.length || paris === (searchResults === parisPlaces)) return;
+    setDropoff(null);
+    if (paris) {
+      setActiveAlliance(parisAlliance);
+      setPickup(parisPlaces[0]);
+      setSearchResults(parisPlaces);
+    } else {
+      const region = alliances.find(a => a.id === 'lancaster-coop')!;
+      setActiveAlliance(region);
+      loadAllianceData(region);
+    }
+  }, [paris, searchResults, alliances, loadAllianceData]);
 
   const live = booking.snapshot?.trips.find(t => !closed(t));
   useEffect(() => {
