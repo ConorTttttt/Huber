@@ -157,8 +157,11 @@ try {
     const { readFileSync, readdirSync } = await import("node:fs");
     const market = front(witness);
     const trust = JSON.parse(readFileSync("/state/witness"));
-    const ride = async () => (await market("status/2")).trips.at(-1);
-    const before = await ride();
+    const rides = async () => (await market("status/2")).trips;
+    // Rides are ordered by request number, which is random, so name the open one.
+    const before = (await rides()).find((t) => t.phase !== "Completed");
+    const ride = async () =>
+      (await rides()).find((t) => t.terms.request === before.terms.request);
     const command = canonical({ id: "2-" + crypto.randomUUID(), actor: 2,
       request: before.terms.request, revision: before.revision, action: "Acknowledge",
       epoch: trust.epoch, market: 1, expiry: Math.floor(Date.now() / 1000) + 60 });
