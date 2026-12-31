@@ -2,7 +2,7 @@
 
 Source: [Huber R05B Live GPS and Tracking.md](../reports/Huber%20R05B%20Live%20GPS%20and%20Tracking.md), supplied 2026-12-31, SHA-256 `2c570871853e1b9fb563163fe5e5f8a7f7a733a97b3b3921da7358c4c9834978`. The original is unchanged. Its author could not open the source of either repository (section 2.2), so its interfaces are proposals.
 
-**Verdict.** The direction is sound: positions stay in memory, the Market alone decides bookings, and a simple encrypted relay comes before MoQ. The encryption and grant design has gaps that must be fixed before any code. **Nothing here is an approved decision.** Its changes to ADR-003 and ADR-006 stay proposed.
+**Verdict.** The direction is sound: positions stay in memory, the Market alone decides bookings, and a simple encrypted relay comes before MoQ. The encryption and grant design has gaps that must be fixed before any code. **Only deferring MoQ has been approved.** Its changes to ADR-003 and ADR-006 stay proposed.
 
 ## Checked against the code
 
@@ -20,7 +20,7 @@ Source: [Huber R05B Live GPS and Tracking.md](../reports/Huber%20R05B%20Live%20G
 
 ## holochain-moq
 
-Read at [`15d9fd3`](https://github.com/ConorTttttt/holochain-moq/tree/15d9fd39838fb8bc427a2483577719189d71fac6), its newest commit on 2026-12-31. This review only read the source. A separate [source audit](https://claude.ai/artifact/Kpm88ThTGFCeMoT7iLiV3d) went further, with a lab harness in [#36](https://github.com/ConorTttttt/Huber/pull/36). It recommends deferring MoQ and starting with a WebSocket relay. The maintainer has not decided.
+Read at [`15d9fd3`](https://github.com/ConorTttttt/holochain-moq/tree/15d9fd39838fb8bc427a2483577719189d71fac6), its newest commit on 2026-12-31. This review only read the source. A separate [source audit](https://claude.ai/artifact/Kpm88ThTGFCeMoT7iLiV3d) went further, with a lab harness in [#36](https://github.com/ConorTttttt/Huber/pull/36). **The maintainer agreed on 2026-12-31 to defer MoQ.** RT-01 starts with a WebSocket relay. See [ADR-006](../../architecture/decisions/ADR-006-realtime-transport.md#maintainer-decision-2026-12-31-moq-deferred).
 
 - **Useful:** newest-value publishing, certificate pinning, limited admission time, and removal of a viewer who is already connected. R05B could not verify these.
 - **Missing:** a relay server and connections through home or mobile routers. The publisher acts as the server, so a driver's phone would have to accept incoming UDP. The audit reports that nothing is delivered when UDP is blocked.
@@ -59,8 +59,8 @@ Section 12 covers **UK law only**. It does not apply to Valencia. See the [open 
 |---|---|
 | Versioned observation, session and update types with redacted printing | [GEO-03](../../development/specs/GEO-03.md), steps 1 and 2 |
 | Newest-value port with a synthetic track | [RT-01](../../development/specs/RT-01.md), package 1 |
-| WebSocket relay first, MoQ as a later comparison | Matches RT-01 already |
+| WebSocket relay first | [RT-01](../../development/specs/RT-01.md). Decided. The encryption gaps above still apply |
 
 ## Decisions R05B leaves to the maintainer
 
-All seven are open: tracking after pickup, what the map shows before booking, device test limits, driver login before SEC-02, Android attestation, extracting a crate from holochain-moq, and when a privacy assessment is required. None blocks synthetic work.
+Six are open: tracking after pickup, what the map shows before booking, device test limits, driver login before SEC-02, Android attestation, and when a privacy assessment is required. The seventh, extracting a crate from holochain-moq, waits with MoQ. None blocks synthetic work.

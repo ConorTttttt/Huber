@@ -94,7 +94,7 @@ The conductor runs use real Holochain 0.7.2 on GitHub machines with synthetic ri
 | Sign every ride command (SEC-02 package 2c) together with AUTH-01 package 4 | Yes. Neither alone stops the operator acting for a participant | Any independent participant |
 | Paris after Valencia lands | Keep it as an opt-in second-city test, not the default | The Valencia demo change |
 | Valencia service area, snap limit and accuracy limits | Wait for the first real routing run | GEO-02 provider choice |
-| R05B's seven policy questions, and its changes to ADR-003 and ADR-006 | Leave all proposed | GEO-03 and RT-01 beyond synthetic work |
+| R05B's six open policy questions, and its changes to ADR-003 and ADR-006. Deferring MoQ is **decided** | Leave the rest proposed | GEO-03 and RT-01 beyond synthetic work |
 | The 12 open decisions in #28 | Start with the five that unblock package 4a | SEC-02 packages 4 and 5 |
 | Licence | Maintainer's choice | Any release |
 

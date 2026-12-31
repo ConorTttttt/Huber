@@ -84,10 +84,10 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 
 [Full specification](specs/RT-01.md)
 
-- **Scope:** share live position between matched parties for one ride. Compare WebSocket relay, Holochain signals and MoQ.
+- **Scope:** share live position between matched parties for one ride. Start with a WebSocket relay. Holochain signals are a possible comparison. MoQ is deferred.
 - **Depends on:** GEO-03 for real sessions, and REL-01 for the Holochain signal comparison. Synthetic packages can start now. **Inputs:** ADR-006, R04, [R05B review](../research/summaries/R05B-Realtime-Networking.md), [holochain-moq review](../architecture/REUSE_ASSESSMENT.md).
 - **Accept when:** only the two parties can read the stream, and access ends with the ride. Delay, gaps and reconnects are measured per transport. Buffers are bounded and nothing is stored. Booking still works with the stream down.
-- **Risks:** draft MoQ interoperability, relay metadata, mobile background limits.
+- **Risks:** relay metadata, reconnect time and background limits on phones.
 
 ### NAV-01 — turn-by-turn navigation
 
