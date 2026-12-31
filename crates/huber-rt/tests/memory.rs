@@ -1,0 +1,92 @@
+//! Memory under long streams. One test only, because it counts every allocation in the process.
+mod common;
+use common::*;
+use huber_rt::{synthetic::*, *};
+use std::{
+    alloc::{GlobalAlloc, Layout, System},
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+};
+
+struct Counting;
+static LIVE: AtomicUsize = AtomicUsize::new(0);
+static PEAK: AtomicUsize = AtomicUsize::new(0);
+
+// SAFETY: every call goes unchanged to the system allocator. `realloc` uses the default,
+// which calls these two.
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        let live = LIVE.fetch_add(layout.size(), Relaxed) + layout.size();
+        PEAK.fetch_max(live, Relaxed);
+        unsafe { System.alloc(layout) }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        LIVE.fetch_sub(layout.size(), Relaxed);
+        unsafe { System.dealloc(ptr, layout) }
+    }
+}
+#[global_allocator]
+static ALLOCATOR: Counting = Counting;
+
+/// Bytes the transport added at most while `work` ran.
+fn growth(work: impl FnOnce()) -> usize {
+    let before = LIVE.load(Relaxed);
+    PEAK.store(before, Relaxed);
+    work();
+    PEAK.load(Relaxed) - before
+}
+
+#[test]
+fn memory_does_not_grow_with_the_stream_or_the_number_of_past_rides() {
+    // 200,000 samples, over 160 hours at one every 3 seconds. The passenger never reads.
+    let limits = TrackingLimits {
+        max_grant_ms: u64::MAX / 4,
+        max_rides: 8,
+        ..TrackingLimits::provisional()
+    };
+    let w = World::with(limits);
+    let mut publisher = w.publisher(session(1, 1)).unwrap();
+    let mut stalled = w.subscriber(session(1, 1)).unwrap();
+    let mut sender = TrackSender::new(session(1, 1), PlaintextSealer);
+    let mut track = SyntheticTrack::new();
+    let used = growth(|| {
+        for _ in 0..200_000 {
+            w.clock.advance(3_000);
+            let sample = track.next(w.clock.now().unix_ms);
+            publisher.publish(sender.frame(&sample).unwrap()).unwrap();
+        }
+    });
+    assert_eq!(used, 0, "publishing allocated");
+    assert_eq!(
+        w.control.sweep(),
+        Held {
+            rides: 1,
+            frames: 1
+        }
+    );
+    assert_eq!(sequence(stalled.latest()), Some(200_000));
+
+    // 2,000 rides one after another, each revoked at its end. Only recent ones are remembered.
+    let limits = TrackingLimits {
+        max_rides: 8,
+        ..TrackingLimits::provisional()
+    };
+    let w = World::with(limits);
+    let mut most = 0;
+    for request in 0..2_000 {
+        let mut p = w.publisher(session(request, 1)).unwrap();
+        p.publish(frame(1, 1)).unwrap();
+        w.control.revoke(ride(request), TrackingEpoch::LAST);
+        w.clock.advance(60_000);
+        most = most.max(w.control.sweep().rides);
+    }
+    // Those of the last 305 seconds.
+    assert_eq!(most, 5);
+    w.clock.advance(400_000);
+    assert_eq!(
+        w.control.sweep(),
+        Held {
+            rides: 0,
+            frames: 0
+        }
+    );
+}
