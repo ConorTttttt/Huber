@@ -1,6 +1,6 @@
 # SEC-02 package 1: security design
 
-Written 2026-12-31 against `main` at `fe96dfc`. **Documentation only.** No authentication, recovery or booking code changed, and no policy is approved.
+Written 2026-12-31 against `main` at `fe96dfc`. **Documentation only.** No authentication, recovery or booking code changed, and only the [enrolment rules](../architecture/decisions/ADR-015-enrolment-rules.md) are approved.
 
 ## Documents
 
@@ -56,7 +56,7 @@ PR #27 also warns that heads hold unsalted digests of outcomes and rows. Approve
 | SEC-02 package | Build | Merge | Enable |
 |---|---|---|---|
 | 2a statement library | Now, after format review | Now | Not applicable |
-| 2b enrolment, two hosts | After D6, D7, D9, D17, D18 | Before AUTH-01 package 4, if labelled as not rollback-safe | **AUTH-01 package 4** |
+| 2b enrolment, two hosts | Now, under [ADR-015](../architecture/decisions/ADR-015-enrolment-rules.md) | Before AUTH-01 package 4, if labelled as not rollback-safe | **AUTH-01 package 4** |
 | 2c signed ride commands | With AUTH-01's owner | **With AUTH-01 package 4** | AUTH-01 package 4 |
 | 3 renewal | After 2b | After 2b | AUTH-01 package 4 for lasting revocation |
 | 4a `Resolve`, `NoStart` | **After AUTH-01 package 4** | After AUTH-01 package 4 | **AUTH-01 package 5** |

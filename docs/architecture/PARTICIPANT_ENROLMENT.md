@@ -6,10 +6,10 @@ Status: **Proposed**. It replaces the local file copy described in [identity and
 
 | Key | Created | Purpose | Leaves the device |
 |---|---|---|---|
-| Agent | In the participant's Lair | Consent, retention, ride commands, statements | Never in enrolment. A sealed seed backup, if [D18](SEC02_OPEN_DECISIONS.md) allows one, must be made before the key is installed |
+| Agent | In the participant's Lair | Consent, retention, ride commands, statements | Never in enrolment. No backup is offered at first ([ADR-015](decisions/ADR-015-enrolment-rules.md)) |
 | Device | On the device | TLS client authentication | Never |
 | Vault | On the device | Encrypts local evidence | Only inside a sealed recovery envelope |
-| Recovery | On separate offline media, optional ([D7](SEC02_OPEN_DECISIONS.md)) | Supports a later succession claim | Must not stay on the device |
+| Recovery | On separate offline media, optional ([ADR-015](decisions/ADR-015-enrolment-rules.md)) | Supports a later succession claim | Must not stay on the device |
 
 The Market, approvers and witness receive public keys, a certificate and signatures. Any step that asks a participant for a private key, seed or passphrase is an attack.
 
@@ -73,7 +73,7 @@ One person can still enrol twice with fresh keys, and so avoid a hold. Cryptogra
 
 | Event | Required proof | Independent approval |
 |---|---|---|
-| **Renew** before expiry, same device | Agent, old device and new device keys | Not needed in the proposal. [D9](SEC02_OPEN_DECISIONS.md) |
+| **Renew** before expiry, same device | Agent, old device and new device keys | Not needed. [ADR-015](decisions/ADR-015-enrolment-rules.md) |
 | **Replace** a lost, expired or exposed device key | Agent and new device keys | Required |
 | **Suspend** | Any one of: the participant's agent or recovery key, the Market operator, an approver | Not needed |
 | **Reinstate** | Approver signature and the next standing sequence | Required |
@@ -88,7 +88,7 @@ One person can still enrol twice with fresh keys, and so avoid a hold. Cryptogra
 
 ## Required before package 2 is written
 
-Package 2 may start when the maintainer has settled [D6, D7, D9 and D17](SEC02_OPEN_DECISIONS.md) and accepts these properties as its acceptance criteria:
+The maintainer accepted the [five policy rules](decisions/ADR-015-enrolment-rules.md) on 2026-12-31. These technical properties are the proposed acceptance criteria:
 
 1. No private key, seed or passphrase appears in any message, log or command argument.
 2. Every key in a request has a possession proof over the same digest.

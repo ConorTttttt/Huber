@@ -16,6 +16,7 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [010](ADR-010-main01-baseline.md) | Consolidate the application by merge, keep experiments pinned | Accepted |
 | [011](ADR-011-booking-holds.md) | Classify booking holds in core | Proposed |
 | [014](ADR-014-independent-custody.md) | Human-approved recovery under one booking authority | Proposed |
+| [015](ADR-015-enrolment-rules.md) | Rules for enrolling independent participants | Accepted |
 
 ## Decision lifecycle
 
