@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { agents, market, startMarket, stopMarket } from "../bridge.mjs";
 import { authoritySeed } from "../runtime.mjs";
-import { check, marker } from "./evidence.mjs";
+import { check, inventory, marker } from "./evidence.mjs";
 
 const authority = createPublicKey(
   createPrivateKey({
@@ -19,9 +19,12 @@ const authority = createPublicKey(
   .subarray(-32)
   .toString("hex");
 
-function vaultRows(agent, reservation, evidence) {
+function vault(agent, expected) {
   const r = spawnSync("python3", ["workload/vault_audit.py", agent.vaultPath], {
-    input: JSON.stringify({ key: agent.vaultKey, reservation, evidence }),
+    input: JSON.stringify({
+      key: agent.vaultKey,
+      expected: Object.fromEntries(expected),
+    }),
     encoding: "utf8",
     timeout: 10000,
   });
@@ -70,8 +73,6 @@ export async function audit() {
   const chains = new Map();
   for (const [id, agent] of agents) chains.set(id, await chain(agent));
   const agreements = [];
-  const claimed = new Map([...agents.keys()].map((id) => [id, 0]));
-  let strayRows = 0;
   for (const [id, view] of views)
     for (const trip of view.trips) {
       const evidence = trip.agreement?.evidence;
@@ -92,38 +93,51 @@ export async function audit() {
         JSON.stringify(other?.agreement?.evidence) !== JSON.stringify(evidence)
       )
         problems.push("copies-differ");
-      const reservation = `1-${view.epoch}-${trip.terms.request}`;
-      const participants = [];
-      for (const [slot, t] of [
-        [id, trip],
-        [driver, other],
-      ]) {
-        const vault = vaultRows(agents.get(slot), reservation, evidence);
-        const markers = chains
-          .get(slot)
-          .markers.filter((r) => contains(r.entry, marker(evidence))).length;
-        claimed.set(slot, claimed.get(slot) + markers);
-        strayRows += vault.other;
-        participants.push({
-          slot,
-          ack: !!t?.agreement?.retained,
-          vault,
-          markers,
-        });
-      }
       agreements.push({
         phase: trip.phase,
         established: !!trip.agreement.established,
         problems,
-        participants,
+        evidence,
+        reservation: `1-${view.epoch}-${trip.terms.request}`,
+        parties: [id, driver],
+        acks: [trip, other].map((t) => !!t?.agreement?.retained),
       });
     }
+  const vaults = new Map();
+  let strayRows = 0;
   let strayMarkers = 0;
-  for (const [id, c] of chains)
-    strayMarkers += c.markers.length - claimed.get(id);
+  for (const [id, expected] of inventory([...agents.keys()], agreements)) {
+    const found = vault(agents.get(id), expected);
+    strayRows += found.other;
+    const markers = Object.fromEntries(
+      [...expected].map(([reservation, evidence]) => [
+        reservation,
+        chains
+          .get(id)
+          .markers.filter((r) => contains(r.entry, marker(evidence))).length,
+      ]),
+    );
+    strayMarkers +=
+      chains.get(id).markers.length -
+      Object.values(markers).reduce((a, b) => a + b, 0);
+    vaults.set(id, { held: found.held, markers });
+  }
   const wanted = [...chains.values()].flatMap((c) => c.written);
   return {
-    agreements,
+    // Counts only. The evidence itself stays in this process.
+    agreements: agreements.map((a) => ({
+      phase: a.phase,
+      established: a.established,
+      problems: a.problems,
+      participants: a.parties.map((slot, i) => ({
+        slot,
+        ack: a.acks[i],
+        vault: vaults.get(slot).held[a.reservation],
+        markers: vaults.get(slot).markers[a.reservation],
+      })),
+    })),
+    vaultsRead: vaults.size,
+    chainsRead: chains.size,
     strayMarkers,
     strayRows,
     // Every conductor is configured to hold every operation.

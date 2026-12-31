@@ -3,9 +3,9 @@ import { summarize } from "../diagnostics.mjs";
 import { judge } from "./evidence.mjs";
 import { scenarios } from "./scenarios.mjs";
 
-export const runSchema = "huber.rel01.run/1";
+export const runSchema = "huber.rel01.run/2";
 export const campaignSchema = "huber.rel01.campaign/1";
-export const reportSchema = "huber.rel01.report/1";
+export const reportSchema = "huber.rel01.report/2";
 
 // Published files hold counts, classes, times and names from this repository. Anything
 // shaped like a key, digest, signature or coordinate is refused without knowing its value.
@@ -30,7 +30,11 @@ export function conclude(planned, observed) {
   else if (!child) failures.push("crashed");
   else if (!child.completed || exit.code !== 0) failures.push("journey");
   const completed = !!child?.completed;
-  const audited = !!child?.audit?.agreements;
+  // Five participants, whether or not they took part in the ride.
+  const audited =
+    !!child?.audit?.agreements &&
+    child.audit.vaultsRead === 5 &&
+    child.audit.chainsRead === 5;
   if (!audited) failures.push("unaudited");
   const receipts = audited
     ? judge(child.audit, completed)
@@ -79,6 +83,7 @@ export function conclude(planned, observed) {
     lastStep: child?.step ?? null,
     plan: child?.plan ?? null,
     audited,
+    vaultsRead: child?.audit?.vaultsRead ?? 0,
     receipts,
     falseConfirmations,
     faults,
@@ -200,6 +205,7 @@ function configuration(scenario, diagnostics, planned, runs) {
         (k) => [k, sum(executed, (r) => r.receipts[k])],
       ),
     ),
+    vaultsRead: sum(executed, (r) => r.vaultsRead),
     unauditedRuns: executed.filter((r) => !r.audited).length,
     falseConfirmations: sum(executed, (r) => r.falseConfirmations),
     faults: Object.fromEntries(
@@ -279,6 +285,8 @@ function configuration(scenario, diagnostics, planned, runs) {
 export function aggregate(campaigns, expect) {
   if (!campaigns.length) throw Error("No campaigns");
   const [first] = campaigns;
+  if (campaigns.some(({ campaign: c }) => c.control))
+    throw Error("A control run is damaged on purpose and is not evidence");
   for (const { campaign: c } of campaigns)
     for (const k of ["seed", "commit", "dirty", "holochain", "preload"])
       if (c[k] !== first.campaign[k])
@@ -392,6 +400,7 @@ export function render(report) {
         "Duplicate",
         "Conflicting",
         "Unsettled",
+        "Vaults read",
         "Unaudited runs",
       ],
       (c) => [
@@ -406,6 +415,7 @@ export function render(report) {
         c.receipts.duplicate,
         c.receipts.conflicting,
         c.receipts.unsettled,
+        `${c.vaultsRead} of ${c.executed * 5}`,
         c.unauditedRuns,
       ],
     ),

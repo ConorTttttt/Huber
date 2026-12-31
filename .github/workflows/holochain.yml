@@ -210,6 +210,12 @@ jobs:
           each=$((RUNS / 4))
           node workload/run.mjs --out "$RUNNER_TEMP/results" --scenarios "$SCENARIO" \
             --runs "$each" --first $((QUARTER * each + 1)) --timeout 480 "${options[@]}"
+      - name: Show that the audit catches planted damage
+        if: matrix.scenario == 'lost-response' && matrix.quarter == 0
+        working-directory: int02
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          PATH="$PWD/target/bin:$PATH" node workload/control.mjs --out "$RUNNER_TEMP/controls"
       # Counts, classes and times only. run.mjs withholds anything shaped like a secret.
       - name: Keep the results of failed runs too
         if: always()

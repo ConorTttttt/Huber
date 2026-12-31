@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { check, digest, judge } from "./evidence.mjs";
+import { check, digest, inventory, judge } from "./evidence.mjs";
 import { writeReport } from "./report.mjs";
 import {
   aggregate,
@@ -112,6 +112,56 @@ test("accepts canonical evidence and names each fault", () => {
   }
 });
 
+test("refuses signatures that only decode to the right bytes", () => {
+  const { evidence, expected } = agreement();
+  for (const [field, problem] of [
+    ["passenger", "passenger-signature"],
+    ["driver", "driver-signature"],
+    ["seal", "market-seal"],
+  ]) {
+    const s = evidence[field];
+    for (const text of [
+      s + "zz",
+      s + "0",
+      s + "00",
+      s + " ",
+      s + "\n",
+      " " + s,
+      s.slice(0, -1),
+      s.toUpperCase(),
+      "",
+      undefined,
+      [s],
+    ])
+      assert.deepEqual(
+        check({ ...evidence, [field]: text }, expected),
+        [problem],
+        `${field} ${JSON.stringify(text)}`,
+      );
+  }
+});
+test("refuses evidence with extra fields or no terms", () => {
+  const { evidence, expected } = agreement();
+  for (const change of [{ note: "x" }, { terms: "null" }, { terms: undefined }])
+    assert.deepEqual(check({ ...evidence, ...change }, expected), ["schema"]);
+});
+test("the inventory covers participants who should hold nothing", () => {
+  const found = inventory(
+    [1, 2, 3, 4, 5],
+    [{ reservation: "1-7-42", evidence: "e", parties: [2, 4] }],
+  );
+  assert.deepEqual(
+    [...found].map(([slot, held]) => [slot, [...held.keys()]]),
+    [
+      [1, []],
+      [2, ["1-7-42"]],
+      [3, []],
+      [4, ["1-7-42"]],
+      [5, []],
+    ],
+  );
+});
+
 const party = (slot, change = {}) => ({
   slot,
   ack: true,
@@ -123,6 +173,8 @@ const audited = (a = party(2), b = party(4), more = {}) => ({
   agreements: [{ problems: [], participants: [a, b] }],
   strayMarkers: 0,
   strayRows: 0,
+  vaultsRead: 5,
+  chainsRead: 5,
   ...more,
 });
 const counts = (audit, completed = true) => {
@@ -204,6 +256,14 @@ test("a run passes only when every check does", () => {
     [conclude(planned(), { stopped: "timeout" }), "timeout"],
     [record({ completed: false }), "journey"],
     [record({ audit: { unavailable: {} } }), "unaudited"],
+    [
+      record({ audit: audited(undefined, undefined, { vaultsRead: 2 }) }),
+      "unaudited",
+    ],
+    [
+      record({ audit: audited(undefined, undefined, { strayRows: 1 }) }),
+      "conflicting-evidence",
+    ],
     [record({ falseConfirmations: 1 }), "false-confirmation"],
     [record({ cleanLogs: false }), "private-data-in-log"],
     [
@@ -293,6 +353,7 @@ test("refuses to pool different code or the same run twice", () => {
   assert.throws(() => aggregate([a, pool([], { commit: "y" })]), /commit/);
   assert.throws(() => aggregate([a, pool([], { preload: true })]), /preload/);
   assert.throws(() => aggregate([a, a]), /Two records/);
+  assert.throws(() => aggregate([pool([], { control: "x" })]), /not evidence/);
   assert.throws(() => aggregate([pool([record()], {}, [])]), /never planned/);
 });
 test("recognises private shapes and known secrets", () => {
