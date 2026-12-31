@@ -21,7 +21,7 @@ This table is the current summary. Later sections keep the history. R01–R04 or
 | Epoch fencing, retained witness | R02, R03 | Experimentally verified | HC-04. Not in the application |
 | Bounded formal model | R03 | Experimentally verified | HC-03 matched state counts. Re-run of the Python model in MAIN-01 |
 | ETA-ranked matching | R01 | Deferred | MATCH-01 |
-| Live position transport, MoQ | R04 | Deferred | RT-01 |
+| Live position transport, MoQ | R04, R05B | Deferred | RT-01. [R05B checked against the code](summaries/R05B-Realtime-Networking.md), with security gaps to fix first |
 | Native mobile shells | R03, R04 | Deferred | MOBILE-01. No device tested |
 | Payment rail | R01, R02 | Deferred | PAY-01 |
 | Driver-only source-chain lock | R01 | Rejected | One passenger could hold two rides. HC-03 negative control |
