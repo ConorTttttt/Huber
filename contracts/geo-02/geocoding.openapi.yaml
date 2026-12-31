@@ -1,0 +1,179 @@
+openapi: 3.1.0
+info:
+  title: Huber GEO-02 geocoding facade proposal
+  version: 0.1.0
+  description: >-
+    Optional authenticated internal transport for the Market-owned Geocoder port.
+    The credential binding is provisional. Keep address text and points in JSON bodies and out
+    of request URLs, logs and public DHT data. Upstream provider APIs may use GET in private.
+    Send Cache-Control: no-store on every response, including gateway rejections.
+paths:
+  /v1/geo/search:
+    post:
+      operationId: search
+      summary: Find labelled points by text inside an area
+      x-authentication: &authentication
+        required: true
+        scope: marketplace
+        binding: provisional
+      x-max-request-body-bytes: 4096
+      description: >-
+        Authenticate and authorise marketplace access before invoking the port. Accept application/json only
+        with a 4096-byte decoded body limit before parsing. Trim text and reject blank queries.
+        Area is an inclusive, non-wrapping WGS84 bounding box and must lie inside the configured service area.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+      responses:
+        '200':
+          description: Up to 20 labelled points within the requested area, in provider rank order
+          headers:
+            Cache-Control:
+              $ref: './routing.openapi.yaml#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+        '400': &badRequest
+          $ref: './routing.openapi.yaml#/components/responses/BadRequest'
+        '401': &unauthenticated
+          $ref: './routing.openapi.yaml#/components/responses/Unauthenticated'
+        '403': &forbidden
+          $ref: './routing.openapi.yaml#/components/responses/Forbidden'
+        '413': &payloadTooLarge
+          $ref: './routing.openapi.yaml#/components/responses/PayloadTooLarge'
+        '415': &unsupportedMediaType
+          $ref: './routing.openapi.yaml#/components/responses/UnsupportedMediaType'
+        '422': &outsideArea
+          description: Request outside the configured service area
+          headers:
+            Cache-Control:
+              $ref: './routing.openapi.yaml#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: './route-response.schema.json#/$defs/GeocodeUnprocessable'
+        '429': &rateLimited
+          $ref: './routing.openapi.yaml#/components/responses/RateLimited'
+        '502': &upstreamFailure
+          $ref: './routing.openapi.yaml#/components/responses/UpstreamFailure'
+        '503': &unavailable
+          $ref: './routing.openapi.yaml#/components/responses/Unavailable'
+        '504': &timeout
+          $ref: './routing.openapi.yaml#/components/responses/Timeout'
+  /v1/geo/reverse:
+    post:
+      operationId: reverse
+      summary: Find a labelled point near a location
+      x-authentication: *authentication
+      x-max-request-body-bytes: 4096
+      description: >-
+        Authenticate and authorise marketplace access before invoking the port. Accept application/json only
+        with a 4096-byte decoded body limit before parsing. The point must be inside the service area.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReverseRequest'
+      responses:
+        '200':
+          description: A labelled match within the service area, or null if no label is available
+          headers:
+            Cache-Control:
+              $ref: './routing.openapi.yaml#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReverseResult'
+        '400': *badRequest
+        '401': *unauthenticated
+        '403': *forbidden
+        '413': *payloadTooLarge
+        '415': *unsupportedMediaType
+        '422': *outsideArea
+        '429': *rateLimited
+        '502': *upstreamFailure
+        '503': *unavailable
+        '504': *timeout
+components:
+  schemas:
+    SearchRequest:
+      type: object
+      additionalProperties: false
+      required: [marketplace_id, text, area]
+      properties:
+        marketplace_id:
+          $ref: './route-response.schema.json#/$defs/MarketplaceId'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 256
+          pattern: '\S'
+        area:
+          $ref: '#/components/schemas/Area'
+    Area:
+      type: object
+      additionalProperties: false
+      required: [west, south, east, north]
+      description: Require west < east and south < north.
+      properties:
+        west:
+          $ref: './route-response.schema.json#/$defs/Longitude'
+        south:
+          $ref: './route-response.schema.json#/$defs/Latitude'
+        east:
+          $ref: './route-response.schema.json#/$defs/Longitude'
+        north:
+          $ref: './route-response.schema.json#/$defs/Latitude'
+    ReverseRequest:
+      type: object
+      additionalProperties: false
+      required: [marketplace_id, point]
+      properties:
+        marketplace_id:
+          $ref: './route-response.schema.json#/$defs/MarketplaceId'
+        point:
+          $ref: './route-response.schema.json#/$defs/Point'
+    LabelledPoint:
+      type: object
+      additionalProperties: false
+      required: [point, label]
+      properties:
+        point:
+          $ref: './route-response.schema.json#/$defs/Point'
+        label:
+          type: string
+          minLength: 1
+          maxLength: 512
+          pattern: '\S'
+    SearchResult:
+      type: object
+      additionalProperties: false
+      required: [marketplace_id, results, provider]
+      properties:
+        marketplace_id:
+          $ref: './route-response.schema.json#/$defs/MarketplaceId'
+        results:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/LabelledPoint'
+        provider:
+          $ref: './route-response.schema.json#/$defs/Provider'
+    ReverseResult:
+      type: object
+      additionalProperties: false
+      required: [marketplace_id, result, provider]
+      properties:
+        marketplace_id:
+          $ref: './route-response.schema.json#/$defs/MarketplaceId'
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/LabelledPoint'
+            - type: 'null'
+        provider:
+          $ref: './route-response.schema.json#/$defs/Provider'
