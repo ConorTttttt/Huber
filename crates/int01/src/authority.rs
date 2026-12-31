@@ -1,3 +1,4 @@
+pub(crate) mod storage;
 use crate::agreement::{Agreement, Registry};
 use huber_core::{
     fare::FareQuote,
@@ -53,50 +54,33 @@ pub struct Command {
     pub quote_digest: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq)]
 struct Detail {
     route: [String; 2],
     confirm_at: u64,
     halfway: bool,
     reported: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     agreement: Option<Agreement>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone)]
 pub struct State {
-    #[serde(skip)]
     pub suspended: Vec<u64>,
-    #[serde(skip)]
     pub registry: Option<Arc<Registry>>,
     market: Market,
     now: u64,
     epoch: u64,
-    #[serde(default)]
     shifts: BTreeMap<u64, u64>,
-    #[serde(skip)]
     pub spatial: Spatial,
     seq: u64,
     trips: BTreeMap<u64, Detail>,
 }
 
 impl State {
-    pub fn new(epoch: u64) -> Self {
-        Self {
-            registry: None,
-            suspended: Vec::new(),
-            market: Market::new(quote().sheet),
-            epoch,
-            now: 0,
-            shifts: BTreeMap::new(),
-            spatial: Spatial::default(),
-            seq: 0,
-            trips: BTreeMap::new(),
-        }
-    }
-
     fn online(&self, driver: u64) -> bool {
-        !self.suspended.contains(&driver) && self.spatial.latest(1, driver, self.now).is_some()
+        self.shifts.contains_key(&driver)
+            && !self.suspended.contains(&driver)
+            && self.spatial.latest(1, driver, self.now).is_some()
     }
 
     fn busy(&self, driver: u64, except: Option<u64>) -> bool {
@@ -121,7 +105,11 @@ impl State {
             .discover(
                 &query,
                 self.now,
-                &|driver| !self.suspended.contains(&driver) && !self.busy(driver, None),
+                &|driver| {
+                    self.shifts.contains_key(&driver)
+                        && !self.suspended.contains(&driver)
+                        && !self.busy(driver, None)
+                },
                 &Nearest,
             )
             .unwrap()

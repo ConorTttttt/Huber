@@ -8,7 +8,7 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-**AUTH-01 WP1 is in review.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
+**AUTH-01 WP1 and WP2 are in review.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
 
 ## Next milestones
 
@@ -32,7 +32,7 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 
 [Full specification](specs/AUTH-01.md)
 
-[WP1 matrix and evidence](AUTH01_IMPLEMENTATION.md) cover joint holds and disputes. WP2 adds transactional rows. Rollback detection remains open.
+[WP1 matrix and evidence](AUTH01_IMPLEMENTATION.md) cover joint holds and disputes. [WP2](AUTH01_STORAGE.md) adds transactional rows and unique holds. WP3 introduces the in-process retained authority interface and signed head. Independent rollback detection remains open.
 
 - **Scope:** give the Market an independently retained head that detects rollback. Rows instead of one JSON state, encrypted storage, a retention limit, and one shared definition of which phases hold a driver.
 - **Depends on:** MAIN-01. **Inputs:** HC-03, HC-04, R02 epoch fencing, R03 witness, [interface notes](../architecture/AGENT_KEY_CUSTODY.md).

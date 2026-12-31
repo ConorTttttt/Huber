@@ -31,7 +31,7 @@ Open http://127.0.0.1:3000. Nothing else is needed for frontend work. `bun run d
 
 ### Rust booking and driver discovery
 
-[Booking holds and release rules](docs/development/AUTH01_IMPLEMENTATION.md) apply within one Market history. Restoring an older database can still break exclusivity.
+[Booking holds and release rules](docs/development/AUTH01_IMPLEMENTATION.md) apply within one Market history. Restoring an older database can still break exclusivity. WP2 requires a [fresh format 2 Market database](docs/development/AUTH01_STORAGE.md). Preserve legacy databases separately.
 
 `rustup` installs the compiler pinned in `rust-toolchain.toml`. Run these in two terminals:
 

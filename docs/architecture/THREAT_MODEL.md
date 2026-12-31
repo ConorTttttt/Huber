@@ -29,7 +29,7 @@ Protected interests are consent, exclusivity, passenger safety, private evidence
 | Threat | Today | Milestone |
 |---|---|---|
 | Administrator of the shared host reads or impersonates any participant | Not prevented | SEC-02 |
-| Old Market store restored, reviving incompatible history | Not detected. Reproduced in the labs | AUTH-01 |
+| Old Market store restored, reviving incompatible history | Not detected. Reproduced in HC-03, HC-04 and the WP2 closed-store rollback test | AUTH-01 |
 | Lost signing identity | No recovery. A new key cannot adopt old obligations | SEC-02 |
 | Participant never returns | Both holds remain with no authorised release | SEC-02 |
 | Market database copied | Plaintext routes, signatures and command history exposed | AUTH-01 |
