@@ -6,7 +6,7 @@ Status: **Proposed**. It replaces the local file copy described in [identity and
 
 | Key | Created | Purpose | Leaves the device |
 |---|---|---|---|
-| Agent | In the participant's Lair | Consent, retention, ride commands, statements | Never in enrolment. Sealed seed backup is a separate choice |
+| Agent | In the participant's Lair | Consent, retention, ride commands, statements | Never in enrolment. A sealed seed backup, if [D18](SEC02_OPEN_DECISIONS.md) allows one, must be made before the key is installed |
 | Device | On the device | TLS client authentication | Never |
 | Vault | On the device | Encrypts local evidence | Only inside a sealed recovery envelope |
 | Recovery | On separate offline media, optional ([D7](SEC02_OPEN_DECISIONS.md)) | Supports a later succession claim | Must not stay on the device |
@@ -48,7 +48,7 @@ The first version should carry requests as files or messages over any channel. T
 
 The current `session` function signs any 64-character challenge under a prefix that names no marketplace. It must **not** be reused as enrolment proof, because one verifier could relay another's challenge. Enrolment needs a signer that parses the statement, checks that it names the local agent, and signs only that form.
 
-This affects membership proofs later. In Holochain 0.7.2 an app installed with `allow_deferred_memproofs` waits in `AwaitingMemproofs`, and its cells are unavailable. A participant could not call a zome to sign a request before receiving its proof. Package 6 therefore needs signing through Lair outside the cell. This comes from reading the upstream source and **has not been tested**.
+This affects membership proofs later. In Holochain 0.7.2 an app installed with `allow_deferred_memproofs` waits in `AwaitingMemproofs`, and its cells are unavailable. A participant could not call a zome to sign a request before receiving its proof. [A test](SEC02_OPEN_DECISIONS.md#technical-assumptions-now-tested) confirmed the refusal, and that a separate Lair server can sign during the wait. The embedded Lair used today cannot. That server signs any bytes, so access to it must be limited to a signer that checks the statement. Package 2 does not need this: today's cell runs before enrolment and can sign in a zome.
 
 ## Replay and substitution
 
@@ -80,6 +80,7 @@ One person can still enrol twice with fresh keys, and so avoid a hold. Cryptogra
 
 - **Overlap.** Old and new certificates are both valid for a stated window. Proposed: start renewal with 72 of 168 hours left, overlap 24 hours. At most two certificates per participant.
 - Both certificates map to the same participant number, so overlap adds no booking capacity.
+- **Check the certificate on every request**, against current bindings. Removing a certificate from the TLS settings does not end a connection that is already open. Do not set fixed session ticket keys.
 - Renewal during a ride changes no ride, revision, hold or session evidence. If a certificate expires during a ride, access stops and **holds stay**.
 - Renewal is refused while suspended. Otherwise a thief could renew a stolen device.
 - **Market certificate.** Participants pin a set, not one value. The Market announces a successor signed by the old TLS key, the new TLS key and the witness head key. A participant offline for the whole overlap needs the new pin through the enrolment channel.

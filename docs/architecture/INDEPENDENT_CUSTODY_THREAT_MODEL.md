@@ -29,6 +29,8 @@ Read at `fe96dfc`. Findings 1 to 3 were also reproduced against the built `int01
 | 6 | The Market generates the network seed and supplies the software mounted into each container. | A malicious operator could ship altered participant code. |
 | 7 | The authority's receipt key is a DNA property. | Rotating it creates a new DNA. This is separate from rotating the AUTH-01 head key. |
 | 8 | After confirmation there is no ordinary cancellation or no-show step, and only the passenger can close a reported ride. | Every no-show and every forgotten acknowledgement would go to adjudication. See [D14](SEC02_OPEN_DECISIONS.md). |
+| 9 | **`retain` fails if any earlier private marker is missing**, even for a new ride. Reproduced on a real conductor after `restore_from_dht`. | A participant restored from peers could consent to a ride but never acknowledge it, leaving both people held in Recording. Fix it before any restore is offered. |
+| 10 | The DNA hash does not cover the coordinator zome. | Two participants with the same DNA can run different signing code. The software digest must cover it separately. |
 
 ## Trust boundaries
 

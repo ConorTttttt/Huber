@@ -56,14 +56,14 @@ PR #27 also warns that heads hold unsalted digests of outcomes and rows. Approve
 | SEC-02 package | Build | Merge | Enable |
 |---|---|---|---|
 | 2a statement library | Now, after format review | Now | Not applicable |
-| 2b enrolment, two hosts | After D6, D7, D9, D17 | Before AUTH-01 package 4, if labelled as not rollback-safe | **AUTH-01 package 4** |
+| 2b enrolment, two hosts | After D6, D7, D9, D17, D18 | Before AUTH-01 package 4, if labelled as not rollback-safe | **AUTH-01 package 4** |
 | 2c signed ride commands | With AUTH-01's owner | **With AUTH-01 package 4** | AUTH-01 package 4 |
 | 3 renewal | After 2b | After 2b | AUTH-01 package 4 for lasting revocation |
 | 4a `Resolve`, `NoStart` | **After AUTH-01 package 4** | After AUTH-01 package 4 | **AUTH-01 package 5** |
 | 4b `EndedSafely` | After safety policy D3 | After D3 and D11 | AUTH-01 package 5 |
 | 5 succession | **After AUTH-01 package 4** and 2b | After AUTH-01 package 4 | **AUTH-01 package 5** |
 | 5b signed vault archive | After 2a | After 2a | Needs no AUTH-01 package. The recorded head is informative only |
-| 6 membership proof | After V1 is tested | Last | New DNA network |
+| 6 membership proof | Needs a separate Lair server, see V1 | Last | New DNA network |
 
 Package 4 of AUTH-01 matters because a restored store could undo a release or revive a stolen key. Package 5 matters because, without client floors, a rolled-back witness could do the same unnoticed.
 
@@ -79,7 +79,7 @@ Numbers follow the [specification](specs/SEC-02.md). Letters split large package
 | **3** | Overlapping certificates for participants and Market | `int02/sec01/` | Agent key change |
 | **4a** | `Resolve` with `NoStart`, new terminal phase, roster | `crates/huber-core`, `crates/int01` | `EndedSafely` |
 | **4b** | `EndedSafely` | Same | Any automated judgement of safety |
-| **5** | Suspension in retained history, succession, restricted successor, verifier for old evidence | `crates/int01`, `int02/sec01/` | Seed restore until V2 is tested |
+| **5** | Suspension in retained history, succession, restricted successor, verifier for old evidence | `crates/int01`, `int02/sec01/` | Seed restore, see D18 |
 | **5b** | Signed vault archive | `int02/sec01/recovery.py` | New backup service |
 | **6** | Membership proof | `int02/integrity`, DNA manifest | Any booking entitlement |
 
@@ -97,7 +97,7 @@ This adds 2c to the specification. Without it, SEC-02 could move every key to an
 | Successor acknowledgement refused | Reproduced. `Invalid` |
 | Replaced roster key | Reproduced. The store refused to open with `market binding mismatch` |
 | Example statements, digests and signatures | Generated in Python, checked independently in Node |
-| Deferred membership proof behaviour | Read in Holochain 0.7.2 source. **Not run** |
-| New tests, conductors, containers, separate hosts, devices | **None run.** No behaviour changed |
+| [Assumptions V1 to V4](../architecture/SEC02_OPEN_DECISIONS.md#technical-assumptions-now-tested) | Run on real local conductors and a minimal TLS server. The older-copy fork and the certificate results were run twice |
+| The designed tests, containers, separate hosts, devices | **None run.** No behaviour changed |
 
 The worker check drove the real binary over its private pipe, as the Market host does, with synthetic keys and a disposable database. It did not break TLS or a container. It shows what the Market operator can do, not an outsider.

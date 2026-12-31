@@ -43,6 +43,7 @@ Expected errors use the meanings in the [recovery matrix](../architecture/RECOVE
 | DV-06 | Replace without an approver | `Denied` |
 | DV-07 | Third certificate during an overlap | `Conflict` |
 | DV-08 | Market certificate change missing the witness signature, or repeated sequence | Participant keeps the old pin |
+| DV-09 | Old certificate removed while its connection is open, then its session resumed | `Denied` on the next request, both ways |
 
 ## Signed ride commands
 
@@ -70,6 +71,7 @@ Expected errors use the meanings in the [recovery matrix](../architecture/RECOVE
 | SU-10 | Reason `compromised` with a recovery signature and one approval | `Denied` |
 | SU-11 | Objection period ends with no approvals, clock +1 year | Nothing changes |
 | SU-12 | Old key signature that is valid but absent from the history at the cutoff | Reported as unproven, never as valid evidence |
+| SU-13 | Agent restored from an older copy, while the authority holds later actions by that key | Device `Denied` until replaced with approval. If a seed restore is ever offered: it syncs before writing, and `retain` works for a new ride |
 
 ## Adjudication
 
@@ -151,10 +153,10 @@ Each of the 56 rows, [RM-A1 to RM-G8](../architecture/RECOVERY_MATRIX.md), is on
 | 2a | EN-10, EN-14, example bytes reproduced in Rust |
 | 2b | EN-01 to EN-13, TH-01, TH-03, TH-05 |
 | 2c | CM-01 to CM-05, TH-02, TH-04, RM-D rows except D5 and D7 |
-| 3 | DV-01 to DV-08 |
+| 3 | DV-01 to DV-09 |
 | 4a | AJ-01 to AJ-15, RM-A, B, C and F rows, RB-01, RB-03 to RB-05, the property test |
 | 4b | AJ-16, and the tests the safety policy adds |
-| 5 | SU-01 to SU-12, RM-D5, D7, E and G rows, RB-02, VA-06 |
+| 5 | SU-01 to SU-13, RM-D5, D7, E and G rows, RB-02, VA-06 |
 | 5b | VA-01 to VA-05 |
 | 6 | Agent without a proof cannot join. Agent with another marketplace's proof cannot join. A suspended agent with a valid proof still cannot book |
 

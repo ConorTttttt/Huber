@@ -20,7 +20,7 @@ A program may complete the first. **No program may complete the second**, and no
 |---|---|---|
 | Certificate near expiry, device fine | Renew | None proposed |
 | Device key lost or expired, agent key safe | Replace the device key | One approver |
-| Device destroyed, sealed agent seed backup exists, no sign of theft | Restore the same agent, replace the device key | One approver, and confirmation that the old device cannot run |
+| Device destroyed, sealed agent seed backup exists, no sign of theft | Restore the same agent, replace the device key | One approver, and the restore rule below. Not offered in the first version, [D18](SEC02_OPEN_DECISIONS.md) |
 | Agent key lost, no backup | Succession, reason `lost` | See [D5](SEC02_OPEN_DECISIONS.md) |
 | Theft, unlocked phone or unexplained activity | Suspend at once, then succession, reason `compromised` | Two approvers. The recovery key is supporting evidence only |
 | Planned key change | Succession, reason `planned` | One approver, and no open obligation |
@@ -28,7 +28,9 @@ A program may complete the first. **No program may complete the second**, and no
 
 If it is unclear whether a loss was a theft, treat it as theft.
 
-**Seed restore is not yet supported.** R04 proposes a sealed seed bundle. Nobody has tested restoring an agent into Holochain 0.7.2 here. Running the old and restored copies together would fork the source chain. Until a test shows otherwise, a lost Lair store means succession.
+**Seed restore is possible but not offered.** R04 proposes a sealed seed bundle. [Tests on Holochain 0.7.2](SEC02_OPEN_DECISIONS.md#v2-in-detail) restored the same agent from one, but only its public history, and the current `retain` function then fails. Until that is fixed and [D18](SEC02_OPEN_DECISIONS.md) allows it, a lost Lair store means succession.
+
+**Restore rule**, if it is ever offered: use either the whole stopped data directory at its last action, or a seed made before installation plus recovery from peers. Sync before anything is written. The old device must never start again. An older copy forks the chain **by itself**, because starting the app writes to it. Holochain peers can notice a fork, but both copies keep signing, so the booking authority must refuse the retired device.
 
 ## Succession procedure
 
@@ -86,7 +88,7 @@ Sequence in the retained history decides order. Timestamps on devices do not. An
 
 After a `compromised` succession, evidence committed before the cutoff stays valid but may be challenged. The theft may have come earlier than the report. An approver can record the suspected start time in the case. It does not change the ledger.
 
-The successor's own zome cannot check these agreements, because the coordinator accepts only agreements naming its agent. A verifier outside the zome, using the same protocol crate and the binding history, is needed. The zome should not be loosened to do this.
+The successor's own zome cannot check these agreements, because the coordinator accepts only agreements naming its agent. A verifier outside the zome, using the same protocol crate and the binding history, is needed. The zome's identity check should not be loosened to do this.
 
 ## Vault recovery
 
