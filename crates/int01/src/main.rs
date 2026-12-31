@@ -17,6 +17,16 @@ use tiny_http::{Header, Method, Response, Server};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
+trait Clock {
+    fn seconds(self) -> Result<u64>;
+}
+struct WallClock;
+impl Clock for WallClock {
+    fn seconds(self) -> Result<u64> {
+        Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())
+    }
+}
+
 struct Service {
     suspended: Vec<u64>,
     registry: Option<Arc<Registry>>,
@@ -42,10 +52,12 @@ fn open_mode(path: &str, registry: Option<Arc<Registry>>) -> Result<Service> {
     })
 }
 
-fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Value> {
+fn handle(service: &mut Service, path: &str, body: &str, clock: impl Clock) -> Result<Value> {
     let tx = service
         .db
         .transaction_with_behavior(TransactionBehavior::Immediate)?;
+    // Waiting for the lock takes time. Read the clock only once this writer can decide.
+    let now = clock.seconds()?;
     let original = storage::load(&tx, service.registry.as_deref())?;
     let mut state = original.clone();
     state.suspended.clone_from(&service.suspended);
@@ -146,8 +158,7 @@ fn worker(scoped: bool) -> Result<()> {
         } else {
             serde_json::from_str(&line)?
         };
-        let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
-        let result = handle(&mut service, &path, &body, now).unwrap_or(Value::Null);
+        let result = handle(&mut service, &path, &body, WallClock).unwrap_or(Value::Null);
         println!("{result}");
     }
     Ok(())
@@ -198,8 +209,7 @@ fn main() -> Result<()> {
             {
                 (400, json!({"version":1,"error":"Invalid"}))
             } else {
-                let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
-                match handle(&mut db, &path, &body, now) {
+                match handle(&mut db, &path, &body, WallClock) {
                     Ok(v) => (200, v),
                     Err(e)
                         if e.is::<serde_json::Error>()

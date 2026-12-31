@@ -267,6 +267,57 @@ fn locked_and_interrupted_writes_do_not_publish_or_journal_success() {
     assert!(submit(&mut db, &accept, 5)["error"].is_null());
 }
 
+// Another writer holds the lock until SQLite reports contention. Only then does time reach the
+// deadline and the lock free up, so the waiting writer always decides after the deadline.
+#[test]
+fn deadline_passing_while_a_writer_waits_is_honoured() {
+    use std::cell::{Cell, RefCell};
+    thread_local! {
+        static HOLDER: RefCell<Option<Connection>> = const { RefCell::new(None) };
+        static NOW: Cell<u64> = const { Cell::new(8) };
+    }
+    struct Shared;
+    impl Clock for Shared {
+        fn seconds(self) -> Result<u64> {
+            Ok(NOW.get())
+        }
+    }
+    fn release(_: i32) -> bool {
+        let Some(holder) = HOLDER.take() else {
+            return false;
+        };
+        NOW.set(9);
+        holder.execute_batch("ROLLBACK").unwrap();
+        true
+    }
+    for pending in [false, true] {
+        let store = Store::new();
+        let mut db = store.db();
+        assert!(run(&mut db, 1, 0, "Available", 1).is_null());
+        let mut request = command(&mut db, 2, 10, "Request", 2);
+        request["expiry"] = json!(9);
+        assert!(submit(&mut db, &request, 2)["error"].is_null());
+        if pending {
+            assert!(run(&mut db, 1, 10, "Accept", 3).is_null());
+        }
+        // One second before the deadline, acceptance and confirmation are both still allowed.
+        NOW.set(8);
+        let accept = command(&mut db, 1, 10, "Accept", 7).to_string();
+        let holder = Connection::open(store.path()).unwrap();
+        holder.execute_batch("BEGIN IMMEDIATE").unwrap();
+        HOLDER.set(Some(holder));
+        db.db.busy_handler(Some(release)).unwrap();
+        if pending {
+            handle(&mut db, "/v1/status/1", "", Shared).unwrap();
+        } else {
+            let reply = handle(&mut db, "/v1/command", &accept, Shared).unwrap();
+            assert!(!reply["error"].is_null());
+        }
+        assert!(HOLDER.take().is_none(), "the writer never waited");
+        assert_eq!(status(&mut db, 9)["trips"][0]["phase"], "Expired");
+    }
+}
+
 #[test]
 fn legacy_unknown_and_partial_schemas_are_never_reinitialized() {
     for sql in [

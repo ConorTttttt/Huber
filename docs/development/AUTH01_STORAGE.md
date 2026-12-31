@@ -28,7 +28,7 @@ SQLite STRICT tables hold scalar state. The sheet, quote, optional settlement, a
 
 ## Transaction boundary
 
-1. Open with foreign keys enabled and synchronous FULL. Acquire BEGIN IMMEDIATE before reading, including status and outcome queries that can advance the clock.
+1. Open with foreign keys enabled and synchronous FULL. Acquire BEGIN IMMEDIATE before reading, including status and outcome queries that can advance the clock. Read the wall clock only after the lock is held, so a deadline that passes while waiting is honoured.
 2. Read the durable rows and validate the pin, public slots and exact hold projection against Ride::holds. Restore core with empty presence. Attach the calling service's transient spatial cache, registry and suspension overlay. Driver eligibility also requires a current persisted shift.
 3. Apply the existing clock tick, then stage a command on a clone. Discard staged mutations on domain rejection. An exact ID, digest and command match replays the original outcome even after the ride changes. Changed input returns Conflict. A rejected Retain remains retryable. Other domain rejections are durable. Infrastructure errors abort the transaction.
 4. Persist the outcome and changed metadata, participant and ride rows under the same lock. Remove changed holds before acquiring replacements, including expiry and reuse in reverse request order. The core rule determines membership. SQLite UNIQUE constraints independently reject duplicate participants. A failed statement or commit rolls back the transaction.
