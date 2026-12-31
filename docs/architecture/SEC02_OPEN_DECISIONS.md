@@ -4,6 +4,17 @@ Status: **D6, D7, D9, D17 and D18 are accepted** in [ADR-015](decisions/ADR-015-
 
 **Safety** means a qualified human safety adviser should advise before the maintainer decides. Legal and privacy advice is needed where stated.
 
+## Decide later: suspension and device replacement
+
+**On 2026-12-31 the maintainer chose to decide D19 and D20 later.** Neither recommendation is accepted.
+
+| Still to decide | Until then | Decide before |
+|---|---|---|
+| **D19.** May the Market operator suspend a participant, and with which key? | No operator key is defined, and the statement library refuses the `suspend` duty. Today's local suspension file is unchanged | SEC-02 package 5, or moving suspension into the booking witness, whichever comes first |
+| **D20.** Who approves a new certificate when the device key is lost but the signing key is safe? | The new design refuses replacement. Today's local `replace` procedure is unchanged | The replacement part of SEC-02 package 3. Renewal can go ahead |
+
+## All decisions
+
 | ID | Question | Recommendation | Decides | Blocks |
 |---|---|---|---|---|
 | D1 | Who may adjudicate? | Named people from a body independent of the Market, the witness and both parties | Maintainer | Package 4 |
@@ -24,8 +35,8 @@ Status: **D6, D7, D9, D17 and D18 are accepted** in [ADR-015](decisions/ADR-015-
 | D16 | Is R03's timed termination adopted? | **Settled: no.** The brief for this package says a release must not happen merely because a timeout elapsed | Maintainer, 2026-12-31 | Nothing |
 | D17 | How do participants get software the Market cannot alter? | **Accepted.** Reproducible build with a published digest, signed by someone other than the Market operator. The digest must cover the coordinator zome separately, because the DNA hash does not | Maintainer | Package 2 custody claim |
 | D18 | Should participants be offered a sealed backup of the agent seed? | **Accepted.** Not in the first version. Use succession instead. A backup must be made before the key is first used, whoever opens it is the participant, private entries are not restored, and a wrong restart forks the chain. See V2 | Maintainer | Package 2, because the key is created there |
-| D19 | May the Market operator suspend a participant, and with which identity? | Yes, with a roster key whose only duty is `suspend`. It can restrict and never approve or reinstate. It can deny service unfairly, so each suspension is signed and recorded | Maintainer | Package 5 |
-| D20 | Who approves a new certificate when the device key is lost but the signing key is safe? | One enrolment approver, who first checks that the loss was not a theft | Maintainer | Package 3, for replacement only |
+| D19 | May the Market operator suspend a participant, and with which identity? | **[Decide later](#decide-later-suspension-and-device-replacement).** Proposed: yes, with a roster key whose only duty is `suspend`. It can restrict and never approve or reinstate. It can deny service unfairly, so each suspension is signed and recorded | Maintainer | Package 5 |
+| D20 | Who approves a new certificate when the device key is lost but the signing key is safe? | **[Decide later](#decide-later-suspension-and-device-replacement).** Proposed: one enrolment approver, who first checks that the loss was not a theft | Maintainer | Package 3, for replacement only |
 
 ## Smallest set to unblock work
 

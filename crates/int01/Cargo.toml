@@ -7,6 +7,7 @@ publish = false
 [dependencies]
 huber-core = { path = "../huber-core" }
 huber-authority = { path = "../huber-authority" }
+huber-statements = { path = "../huber-statements" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

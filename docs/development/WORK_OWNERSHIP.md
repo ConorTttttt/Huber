@@ -25,7 +25,7 @@ One owner may hold several rows. Two sessions must never hold the same row.
 
 | File | How to change it |
 |---|---|
-| Root `Cargo.toml`, `Cargo.lock` | AUTH-01 owns them. While #27 is open, a new crate keeps its own `[workspace]` table and lock, as `crates/huber-presence` does. Joining the root workspace is one small later change: a member line and the lock entries |
+| Root `Cargo.toml`, `Cargo.lock` | AUTH-01 owns them. #27 has merged, so the separate crates can join the root workspace in one change: member lines and lock entries. Until then each keeps its own `[workspace]` table and lock |
 | `int02/participant.mjs`, `int02/sec01/agent.mjs`, `tests/int02.mjs`, `tests/sec01.mjs` | AUTH-01 and REL-01. Small edits in their own commit |
 | `.github/workflows/ci.yml` | Add a separate job or step. Do not reorder others |
 | `decisions/README.md` (ADR index) | **Never in a feature branch.** Reserve the number in the pull request description. The integration owner adds the row |
@@ -44,4 +44,4 @@ The second pull request to merge resolves a conflict, by merging `main`. Do not 
 
 ## ADR numbers
 
-001 to 012 are on `main`. **013** is #27, **014** and **015** are #28, **016** is #29. The next free number is **017**. Claim it by naming it in a draft pull request.
+001 to 016 are on `main`, and **017** is #41. The next free number is **018**. Claim it by naming it in a draft pull request.

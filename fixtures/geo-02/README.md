@@ -37,6 +37,7 @@ Huber application cases use the contract's `{"lat", "lon"}` points. Their search
 | File | Contents |
 |---|---|
 | `route-cases.jsonl` | 240 directed trips between 16 pins, and one point in the sea that must be refused |
+| `pickup-points.json` | Names for 15 landmarks in three languages, and 17 draft kerbside points. Not checked on the street |
 | `geocoding-lookups.json` | 22 searches in English, Spanish and Valencian, and 4 reverse lookups |
 | `pins.json` | The pins by name, plus two probes that are not trips |
 | `candidate-service-areas.json` | Candidate boxes. Arrives with PR #33. None is approved |

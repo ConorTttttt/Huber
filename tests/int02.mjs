@@ -13,6 +13,7 @@ import {
   startMarket,
   vault,
 } from "../int02/bridge.mjs";
+import { canonical } from "../int02/command.mjs";
 import {
   sync,
   metrics,
@@ -67,7 +68,7 @@ function contains(value, needle) {
   );
 }
 
-assert.ok(!existsSync(root + "/market.sqlite"), "Use fresh state");
+assert.ok(!existsSync(root + "/founding"), "Use fresh state");
 try {
   canaries.push("PLACE-test-903", "GPS-test-552", "NOTE-test-73");
   const delayed = process.argv.includes("--delayed");
@@ -235,6 +236,47 @@ try {
   await click(d, "Start journey");
   await click(d, "Reach halfway point");
   await click(d, "Report completion");
+  await see(p, "Acknowledge completion");
+  // The Market host tries to finish the ride for the passenger, with everything it has: no
+  // signature, and another genuine agent willing to sign in the passenger's name.
+  const reported = await trip();
+  const { epoch, marketplace } = agents.get(2).trust;
+  const forged = canonical({
+    id: "2-" + randomUUID(),
+    actor: 2,
+    request: reported.terms.request,
+    revision: reported.revision,
+    action: "Acknowledge",
+    epoch,
+    market: 1,
+    expiry: Math.floor(Date.now() / 1000) + 60,
+  });
+  const draft = {
+    marketplace,
+    participant: 2,
+    agent_version: 1,
+    role: "passenger",
+    command: forged,
+  };
+  const wrong = await agents.get(4).call("author", draft);
+  assert.equal(
+    (await market("command", { command: forged, ...wrong })).error,
+    "Signature",
+  );
+  assert.ok(
+    (await market("command", { command: forged, statement: "", signature: "" }))
+      .error,
+  );
+  assert.deepEqual(await trip(), { ...reported });
+  // The agent signs commands that it reads, never a line it is handed.
+  for (const change of [
+    { participant: 4 },
+    { role: "driver" },
+    { command: " " + forged },
+    { command: JSON.stringify(["huber.commit", 2, "0".repeat(64), 5, "Confirmed"]) },
+  ])
+    await assert.rejects(agents.get(2).call("author", { ...draft, ...change }));
+  console.log("PASS forged completion refused by the witness and the agent");
   await click(p, "Acknowledge completion");
   for (const current of [d, p]) await see(current, "Completed · Unpaid");
   const counts = [];

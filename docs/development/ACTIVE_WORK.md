@@ -1,62 +1,48 @@
 # Active work register
 
-**Snapshot: 2026-12-31, evening**, `main` at `0cc1a2e91a359a7c1350c34269bf2f8e2eda3b5f`. GitHub is current and this page is not: refresh before relying on it.
+**Snapshot: 2026-12-31, evening**, `main` after #33. GitHub is current and this page is not: refresh before relying on it.
 
-Merged since the first snapshot: #14 to #19, #22 to #24 and #26. That covers AUTH-01 packages 1 and 2, REL-01 package 1, and the GEO-02 contract, harness, provider stack and `huber-geo` crate. **No milestone is complete.** Everything in the next table is an open draft and is **not on `main`**.
+**On `main` now:** AUTH-01 packages 1 to 3, REL-01 package 1, SEC-02 design and statement library, GEO-02 contract and harness, and synthetic first packages for GEO-03 and RT-01. **No milestone is complete.** The SEC-02, GEO-03 and RT-01 crates and AUTH-01 package 3 are **not connected to the running Market**.
+
+Merged on 2026-12-31 in the evening: [#21](https://github.com/ConorTttttt/Huber/pull/21), [#25](https://github.com/ConorTttttt/Huber/pull/25), [#27](https://github.com/ConorTttttt/Huber/pull/27), [#28](https://github.com/ConorTttttt/Huber/pull/28), [#29](https://github.com/ConorTttttt/Huber/pull/29), [#32](https://github.com/ConorTttttt/Huber/pull/32), [#33](https://github.com/ConorTttttt/Huber/pull/33), [#34](https://github.com/ConorTttttt/Huber/pull/34), [#35](https://github.com/ConorTttttt/Huber/pull/35), [#37](https://github.com/ConorTttttt/Huber/pull/37), [#39](https://github.com/ConorTttttt/Huber/pull/39).
 
 ## Open work
 
-| PR | Work package | Branch | Touches |
+| PR | Work package | Branch | State |
 |---|---|---|---|
-| [#20](https://github.com/ConorTttttt/Huber/pull/20) | This register, handoff guide, templates | `claude/project-thread-3zewnp` | `AGENTS.md`, new documents |
-| [#21](https://github.com/ConorTttttt/Huber/pull/21) | Remove unused web packages | `claude/project-thread-stud8p` | `package.json`, `bun.lock` |
-| [#25](https://github.com/ConorTttttt/Huber/pull/25) | Optional Paris demo for the local Market | `claude/project-thread-w0h1j4` | `crates/int01`, `src/`, `ci.yml` |
-| [#27](https://github.com/ConorTttttt/Huber/pull/27) | AUTH-01 package 3: signed head, not connected to any mode | `claude/auth01-wp03-retained-authority` | `crates/huber-authority`, `crates/int01`, root Cargo files |
-| [#28](https://github.com/ConorTttttt/Huber/pull/28) | SEC-02 package 1: security design | `claude/sec02-wp01-security-design` | Documents only |
-| [#29](https://github.com/ConorTttttt/Huber/pull/29) | MOBILE-01 feasibility | `claude/mobile01-ffi-feasibility` | `mobile/diagnostics`, one workflow |
-| [#30](https://github.com/ConorTttttt/Huber/pull/30) | REL-01 package 2: repeatable workload | `claude/rel01-wp02-workload` | `int02/runtime.mjs`, `int02/workload`, workflows |
-| [#31](https://github.com/ConorTttttt/Huber/pull/31) | GEO-02 package 3: provider benchmark, moving to Valencia | `claude/project-thread-7tzj8i` | `tools/geo-benchmark`, `infra/geo-experimental`, `fixtures/geo-02` |
-| [#32](https://github.com/ConorTttttt/Huber/pull/32) | Original R05 and R05B reports | `research/r05-r05b-reports-20261231` | `docs/research/reports`. Contained in the integration branch, and the same R05 file as #31 |
-| [#33](https://github.com/ConorTttttt/Huber/pull/33) | Integration: R05B review, ownership, Valencia record, ADR index, corrected records | [`claude/integration-r05b-stabilisation`](https://github.com/ConorTttttt/Huber/tree/claude/integration-r05b-stabilisation) | Documents, one new test, one new fixture |
+| [#30](https://github.com/ConorTttttt/Huber/pull/30) | REL-01 package 2: repeatable workload. Touches `int02/runtime.mjs`, `int02/workload`, workflows | `claude/rel01-wp02-workload` | Ready. Its repeated campaign passed |
+| [#31](https://github.com/ConorTttttt/Huber/pull/31) | GEO-02 package 3: provider benchmark in Valencia. Touches `tools/geo-benchmark`, `infra/geo-experimental`, `fixtures/geo-02` | `claude/project-thread-7tzj8i` | Ready for the maintainer's decision. Records ADR-005 as accepted for experiments only |
+| [#38](https://github.com/ConorTttttt/Huber/pull/38) | GEO-02 package 4a: Valhalla and Photon adapters. Touches `crates/huber-geo-providers` and `crates/huber-geo` | See the pull request | **Hold** until #31 merges |
+| [#40](https://github.com/ConorTttttt/Huber/pull/40) | RT-01: steadier memory test. Touches `crates/huber-rt/tests` | `claude/project-thread-ppwww9` | In review |
+| [#41](https://github.com/ConorTttttt/Huber/pull/41) | AUTH-01 package 4 with SEC-02 package 2c: signature on every ride command | `claude/project-thread-su4032` | In review, by its author's account closes blocker B1. Not checked by the stabilisation tests. #30's workload must be adapted to signed commands when both are merged |
+| [#36](https://github.com/ConorTttttt/Huber/pull/36) | RT-01 transport comparison lab, in `experiments/rt01-transport` | See the pull request | **Not for merge.** MoQ is deferred, and RT-01 starts with a WebSocket relay |
 
-**An external review on 2026-12-31 asked for changes in #27, #28, #30, #35, #37 and #38.** Their owners are making them. Do not merge or build on those six until the fixes are in. The [findings and merge order](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/STABILISATION_REPORT.md#external-review-2026-12-31) are in the stabilisation report.
-
-**Newer drafts, not in the first combined test:**
-
-| Package | Files | Pull request |
-|---|---|---|
-| GEO-03 package 1: observations and shift sessions | `crates/huber-presence`, with its own lock and workflow | [#34](https://github.com/ConorTttttt/Huber/pull/34) |
-| SEC-02 package 2a: signed statement library | `crates/huber-statements`, with its own lock and workflow | [#35](https://github.com/ConorTttttt/Huber/pull/35) |
-| RT-01 package 1: synthetic transport, no network or encryption | `crates/huber-rt`, with its own lock and workflow | [#37](https://github.com/ConorTttttt/Huber/pull/37) |
-| GEO-02 package 4a: Valhalla and Photon adapters | `crates/huber-geo-providers`, with its own lock and workflows, and one file in `huber-geo` | [#38](https://github.com/ConorTttttt/Huber/pull/38). **Hold** until #31 is reviewed and ADR-005 is accepted |
-| RT-01: transport comparison lab | `experiments/rt01-transport` | [#36](https://github.com/ConorTttttt/Huber/pull/36), **not for merge**. The maintainer deferred MoQ. RT-01 starts with a WebSocket relay |
-
-- [#13](https://github.com/ConorTttttt/Huber/pull/13) is **superseded**. Its useful corrections are in the integration branch, and its ownership table is replaced. It conflicts with `main`.
+- [#13](https://github.com/ConorTttttt/Huber/pull/13) is **superseded**. Its useful corrections are on `main`, and its ownership table is replaced. It conflicts with `main`.
 - [#2](https://github.com/ConorTttttt/Huber/pull/2) to [#5](https://github.com/ConorTttttt/Huber/pull/5) are [pinned experiments](../../experiments/README.md). Leave them open and unmerged.
-- The [stabilisation report](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/STABILISATION_REPORT.md) has the test evidence, readiness and the recommended merge order. No remaining draft conflicts with another in Git, except #13.
+- The [stabilisation report](STABILISATION_REPORT.md) has the test evidence, readiness and the recommended merge order. #41 also merges cleanly with #30, #31, #38 and #40 in Git, but was not tested with them.
 
 ## Primary test location
 
-The maintainer chose **Valencia, Spain** on 2026-12-31 for new demonstrations and geospatial benchmarks. Lancaster fixtures stay as regression tests, and Lancaster is still the default in the code. This is a technical choice, not approval to operate in Spain. See the [geography record](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/VALENCIA_GEOGRAPHY.md).
+The maintainer chose **Valencia, Spain** on 2026-12-31 for new demonstrations and geospatial benchmarks. Lancaster fixtures stay as regression tests, and Lancaster is still the default in the code. This is a technical choice, not approval to operate in Spain. See the [geography record](VALENCIA_GEOGRAPHY.md).
 
 ## Ownership
 
-The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/integration-r05b-stabilisation/docs/development/WORK_OWNERSHIP.md) lists files, owners and how to change a shared file. In short:
+The [work ownership table](WORK_OWNERSHIP.md) lists files, owners and how to change a shared file. In short:
 
 - AUTH-01 has `crates/huber-core`, `crates/int01`, `crates/huber-authority` and the root Cargo files.
 - REL-01 has `int02/runtime.mjs`, conductor setup, workloads and the Holochain workflow.
 - GEO-02 has separate benchmark and provider-adapter owners. Neither edits the Market.
 - Nobody changes `int02/protocol`.
 
-**ADR numbers:** 001 to 012 are on `main`. 013 is reserved by #27, 014 and 015 by #28, 016 by #29. **Start at ADR-017.** Do not edit the ADR index in a feature branch. Add the row in a separate documentation change after the ADR merges.
+**ADR numbers:** 001 to 016 are on `main`. 017 is reserved by #41. **Start at ADR-018.** Do not edit the ADR index in a feature branch. Add the row in a separate documentation change after the ADR merges.
 
 ## Evidence still missing
 
 | Evidence | State |
 |---|---|
-| Provider comparison on real roads | **Not finished.** #38 routed 241 Valencia trips through Valhalla. The comparison and legality checks belong to #31 |
-| Independent road distances and timed drives | None. No distance or arrival-time accuracy can be claimed |
-| Address search in Valencia | 15 of 16 known places first, on the author's machine only, in #38. Lancaster was measured in #31 |
+| Provider comparison on real roads | Three routers measured on 241 Valencia trips in #31. Valhalla and Photon chosen for experiments only |
+| Independent road distances and timed drives | One official source tried in #31 and not good enough to judge accuracy. No drives. No distance or arrival-time accuracy can be claimed |
+| Address search in Valencia | Photon passed 25 of 26 lookups in #31. No official address list was compared |
 | Physical phone of any kind | None |
 | Multi-hour run, network partition, slow disk | Not run. REL-01 packages 3 and 4 |
 | Two hosts with separate administrators | Not run. Containers on one host do not show independent custody |
@@ -65,9 +51,8 @@ The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/inte
 
 | Decision | Blocks |
 |---|---|
-| Review and merge the open drafts | AUTH-01 package 4 and everything after it |
+| Merge #31, then #38 | GEO-02 package 4b |
 | **License.** The repository has none | Any release or outside contribution |
-| Service area, snap limit and pass limits | GEO-02 provider selection |
 | 12 open policy decisions in #28 | SEC-02 packages 4 and 5 |
 | R05B's six open policy questions, and its other proposed changes to ADR-003 and ADR-006 | GEO-03 and RT-01 beyond synthetic work |
 | Dedicated machine for timings and a four-hour run | REL-01 package 4 |
@@ -76,12 +61,12 @@ The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/inte
 
 | Package | Waits for |
 |---|---|
-| AUTH-01 package 4: separate witness process | #27 merged |
-| SEC-02 package 2c: signature on every ride command | AUTH-01 package 4, same owner's agreement |
-| GEO-02 package 3b: real Valencia routing run | In progress in #31 |
+| AUTH-01 package 4 with SEC-02 package 2c | In review in #41 |
+| AUTH-01 package 5: detect a restored database | #41 merged |
+| GEO-02 package 3b: real Valencia routing run | Done in #31, not merged |
 | GEO-02 package 4b: Market endpoints | #38 merged. The Valencia default also needs the database to record its city |
-| RT-01 package 2: encryption | #37 merged, and a reviewed design |
-| REL-01 package 3: faults | #30 merged, and its campaign repeated with the stronger audit |
+| RT-01 package 2: encryption | A reviewed design |
+| REL-01 package 3: faults | #30 merged |
 
 ## Updating this page
 

@@ -11,3 +11,4 @@ hdk="=0.7.2"
 int02_protocol={path="../protocol"}
 int02_integrity={path="../integrity"}
 hex="0.4"
+huber-statements={path="../../crates/huber-statements"}

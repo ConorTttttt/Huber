@@ -8,7 +8,7 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-**AUTH-01 WP1 and WP2 are merged. WP3 is in review.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
+**AUTH-01 WP1 to WP3 are merged. [WP4](AUTH01_WITNESS.md), with SEC-02 2c, is in review:** a separate witness refuses any ride command its participant did not sign. A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
 
 ## Next milestones
 
@@ -62,7 +62,7 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 [Full specification](specs/GEO-02.md)
 
 - **Scope:** real road routes, address search, pickup choice and ETA behind the existing ports. Quotes based on the route. A v3 agreement that commits to the route privately.
-- **Depends on:** MAIN-01. **Inputs:** ADR-005, R01, R05. Packages 1 and 2 are merged. The primary test area for new work is [Valencia](VALENCIA_GEOGRAPHY.md). No provider is chosen.
+- **Depends on:** MAIN-01. **Inputs:** ADR-005, R01, R05. Packages 1 and 2 are merged. The primary test area for new work is [Valencia](VALENCIA_GEOGRAPHY.md). Valhalla and Photon are chosen for experiments only. Next: the [WP4b plan](GEO02_WP04B_PLAN.md).
 - **Accept when:** route and ETA error is measured on a stated test set for one area. Provider failure shows no estimate instead of an invented one. Attribution, licences and query privacy are documented. v2 agreements still verify.
 - **Risks:** map data quality, hosting cost, sending addresses to a third party.
 

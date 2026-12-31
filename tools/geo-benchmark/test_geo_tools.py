@@ -25,9 +25,9 @@ def load(name):
     return module
 
 
-roads, auditor, compare, geocoding, export, road_cases, cartociudad = map(load, (
+(roads, auditor, compare, geocoding, export, road_cases, cartociudad, choice, kerb, names) = map(load, (
     "osm_roads", "audit-routes", "compare-runs", "benchmark-geocoding", "export-contract",
-    "road-cases", "cartociudad-ledger"))
+    "road-cases", "cartociudad-ledger", "route-choice", "kerb-points", "landmark-names"))
 bench = export.bench
 
 # A fictional grid far from any real road. A left turn at node 2 is banned, 6 to 5 is one way.
@@ -453,6 +453,58 @@ class ValenciaTests(unittest.TestCase):
             for source in (area["map"], area["photon"]):
                 self.assertRegex(source["sha256"], "^[0-9a-f]{64}$", name)
                 self.assertTrue(source["url"].startswith("https://"), name)
+
+
+class RouteChoice(unittest.TestCase):
+    def test_takes_the_shortest_route_within_the_time_limit(self):
+        def route(metres, seconds):
+            return {"metres": metres, "seconds": seconds}
+        fastest, balanced, slow = route(3165, 291), route(3109, 323), route(2000, 335)
+        self.assertEqual(choice.choose([fastest, balanced, slow]), balanced)
+        self.assertEqual(choice.choose([slow, balanced]), slow)  # The limit follows the fastest offered.
+        self.assertEqual(choice.choose([route(1000, 100), route(900, 115)])["seconds"], 115)  # Inclusive.
+        self.assertEqual(choice.choose([route(1000, 100), route(900, 116)])["seconds"], 100)
+        self.assertEqual(choice.choose([route(900, 110), route(900, 100)])["seconds"], 100)
+
+    def test_fare_matches_the_shared_fixture_and_can_rise(self):
+        shared = json.loads((HERE.parents[1] / "fixtures" / "lancaster.json").read_text())
+        sheet = shared["sheet"]
+        self.assertEqual(choice.fare(sheet, 5200, 840), shared["fare"]["total"])
+        self.assertEqual((choice.fare(sheet, 3165, 291), choice.fare(sheet, 3109, 323)), (810, 814))
+
+    def test_cut_through_ignores_the_ends_of_a_trip(self):
+        def way(nodes, **tags):
+            return {"nodes": nodes, "tags": tags}
+        private, street = {"highway": "service", "access": "private"}, {"highway": "residential"}
+        network = choice.roads.Network({
+            "pbf_sha256": "x", "restrictions": [], "nodes": {str(i): [i / 1000, 0] for i in range(1, 7)},
+            "ways": {"1": way([1, 2], **private), "2": way([2, 3], **street), "3": way([3, 4], **private),
+                     "4": way([4, 5], **street), "5": way([5, 6], **private)}})
+        self.assertAlmostEqual(choice.cut_through(network, [[i / 1000, 0] for i in range(1, 7)]), 111, delta=1)
+        self.assertEqual(choice.cut_through(network, [[i / 1000, 0] for i in range(1, 4)]), 0)
+
+
+class KerbPoints(unittest.TestCase):
+    def test_proposes_only_streets_open_to_cars(self):
+        nodes = {"1": [0, 0], "2": [0.001, 0], "3": [0, 0.0002], "4": [0.001, 0.0002],
+                 "5": [0, 0.001], "6": [0.001, 0.001]}
+        named = {"highway": "residential", "name": "Open"}
+        ways = {"1": {"nodes": [1, 2], "tags": {"highway": "residential", "name": "Shut", "motor_vehicle": "permit"}},
+                "2": {"nodes": [3, 4], "tags": {"highway": "pedestrian", "name": "Square"}},
+                "3": {"nodes": [5, 6], "tags": named}}
+        found = kerb.propose({"nodes": nodes, "ways": ways}, {"here": [0.0005, 0]}, [])["here"]
+        self.assertEqual([(f["way"], f["point"]) for f in found], [(3, [0.0005, 0.001])])
+
+
+class LandmarkNames(unittest.TestCase):
+    LIST = [{"id": "arts", "names": {"en": ["City of Arts and Sciences"], "ca": ["Ciutat de les Arts"]}},
+            {"id": "port", "names": {"es": ["Puerto de Valencia"], "ca": ["Port de València"]}}]
+
+    def test_ignores_accents_and_case_but_not_other_places(self):
+        self.assertEqual(names.find(self.LIST, "port de valencia"), ["port"])
+        self.assertEqual(names.find(self.LIST, "CITY OF ARTS"), ["arts"])
+        for other in ("port", "Port Street", "Calle Mayor", ""):
+            self.assertEqual(names.find(self.LIST, other), [])
 
 
 if __name__ == "__main__":

@@ -3,7 +3,10 @@
 name: GEO-02 real routing (manual)
 on:
   workflow_dispatch:
-  pull_request:
+  # A push is compared with the previous push. A pull request would compare its whole diff and
+  # download the map again for every later commit.
+  push:
+    branches-ignore: [main]
     paths:
       - .github/workflows/geo-routing.yml
       - infra/geo-experimental/areas.json

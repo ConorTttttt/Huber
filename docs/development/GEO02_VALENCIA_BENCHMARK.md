@@ -1,6 +1,6 @@
 # GEO-02 WP3b: real routing in Valencia
 
-2026-12-31. Three routers measured on the real OpenStreetMap roads of the Valencian Community, and Photon on real Valencia addresses. No provider is selected. [ADR-005](../architecture/decisions/ADR-005-geospatial-stack.md) holds the proposal.
+2026-12-31. Three routers measured on the real OpenStreetMap roads of the Valencian Community, and Photon on real Valencia addresses. [ADR-005](../architecture/decisions/ADR-005-geospatial-stack.md) records what the maintainer then decided, for experiments only.
 
 **Result.** After two configuration fixes, Valhalla and OSRM answered every trip and broke no road rule we can check. GraphHopper made three banned U-turns. Distance accuracy is still undecided, because the independent source found is not good enough to judge it. Arrival-time accuracy is unmeasured.
 
@@ -54,9 +54,11 @@ Both came from upstream defaults. The synthetic streets used earlier could not h
 
 ## Points that affect fares
 
-The routers often choose different roads. Valhalla and OSRM differ by 4% at the median and 36% at p95. Valhalla prefers faster, longer roads, so a price per metre would cost riders more. Decide whether Huber quotes the fastest or the shortest reasonable route before using live quotes.
+The routers often choose different roads. Valhalla and OSRM differ by 4% at the median and 36% at p95. Valhalla prefers faster, longer roads, so a price per metre would cost riders more. The maintainer has since chosen a balanced rule, which still has to be [measured](GEO02_WP04B_PLAN.md#1-balanced-routes).
 
-## Decisions for the maintainer
+## Recommendations made to the maintainer
+
+**Decided on 2026-12-31.** [ADR-005](../architecture/decisions/ADR-005-geospatial-stack.md) has the outcome. This table is what the decision was based on.
 
 | Decision | Recommendation | Evidence |
 |---|---|---|
@@ -109,4 +111,4 @@ cd infra/geo-experimental
 - Return the true snap distance. It is the only guard against a pin in the sea or on a runway.
 - Give the airport and other large places a chosen pickup point.
 - Show the town and the snapped point, and ask the rider to confirm.
-- WP4a is in PR #38. WP4b waits for ADR-005 and the decisions above. WP5 needs separate approval.
+- WP4a is in PR #38. WP4b has a [plan](GEO02_WP04B_PLAN.md). WP5 needs separate approval.

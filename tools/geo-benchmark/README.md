@@ -98,3 +98,7 @@ Endpoints are loopback by default. The benchmark maps `localhost` directly to IP
 Treat custom fixtures and operator metadata as trusted input. Results can contain precise synthetic route geometry, so use only synthetic pins and public landmarks. Keep results, PBF files and deployment manifests containing secrets outside Git. The harness stores no raw provider bodies.
 
 Provider API references: [OSRM HTTP API](https://project-osrm.org/docs/v5.24.0/api/), [Valhalla response serializer](https://github.com/valhalla/valhalla/blob/master/src/tyr/route_serializer_valhalla.cc), [GraphHopper API](https://github.com/graphhopper/graphhopper/blob/master/docs/web/api-doc.md).
+
+## Route choice, kerbside points and names
+
+`route-choice.py` compares ways to ask Valhalla for routes under the balanced rule, prices them, and measures travel-time matrices. `kerb-points.py` proposes pickup points from map tags. `landmark-names.py` compares Photon with the landmark list. [Results and limits](../../docs/development/GEO02_PACKAGE_A_RESULTS.md).
