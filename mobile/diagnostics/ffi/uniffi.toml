@@ -1,0 +1,6 @@
+[bindings.kotlin]
+package_name = "org.huber.mobile"
+
+[bindings.swift]
+module_name = "HuberMobile"
+ffi_module_name = "HuberMobileFFI"
