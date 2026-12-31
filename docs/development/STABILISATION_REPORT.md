@@ -25,6 +25,14 @@
 
 [#26](https://github.com/ConorTttttt/Huber/pull/26) was merged by the maintainer during this work.
 
+**Opened after the combined test.** Each only adds files, takes no ADR number and is outside the evidence below.
+
+| PR | State |
+|---|---|
+| [#34](https://github.com/ConorTttttt/Huber/pull/34) GEO-03 package 1, `crates/huber-presence` | Not reviewed here. Merges cleanly |
+| [#35](https://github.com/ConorTttttt/Huber/pull/35) SEC-02 package 2a, `crates/huber-statements` | Not reviewed here. Merges cleanly. Nothing calls it yet, so blocker B1 stays open |
+| [#36](https://github.com/ConorTttttt/Huber/pull/36) RT-01 transport comparison | Lab branch. **Do not merge** |
+
 ## Merge sequence
 
 1. #32, #21, #30 and #25, in any order.

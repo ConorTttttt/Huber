@@ -20,13 +20,15 @@ Source: [Huber R05B Live GPS and Tracking.md](../reports/Huber%20R05B%20Live%20G
 
 ## holochain-moq
 
-Read at [`15d9fd3`](https://github.com/ConorTttttt/holochain-moq/tree/15d9fd39838fb8bc427a2483577719189d71fac6), its newest commit on 2026-12-31. Nothing was built or run.
+Read at [`15d9fd3`](https://github.com/ConorTttttt/holochain-moq/tree/15d9fd39838fb8bc427a2483577719189d71fac6), its newest commit on 2026-12-31. This review only read the source. A separate [source audit](https://claude.ai/artifact/Kpm88ThTGFCeMoT7iLiV3d) went further, with a lab harness in [#36](https://github.com/ConorTttttt/Huber/pull/36). It recommends deferring MoQ and starting with a WebSocket relay. The maintainer has not decided.
 
 - **Useful:** newest-value publishing, certificate pinning, limited admission time, and removal of a viewer who is already connected. R05B could not verify these.
-- **Missing:** a relay server and connections through home or mobile routers. Payloads go through a media wrapper that Huber does not need.
+- **Missing:** a relay server and connections through home or mobile routers. The publisher acts as the server, so a driver's phone would have to accept incoming UDP. The audit reports that nothing is delivered when UDP is blocked.
+- **Access is not a ride grant.** It is a list of allowed agents. The audit reports that a listed agent is let back in after its admission expires.
+- **Wrapper:** payloads go through a media wrapper that Huber does not need.
 - **Never use its Holochain discovery.** It publishes stream owner, name and address to the DHT. That would expose who is riding. R05B is right about this.
 - **Licence:** the manifest declares MIT or Apache-2.0 but there is no licence file. Add one before Huber copies anything.
-- **Version:** 0.7.3 against Huber's 0.7.2. Any reuse should take only the transport, with no Holochain dependency.
+- **Version:** the project locks 0.7.3 against Huber's 0.7.2, but its transport crate does not depend on Holochain. The difference does not block RT-01.
 
 ## Security gaps in the proposed tracking design
 
