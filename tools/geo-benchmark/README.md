@@ -1,6 +1,6 @@
 # GEO-02 routing benchmark
 
-Python 3.10 or newer, standard library only. Run from the repository root. Use synthetic fixtures and local providers with the same Lancaster-region extract. The [fixture coverage and provenance report](../../fixtures/geo-02/README.md) describes which cases can run and which require more evidence.
+Python 3.10 or newer, standard library only. Run from the repository root. Default ports match [the experimental stack](../../infra/geo-experimental/README.md), whose `measure.py` runs all of this for each provider. Use synthetic fixtures and local providers with the same Lancaster-region extract. The [fixture coverage and provenance report](../../fixtures/geo-02/README.md) describes which cases can run and which require more evidence.
 
 ## Run
 
@@ -17,7 +17,7 @@ For live runs, build all provider graphs from the same PBF, record build options
 
 ```sh
 python3 tools/geo-benchmark/benchmark-routing.py \
-  --provider osrm --endpoint http://127.0.0.1:5000 \
+  --provider osrm --endpoint http://127.0.0.1:15000 \
   --engine-version "$ENGINE_VERSION" --dataset-version "$DATASET_VERSION" \
   --profile-evidence "$PASSENGER_CAR_BUILD_MANIFEST_ID" \
   --pbf "$LANCASTER_PBF" --warmup 1 --runs 3 --concurrency 4 \
@@ -27,9 +27,9 @@ python3 tools/geo-benchmark/benchmark-routing.py \
 
 | Provider | Loopback default | Passenger-car selector | Response mapping |
 | --- | --- | --- | --- |
-| OSRM | `127.0.0.1:5000` | `driving`, with a car-profile graph | Route metres and seconds, full GeoJSON and ordered `waypoints[].location` |
-| Valhalla | `127.0.0.1:8002` | `auto`, with kilometre units | Trip summary kilometres and seconds, polyline6 leg geometry, routed shape endpoints as snap evidence |
-| GraphHopper | `127.0.0.1:8989` | `car`, with an equivalent car profile | Path metres and milliseconds, unencoded GeoJSON and `snapped_waypoints` |
+| OSRM | `127.0.0.1:15000` | `driving`, with a car-profile graph | Route metres and seconds, full GeoJSON and ordered `waypoints[].location` |
+| Valhalla | `127.0.0.1:18002` | `auto`, with kilometre units | Trip summary kilometres and seconds, polyline6 leg geometry, routed shape endpoints as snap evidence |
+| GraphHopper | `127.0.0.1:18989` | `car`, with an equivalent car profile | Path metres and milliseconds, unencoded GeoJSON and `snapped_waypoints` |
 | Huber (future) | `127.0.0.1:4319` | `auto` or `taxi`, checked in the response | [GEO-02 contract](#huber-facade) |
 
 `--profile` can name a locally configured OSRM or GraphHopper passenger-car profile. In OSRM the path selector alone cannot establish the loaded graph profile. Record the image/build version, graph build options, profile source revision, access and turn restrictions, speed and weighting inputs and any custom model in the manifest referenced by `--profile-evidence`. Evaluate compatibility before comparing. Identical profile labels do not guarantee equivalent routing policies.
@@ -49,7 +49,7 @@ Metrics use base units before conversion. Parse fractional JSON tokens as decima
 
 ### Huber facade
 
-The Huber side follows the draft contract in `contracts/geo-02` ([PR #18](https://github.com/ConorTttttt/Huber/pull/18)). No Huber adapter exists yet, so these checks have run only against the contract samples and a loopback double.
+The Huber side follows the draft contract in `contracts/geo-02`. No Huber adapter exists yet, so these checks have run only against the contract samples and a loopback double.
 
 - **Requests.** `POST /v1/geo/route`, `/v1/geo/search` and `/v1/geo/reverse` carry only contract fields, with points as `{"lat", "lon"}`. `--marketplace-id` sets the decimal string ID and defaults to `"1"`. Routing cases keep `[longitude, latitude]` because native providers share them. The harness converts them for Huber.
 - **Success.** HTTP 200 with exactly the contract fields. The marketplace, `software_version`, `map_dataset_version` and `routing_profile` must match the operator's settings. Geometry is `geojson` or canonical `polyline6`, and its ends must agree with the snapped points within half a microdegree. The snap limit applies to both the measured and the reported snap distance. Search results must lie inside the requested area.
@@ -59,6 +59,22 @@ The Huber side follows the draft contract in `contracts/geo-02` ([PR #18](https:
 Three limits apply. The contract has no PBF digest, so `--pbf` and `--pbf-sha256` are operator claims for Huber runs, as they are for native providers. The credential format is undecided, so the harness sends no credentials and an authenticated facade will reject it. Integer metrics need JSON integer tokens, so `5200.0` is rejected although JSON Schema treats it as an integer.
 
 Use repeated runs to verify equality of metrics, geometry, snap evidence and codes for a fixed deployment.
+
+## Other tools
+
+| Tool | Answers | Does not show |
+| --- | --- | --- |
+| `osm_roads.py PBF --bbox W S E N --out roads.json` | Extracts roads and turn restrictions from the pinned PBF | |
+| `audit-routes.py roads.json REPORT...` | Did a route go against a one-way street, onto a way closed to cars or through a banned turn, by ferry, or over a river without a bridge? | Whether OSM itself is right. Both the audit and the engines read it. Via-way and conditional restrictions are not checked |
+| `road-cases.py roads.json --bbox W S E N --out DIR` | Builds trips that tempt an engine to break a rule: one-way streets, banned turns, unconnected roads | Cases follow one map, so rebuild them for each |
+| `cartociudad-ledger.py REPORT --out ledger.json` | Builds a distance ledger from Spain's official road network. Sends public pins to `www.cartociudad.es` | True distance. It is a router too, and ignores one-way streets |
+| `export-contract.py REPORT` piped to `cargo run -p huber-geo --example check_routes W S E N SNAP` | Do real provider answers pass the Rust port's own checks and produce a quote? | A live adapter |
+| `compare-runs.py REPORT... [--ledger FILE]` | Latency, snaps, agreement between engines, and error against a ledger | Accuracy without a ledger. It prints `pending` |
+| `benchmark-geocoding.py` | Photon lookup success, distance and latency on [fixed lookups](../../fixtures/geo-02/geocoding-lookups.json) | Kerb-level address accuracy |
+
+A ledger is JSON with a `references` list. Each entry has a fixture `id` and a `distance` in metres, a `duration` in seconds, or both. Every value needs `method`, `date`, `source` and `uncertainty`. Accepted distance methods are `odometer`, `gps_track`, `surveyed_path` and `independent_road_network`. The only accepted duration method is `timed_drive`. An engine's own output is refused.
+
+A fixture can carry a `network_reference`: points on named OSM ways that the route must pass or avoid. It is tied to one PBF digest and does not run against any other map.
 
 ## Results and reproducibility
 
@@ -79,6 +95,6 @@ Use repeated runs to verify equality of metrics, geometry, snap evidence and cod
 
 Endpoints are loopback by default. The benchmark maps `localhost` directly to IPv4 loopback, rejects DNS names, disables environment proxy use by connecting directly, blocks redirects and rejects known public service domains and public IP addresses. `--allow-private-staging` permits explicit RFC 1918 or IPv6 ULA literals for authorized staging. Verify ownership and use isolated egress rules. DNS resolution, DNS rebinding, redirect following and IP reassignment are SSRF risks. This tool avoids DNS and redirect destinations, but a private IP can still change ownership or forward requests. Never aim a local or private proxy at a public routing service.
 
-Treat custom fixtures and operator metadata as trusted input. Results can contain precise synthetic route geometry, so use only synthetic Lancaster locations. Keep results, PBF files and deployment manifests containing secrets outside Git. The harness stores no raw provider bodies.
+Treat custom fixtures and operator metadata as trusted input. Results can contain precise synthetic route geometry, so use only synthetic pins and public landmarks. Keep results, PBF files and deployment manifests containing secrets outside Git. The harness stores no raw provider bodies.
 
 Provider API references: [OSRM HTTP API](https://project-osrm.org/docs/v5.24.0/api/), [Valhalla response serializer](https://github.com/valhalla/valhalla/blob/master/src/tyr/route_serializer_valhalla.cc), [GraphHopper API](https://github.com/graphhopper/graphhopper/blob/master/docs/web/api-doc.md).

@@ -1,0 +1,282 @@
+{
+ "routers": {
+  "run": "https://github.com/ConorTttttt/Huber/actions/runs/53014024588",
+  "commit": "78103db",
+  "host": "GitHub ubuntu-24.04 runner, AMD EPYC 7763, 4 CPUs, 16 GB, Docker 28.0.4",
+  "area": "valencia",
+  "host_cpus": 4,
+  "results": [
+   {
+    "service": "valhalla",
+    "first_start_to_answer_s": 82.44,
+    "image": "ghcr.io/valhalla/valhalla:3.9.3@sha256:cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d",
+    "engine_version": "3.9.3",
+    "pbf_sha256": "ac0959b9ec79fd317e3349edca0687445a90d7bd13fc0e0a6fc52c7c0fc8bc27",
+    "dataset_version": "geofabrik-valencia-261201",
+    "serial": {
+     "counts": {
+      "FAILED": 90,
+      "PASSED": 633,
+      "SKIPPED": 0,
+      "UNEXECUTED": 0
+     },
+     "successful_route_latency_ms": {
+      "p50": 19.803547,
+      "p95": 29.543567,
+      "p99": 34.202304,
+      "samples": 630
+     },
+     "snap_distance_m": {
+      "max": 1089.9940923750646,
+      "p50": 21.804537162232194,
+      "p95": 394.3119127141453,
+      "p99": 394.3119127141453,
+      "samples": 482
+     },
+     "max_route_latency_ms": 36.981553,
+     "unstable": 0
+    },
+    "concurrent4": {
+     "counts": {
+      "FAILED": 90,
+      "PASSED": 633,
+      "SKIPPED": 0,
+      "UNEXECUTED": 0
+     },
+     "successful_route_latency_ms": {
+      "p50": 47.548501,
+      "p95": 80.996958,
+      "p99": 88.879169,
+      "samples": 630
+     },
+     "snap_distance_m": {
+      "max": 1089.9940923750646,
+      "p50": 21.804537162232194,
+      "p95": 394.3119127141453,
+      "p99": 394.3119127141453,
+      "samples": 482
+     },
+     "max_route_latency_ms": 114.356075,
+     "unstable": 0
+    },
+    "legality": {
+     "FAILED": 0,
+     "PASSED": 202,
+     "SKIPPED": 0,
+     "UNEXECUTED": 0
+    },
+    "coordinates_in_logs": false,
+    "memory_after_load": "338.4MiB / 2GiB",
+    "peak_memory_bytes": 1759051776,
+    "data_volume_kib": 223116,
+    "frozen": {
+     "error": "transport/TIMEOUT",
+     "route_returned": false,
+     "latency_ms": 2000.6
+    },
+    "killed": {
+     "error": "transport/CONNECTION_REFUSED",
+     "route_returned": false,
+     "latency_ms": 1.3
+    },
+    "restart_after_kill_to_answer_s": 0.77,
+    "serving_peak_memory_bytes": 487718912
+   },
+   {
+    "service": "osrm",
+    "osrm_build_s": 94.48,
+    "osrm_build_peak_bytes": 1249402880,
+    "first_start_to_answer_s": 0.69,
+    "image": "ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b",
+    "engine_version": "26.11.0",
+    "pbf_sha256": "ac0959b9ec79fd317e3349edca0687445a90d7bd13fc0e0a6fc52c7c0fc8bc27",
+    "dataset_version": "geofabrik-valencia-261201",
+    "serial": {
+     "counts": {
+      "FAILED": 90,
+      "PASSED": 633,
+      "SKIPPED": 0,
+      "UNEXECUTED": 0
+     },
+     "successful_route_latency_ms": {
+      "p50": 2.143674,
+      "p95": 3.017109,
+      "p99": 3.322319,
+      "samples": 630
+     },
+     "snap_distance_m": {
+      "max": 1089.9606096113191,
+      "p50": 21.804537162232194,
+      "p95": 461.4314122671862,
+      "p99": 461.4314122671862,
+      "samples": 482
+     },
+     "max_route_latency_ms": 27.666641,
+     "unstable": 0
+    },
+    "concurrent4": {
+     "counts": {
+      "FAILED": 90,
+      "PASSED": 633,
+      "SKIPPED": 0,
+      "UNEXECUTED": 0
+     },
+     "successful_route_latency_ms": {
+      "p50": 6.503957,
+      "p95": 10.868431,
+      "p99": 27.607966,
+      "samples": 630
+     },
+     "snap_distance_m": {
+      "max": 1089.9606096113191,
+      "p50": 21.804537162232194,
+      "p95": 461.4314122671862,
+      "p99": 461.4314122671862,
+      "samples": 482
+     },
+     "max_route_latency_ms": 34.951564,
+     "unstable": 0
+    },
+    "legality": {
+     "FAILED": 0,
+     "PASSED": 202,
+     "SKIPPED": 0,
+     "UNEXECUTED": 0
+    },
+    "coordinates_in_logs": false,
+    "memory_after_load": "242.7MiB / 2GiB",
+    "peak_memory_bytes": 255000576,
+    "data_volume_kib": 364124,
+    "frozen": {
+     "error": "transport/TIMEOUT",
+     "route_returned": false,
+     "latency_ms": 2000.7
+    },
+    "killed": {
+     "error": "transport/CONNECTION_REFUSED",
+     "route_returned": false,
+     "latency_ms": 1.3
+    },
+    "restart_after_kill_to_answer_s": 0.59,
+    "serving_peak_memory_bytes": 254488576
+   },
+   {
+    "service": "graphhopper",
+    "first_start_to_answer_s": 139.49,
+    "image": "docker.io/library/eclipse-temurin:21.0.11_10-jre-noble@sha256:b251c6e60516a48d6511a33b9afc2f8b1a427e53a598b16c1f29390c9bf916bd",
+    "engine_version": "11.2",
+    "pbf_sha256": "ac0959b9ec79fd317e3349edca0687445a90d7bd13fc0e0a6fc52c7c0fc8bc27",
+    "dataset_version": "geofabrik-valencia-261201",
+    "serial": {
+     "counts": {
+      "FAILED": 90,
+      "PASSED": 633,
+      "SKIPPED": 0,
+      "UNEXECUTED": 0
+     },
+     "successful_route_latency_ms": {
+      "p50": 4.234997,
+      "p95": 6.271294,
+      "p99": 8.050171,
+      "samples": 630
+     },
+     "snap_distance_m": {
+      "max": 1089.9940923750646,
+      "p50": 21.718728318225466,
+      "p95": 461.4314122671862,
+      "p99": 461.4314122671862,
+      "samples": 482
+     },
+     "max_route_latency_ms": 25.281909,
+     "unstable": 0
+    },
+    "concurrent4": {
+     "counts": {
+      "FAILED": 90,
+      "PASSED": 633,
+      "SKIPPED": 0,
+      "UNEXECUTED": 0
+     },
+     "successful_route_latency_ms": {
+      "p50": 9.810109,
+      "p95": 19.588181,
+      "p99": 29.296048,
+      "samples": 630
+     },
+     "snap_distance_m": {
+      "max": 1089.9940923750646,
+      "p50": 21.718728318225466,
+      "p95": 461.4314122671862,
+      "p99": 461.4314122671862,
+      "samples": 482
+     },
+     "max_route_latency_ms": 36.054949,
+     "unstable": 0
+    },
+    "legality": {
+     "FAILED": 0,
+     "PASSED": 202,
+     "SKIPPED": 0,
+     "UNEXECUTED": 0
+    },
+    "coordinates_in_logs": false,
+    "memory_after_load": "950.2MiB / 2GiB",
+    "peak_memory_bytes": 1133510656,
+    "data_volume_kib": 131168,
+    "frozen": {
+     "error": "transport/TIMEOUT",
+     "route_returned": false,
+     "latency_ms": 2000.6
+    },
+    "killed": {
+     "error": "transport/CONNECTION_REFUSED",
+     "route_returned": false,
+     "latency_ms": 1.4
+    },
+    "restart_after_kill_to_answer_s": 3.06,
+    "serving_peak_memory_bytes": 476098560
+   }
+  ]
+ },
+ "photon": {
+  "host": "cloud container, 4 CPUs, 15 GiB, Docker 29.10.2",
+  "area": "valencia",
+  "host_cpus": 4,
+  "results": [
+   {
+    "service": "photon",
+    "first_start_to_answer_s": 5.67,
+    "image": "docker.io/library/eclipse-temurin:21.0.11_10-jre-noble@sha256:b251c6e60516a48d6511a33b9afc2f8b1a427e53a598b16c1f29390c9bf916bd",
+    "engine_version": "1.3.0",
+    "dataset_version": "photon-dump-spain-release-261220-valencia",
+    "lookups": {
+     "cases": 26,
+     "passed": 25,
+     "stable": true,
+     "latency_ms": {
+      "reverse": {
+       "p50": 18.136608,
+       "p95": 57.265633,
+       "p99": 57.265633,
+       "samples": 12
+      },
+      "search": {
+       "p50": 18.853755,
+       "p95": 74.031261,
+       "p99": 136.817032,
+       "samples": 66
+      }
+     },
+     "failed": {
+      "landmark-arts-english": "NOT_FOUND"
+     }
+    },
+    "coordinates_in_logs": false,
+    "memory_after_load": "398.7MiB / 3GiB",
+    "peak_memory_bytes": 431890432,
+    "data_volume_kib": 43328,
+    "restart_after_kill_to_answer_s": 5.45
+   }
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+{
+  "valencia": {
+    "map": {
+      "url": "https://download.geofabrik.de/europe/spain/valencia/valencia-261201.osm.pbf",
+      "sha256": "ac0959b9ec79fd317e3349edca0687445a90d7bd13fc0e0a6fc52c7c0fc8bc27",
+      "published": "2026-12-02T01:51:43Z"
+    },
+    "photon": {
+      "url": "https://download1.graphhopper.com/public/europe/spain/photon-dump-spain-release-261220.jsonl.zst",
+      "sha256": "f215b348e7dd7503f06f6ec301fdcc40374e0f705ffce46b022b0563aee8d02c",
+      "country": "es",
+      "languages": "en,es,ca"
+    },
+    "bounds": [-0.56, 39.38, -0.27, 39.56],
+    "fixtures": "fixtures/geo-02/valencia",
+    "probe": {
+      "from": [-0.3772, 39.4669],
+      "to": [-0.3583, 39.4747],
+      "street": "Carrer de Colom, València",
+      "expect": "colom|col[oó]n"
+    }
+  },
+  "lancaster": {
+    "map": {
+      "url": "https://download.geofabrik.de/europe/united-kingdom/england/lancashire/lancashire-261225.osm.pbf",
+      "sha256": "ddfd8a516aa38be6410b4922a49462f6a73ab5d579cec5b3ba26cb881bb1e4bf",
+      "published": "2026-12-26T00:24:35Z"
+    },
+    "photon": {
+      "url": "https://download1.graphhopper.com/public/europe/british-islands/photon-dump-british-islands-release-261220.jsonl.zst",
+      "sha256": "9ac13e712c1fcd5e007bada640e2000fa80e7f8682d1ea5886df6c5471d246b3",
+      "country": "gb",
+      "languages": "en"
+    },
+    "bounds": [-2.92, 53.98, -2.67, 54.12],
+    "fixtures": "fixtures/geo-02",
+    "probe": {
+      "from": [-2.805, 54.051],
+      "to": [-2.795, 54.045],
+      "street": "Market Street, Lancaster",
+      "expect": "market street"
+    }
+  }
+}

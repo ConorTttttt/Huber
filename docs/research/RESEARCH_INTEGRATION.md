@@ -4,7 +4,7 @@ Baseline: 2026-12-19. Source summaries refer to the four supplied PDFs. No new r
 
 ## Status at MAIN-01
 
-This table is the current summary. Later sections keep the history. R01–R04 originals are in [reports/](reports/README.md), unchanged. MAIN-01 relied on their digests and earlier traceability, and did not re-read the long reports in full. **R05 has never been supplied**, so nothing here claims its conclusions. R05B to R10 are proposed topics, not missing files.
+This table is the current summary. Later sections keep the history. R01–R04 originals are in [reports/](reports/README.md), unchanged. MAIN-01 relied on their digests and earlier traceability, and did not re-read the long reports in full. R05 arrived on 2026-12-31, after MAIN-01. See [its entry](#r05--geospatial-report-2026-12-31). R05B to R10 are proposed topics, not missing files.
 
 | Recommendation | Source | Status | Evidence or reason |
 |---|---|---|---|
@@ -27,7 +27,7 @@ This table is the current summary. Later sections keep the history. R01–R04 or
 | Driver-only source-chain lock | R01 | Rejected | One passenger could hold two rides. HC-03 negative control |
 | Tauri-first mobile | R01 | Rejected for now | Superseded by R04, keep the web prototype |
 | Exclusivity from DHT consistency | — | Rejected | Eventual consistency cannot serialise bookings |
-| Road routing, geocoding, map providers | R01, R05 | Awaiting research | R05 missing |
+| Road routing, geocoding, map providers | R01, R05 | Partially verified | [Measured in Valencia](../development/GEO02_VALENCIA_BENCHMARK.md). Distance and arrival-time accuracy are not |
 | Matching fairness, safety, payments, federation | R07–R10 | Awaiting research | Reports do not exist |
 
 ## Evidence vocabulary
@@ -135,3 +135,19 @@ Update statuses and links when real results arrive. Preserve the distinction bet
 | R03 coordination | One Rust Market checks suspension before commit and keeps committed holds through loss. | Independent current-head proof, fenced recovery and adjudication |
 | R04 mobile engineering | Software-only isolation, per-service vaults, offline encrypted export and replacement credential | Hardware-backed wrapping, independent device administration and physical-device recovery |
 | HC-03 and HC-04 | Reconciliation and explicit retained-history interface | Whole-store rollback remains outside the current trust boundary |
+
+## R05 · geospatial report, 2026-12-31
+
+[Summary and provenance](summaries/R05-Geospatial-Architecture.md) · [Claim-by-claim review](../development/GEO02_R05_REVIEW.md) · [Original](reports/Huber%20R05%20Geospatial%20Architecture%20Research.md)
+
+| R05 recommendation | Status | Evidence or gap |
+|---|---|---|
+| Rust Market owns quotes. Failure gives no quote | Implemented as rules | `huber-geo`. Not connected to the Market |
+| Self-hosted Photon | Verified locally | 18 of 19 lookups. One search ranked the wrong town first |
+| Self-hosted Valhalla 3.8.3 | Proposed, version corrected to 3.9.3 | 241 real Valencia trips, no mapped rule broken after a graph fix |
+| OSRM and GraphHopper as comparators | Same | Both upgraded. OSRM broke no rule. GraphHopper made 3 banned U-turns |
+| No coordinates in provider logs | Verified locally | Engine defaults did log them |
+| Service area (now Valencia), 50 m snap, error limits, quote expiry | Awaiting maintainer | Recommendations in the benchmark |
+| Distance and arrival-time accuracy | Unexecuted | CartoCiudad was tried and cannot settle distance. No timed drives exist |
+| v3 route commitment | Deferred | WP5, needs explicit approval |
+| Server size and monthly cost | Unverified | Estimates only |

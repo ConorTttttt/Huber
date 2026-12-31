@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "status": "experimental",
+  "reference_note": "Positions are the coordinates printed on each Wikipedia page, read 2026-12-31. The pages cite no survey, and nobody has shown they are independent of OpenStreetMap. They test whether a lookup finds the right place, not kerb-level accuracy. Tolerances were fixed before the first run.",
+  "search_area": {"west": -2.92, "south": 53.98, "east": -2.67, "north": 54.12},
+  "search": [
+    {"id": "landmark-lancaster-station", "text": "Lancaster railway station", "near": [-2.80722, 54.04889], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Lancaster_railway_station"},
+    {"id": "landmark-lancaster-castle", "text": "Lancaster Castle", "near": [-2.80562, 54.04981], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Lancaster_Castle"},
+    {"id": "landmark-infirmary", "text": "Royal Lancaster Infirmary", "near": [-2.8003, 54.0425], "within_m": 400, "source": "https://en.wikipedia.org/wiki/Royal_Lancaster_Infirmary"},
+    {"id": "landmark-morecambe-station", "text": "Morecambe railway station", "near": [-2.8685482, 54.0703282], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Morecambe_railway_station"},
+    {"id": "landmark-heysham-port-station", "text": "Heysham Port", "near": [-2.9131881, 54.0333186], "within_m": 600, "source": "https://en.wikipedia.org/wiki/Heysham_Port_railway_station"},
+    {"id": "landmark-ashton-memorial", "text": "Ashton Memorial", "near": [-2.78227, 54.04526], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Ashton_Memorial"},
+    {"id": "landmark-midland-hotel", "text": "Midland Hotel Morecambe", "near": [-2.8754, 54.0721], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Midland_Hotel,_Morecambe"},
+    {"id": "partial-lancaster-castle", "text": "lancaster cast", "near": [-2.80562, 54.04981], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Lancaster_Castle"},
+    {"id": "partial-ashton-memorial", "text": "ashton mem", "near": [-2.78227, 54.04526], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Ashton_Memorial"},
+    {"id": "typo-ashton-memorial", "text": "Ashtn Memorial", "near": [-2.78227, 54.04526], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Ashton_Memorial"},
+    {"id": "street-market-street", "text": "Market Street, Lancaster", "label_contains": "Market Street"},
+    {"id": "street-penny-street", "text": "Penny Street, Lancaster", "label_contains": "Penny Street"},
+    {"id": "ambiguous-king-street", "text": "King Street", "min_results": 2, "label_contains": "King Street"},
+    {"id": "no-match", "text": "Synthetic Geo Zero Match Lane", "max_results": 0},
+    {"id": "outside-area", "text": "Buckingham Palace, London", "max_results": 0}
+  ],
+  "reverse": [
+    {"id": "reverse-castle", "point": [-2.80562, 54.04981], "within_m": 250},
+    {"id": "reverse-morecambe-station", "point": [-2.8685482, 54.0703282], "within_m": 250},
+    {"id": "reverse-ashton-memorial", "point": [-2.78227, 54.04526], "within_m": 250},
+    {"id": "reverse-bay-water", "point": [-2.915, 54.10], "no_result_within_m": 250}
+  ]
+}
