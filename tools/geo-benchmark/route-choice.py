@@ -51,11 +51,14 @@ def fare(sheet, metres, seconds):
     return driver + (driver * sheet["fee_bps"] + 5000) // 10000
 
 
-def choose(routes, limit_percent=LIMIT_PERCENT):
-    """Fewest metres within the time limit, then least time, then the order offered."""
+def allowed(routes, limit_percent=LIMIT_PERCENT):
     fastest = min(r["seconds"] for r in routes)
-    allowed = [r for r in routes if r["seconds"] * 100 <= fastest * (100 + limit_percent)]
-    return min(allowed, key=lambda r: (r["metres"], r["seconds"]))
+    return [r for r in routes if r["seconds"] * 100 <= fastest * (100 + limit_percent)]
+
+
+def choose(routes):
+    """Fewest metres within the time limit, then least time, then the order offered."""
+    return min(allowed(routes), key=lambda r: (r["metres"], r["seconds"]))
 
 
 def quickest(routes):
@@ -157,10 +160,11 @@ def balanced(engine, network, points, sheet, runs, workers):
     results, rows = {}, []
     best = {t: choose([r for name in REQUESTS for r in pool[t][name]]) for t in usable}
     for policy, names in POLICIES.items():
-        chosen, base = {}, {}
+        chosen, base, cheapest = {}, {}, {}
         for t in usable:
             routes = [r for name in names for r in pool[t][name]] or pool[t]["default"]
             chosen[t], base[t] = choose(routes), quickest(routes)
+            cheapest[t] = min(fare(sheet, r["metres"], r["seconds"]) for r in allowed(routes))
         changed = [t for t in usable if chosen[t]["metres"] < base[t]["metres"]]
         price = {t: (fare(sheet, base[t]["metres"], base[t]["seconds"]),
                      fare(sheet, chosen[t]["metres"], chosen[t]["seconds"])) for t in usable}
@@ -176,6 +180,7 @@ def balanced(engine, network, points, sheet, runs, workers):
                 "total_fastest": sum(o for o, _ in price.values()),
                 "total_without_cap": sum(n for _, n in price.values()),
                 "total_with_cap": sum(min(p) for p in price.values()),
+                "total_if_cheapest_were_chosen": sum(cheapest.values()),
                 "higher_than_fastest": len(higher), "largest_increase": max(higher, default=0),
                 "lower_than_fastest": sum(n < o for o, n in price.values()),
                 "largest_decrease": max(o - n for o, n in price.values()),
