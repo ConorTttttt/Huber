@@ -15,7 +15,6 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [009](ADR-009-participant-custody.md) | Participant containers, device revocation and loss handling | Proposed |
 | [010](ADR-010-main01-baseline.md) | Consolidate the application by merge, keep experiments pinned | Accepted |
 | [011](ADR-011-booking-holds.md) | Classify booking holds in core | Proposed |
-| [013](ADR-013-mobile-ffi.md) | UniFFI over a read-only mobile library | Proposed |
 
 ## Decision lifecycle
 

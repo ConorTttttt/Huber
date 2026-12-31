@@ -2,7 +2,7 @@
 
 Two small apps that ask one question: does Huber's existing Rust verification work inside a native Android and iOS app? Synthetic data only. They are not Huber clients, cannot book or sign for a participant, and must not be published.
 
-Findings, key limits and the phone test plan: [MOBILE-01 feasibility](../../docs/development/MOBILE01_FEASIBILITY.md). Design decision: [ADR-013](../../docs/architecture/decisions/ADR-013-mobile-ffi.md).
+Findings, key limits and the phone test plan: [MOBILE-01 feasibility](../../docs/development/MOBILE01_FEASIBILITY.md). Design decision: [ADR-016](../../docs/architecture/decisions/ADR-016-mobile-ffi.md).
 
 | Path | Contents |
 |---|---|

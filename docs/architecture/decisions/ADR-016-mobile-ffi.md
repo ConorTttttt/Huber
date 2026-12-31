@@ -1,4 +1,4 @@
-# ADR-013 — UniFFI over a read-only mobile library
+# ADR-016 — UniFFI over a read-only mobile library
 
 Status: Proposed
 Date: 2026-12-31

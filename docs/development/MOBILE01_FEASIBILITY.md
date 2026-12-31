@@ -12,7 +12,7 @@ No physical phone was used.
 
 ## The library
 
-[`mobile/diagnostics/ffi`](../../mobile/diagnostics/ffi/src/lib.rs) exposes these calls through [UniFFI](../architecture/decisions/ADR-013-mobile-ffi.md).
+[`mobile/diagnostics/ffi`](../../mobile/diagnostics/ffi/src/lib.rs) exposes these calls through [UniFFI](../architecture/decisions/ADR-016-mobile-ffi.md).
 
 | Call | Returns | Reuses |
 |---|---|---|
@@ -39,7 +39,7 @@ Errors are classes with no input, key or parser text. Input over 16 KB is refuse
 - Own workspace and `Cargo.lock`. The root and `int02` manifests, locks and sources are unchanged, so the DNA hash cannot change.
 - [`check-boundary.sh`](../../mobile/diagnostics/scripts/check-boundary.sh) fails if the Market, SQLite, HTTP, an async runtime, Holochain or a random generator becomes a dependency.
 - The Android library imports no socket function. The Android app requests no permission.
-- Outside `mobile/diagnostics/` this adds one workflow, this record, ADR-013 and its index line.
+- Outside `mobile/diagnostics/` this adds one workflow, this record and ADR-016.
 
 ### One repeated call
 
