@@ -8,8 +8,8 @@ Research is input to engineering, not implementation instructions or proof. Star
 | R02 | Independent Technical Architecture Review and Research Advancement | R02-Technical-Architecture-Review | [R02](summaries/R02-Technical-Architecture-Review.md) | Reviewed from attached PDF (69 pp.) |
 | R03 | Advanced Agent-Centric Ride-Hailing Coordination | R03-Coordination-Architecture | [R03](summaries/R03-Coordination-Architecture.md) | Reviewed from attached PDF (46 pp.) |
 | R04 | Mobile Holochain Engineering and Deployment Architecture | R04-Mobile-Engineering | [R04](summaries/R04-Mobile-Engineering.md) | Reviewed from attached PDF (69 pp.) |
-| R05 | Geospatial Discovery, Mapping, Routing and Navigation | R05-Geospatial-Architecture | — | **Missing.** Commissioned but never supplied. Checked again for MAIN-01 |
-| R05B | Realtime transport and mobile connectivity (optional follow-up) | R05B-Realtime-Networking | — | Proposed |
+| R05 | Geospatial Routing, Geocoding and ETA Engineering Research | Huber R05 Geospatial Architecture Research | [R05](summaries/R05-Geospatial-Architecture.md) | Supplied 2026-12-31 as Markdown. [Reviewed](../development/GEO02_R05_REVIEW.md) with corrections |
+| R05B | Live GPS, Authenticated Driver Presence and Private Real-Time Tracking | Huber R05B Live GPS and Tracking | See below | Supplied 2026-12-31. Checked against the code, not approved |
 | R06 | Product requirements, passenger/driver UX and accessibility | TBD | — | Proposed |
 | R07 | Matching, marketplace liquidity and simulation | TBD | — | Proposed |
 | R08 | Trust, identity, safety and privacy | TBD | — | Proposed |

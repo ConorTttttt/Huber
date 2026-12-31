@@ -8,7 +8,7 @@
 
 | Use Valencia first for | Status today |
 |---|---|
-| GEO-02 routing and address-search benchmarks | Assigned to [#31](https://github.com/ConorTttttt/Huber/pull/31). Measured in [#31](https://github.com/ConorTttttt/Huber/pull/31). Distance and time accuracy still unknown |
+| GEO-02 routing and address-search benchmarks | [Measured](GEO02_VALENCIA_BENCHMARK.md). Distance and time accuracy still unknown |
 | Synthetic driver discovery and GEO-03 movement tracks | Not started |
 | RT-01 synthetic tracking | Not started |
 | React and MapLibre demo defaults | Not started. Still Lancaster |
@@ -36,7 +36,7 @@ Proposed test areas, not an approved operating area: city centre, City of Arts a
 | Coverage of the candidate boxes | Checked in #31 with 16 landmark pins, see [below](#candidate-boundaries) |
 | Licence | Open Database License 1.0, © OpenStreetMap contributors. Attribution must be visible on maps |
 
-The clipping command and hashes are in the GEO-02 provenance record in #31. Always pin a dated file, not `latest`.
+The clipping command and hashes are in the [provenance record](../../infra/geo-experimental/provenance.md#valencia-inputs). Always pin a dated file, not `latest`.
 
 ## Candidate boundaries
 
@@ -44,7 +44,7 @@ The clipping command and hashes are in the GEO-02 provenance record in #31. Alwa
 
 `huber-geo` supports only a rectangle. **A rectangle does not show that a point can be reached by road.** These boxes include sea, the old river bed, farmland and closed port land. Every pin still has to pass the snap limit and a real route. A polygon would need a Rust change.
 
-**Recommendation:** `valencia-city-and-airport`, not yet approved. Use a terminal pin for the airport, because its published position is in the middle of the airfield, 394 m or more from an open road. Keep the 50 m snap limit until there are kerbside pins.
+**Accepted for experiments and synthetic demonstrations only:** `valencia-city-and-airport` ([ADR-005](../architecture/decisions/ADR-005-geospatial-stack.md)). It is not an operating area, and the application does not use it. Use a terminal pin for the airport, because its published position is in the middle of the airfield, 394 m or more from an open road. Keep the 50 m snap limit until there are kerbside pins.
 
 ## Files that will need changes
 

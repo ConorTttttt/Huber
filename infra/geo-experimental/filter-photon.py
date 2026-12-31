@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Keep Photon places with centroids in the Lancaster experiment area."""
+"""Keep Photon places with centroids in one experiment area from areas.json."""
 
 import json
 import sys
+from pathlib import Path
 
+
+area = json.loads(Path(__file__).with_name("areas.json").read_text(encoding="utf-8"))[sys.argv[1]]
+west, south, east, north = area["bounds"]
 
 stream = iter(line for line in sys.stdin if line.strip())
 header = next(stream)
@@ -12,7 +16,7 @@ if metadata["type"] != "NominatimDumpFile":
     sys.exit("Expected a Nominatim dump header")
 details = metadata["content"]
 if details["version"] != "0.1.0" or details["features"]["has_addresslines"] is not False:
-    sys.exit("Lancaster filtering requires schema 0.1.0 with inline addresses")
+    sys.exit("Filtering requires schema 0.1.0 with inline addresses")
 sys.stdout.write(header)
 
 places = 0
@@ -23,14 +27,14 @@ for line in stream:
     elif record["type"] == "Place":
         # Keep the whole place record, including any alternate classifications.
         for entry in record["content"]:
-            if entry.get("country_code") != "gb" or "centroid" not in entry:
+            if entry.get("country_code") != area["photon"]["country"] or "centroid" not in entry:
                 continue
             lon, lat = entry["centroid"]
-            if -2.92 <= lon <= -2.67 and 53.98 <= lat <= 54.12:
+            if west <= lon <= east and south <= lat <= north:
                 sys.stdout.write(line)
                 places += 1
                 break
 
 if not places:
-    sys.exit("No Lancaster places in the input")
+    sys.exit("No places from this area in the input")
 print(f"Selected {places} place records", file=sys.stderr)

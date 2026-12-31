@@ -1,8 +1,8 @@
 # GEO-02 — road routing and geocoding
 
-Status: **Proposed**. Depends on: MAIN-01. Addresses finding M9.
+Status: **In progress**. Package 4b is planned, not started. Depends on: MAIN-01. Addresses finding M9.
 
-**Status, 2026-12-31:** packages 1 and 2 are merged. R05 has arrived and is being reviewed in [#31](https://github.com/ConorTttttt/Huber/pull/31). Provider selection waits for the full comparison on real Valencia roads. No provider is chosen.
+**Status, 2026-12-31:** packages 1 and 2 are merged. Package 3 is merged in [#31](https://github.com/ConorTttttt/Huber/pull/31). Package 4a is in review in [#38](https://github.com/ConorTttttt/Huber/pull/38). [ADR-005](../../architecture/decisions/ADR-005-geospatial-stack.md) selects Valhalla and Photon for experiments in Valencia only. Next is the [WP4b plan](../GEO02_WP04B_PLAN.md).
 
 ## Problem
 
@@ -33,7 +33,7 @@ Live traffic, turn-by-turn guidance (NAV-01), real driver positions (GEO-03), ra
 
 | Question | Recommendation |
 |---|---|
-| Test area | **Decided 2026-12-31:** Valencia and its immediate metropolitan area for new work. The exact boundary is [open](../VALENCIA_GEOGRAPHY.md#candidate-boundaries). Lancaster cases stay as regression tests |
+| Test area | **Decided 2026-12-31:** Valencia and its immediate metropolitan area for new work. `valencia-city-and-airport` is accepted [for experiments](../VALENCIA_GEOGRAPHY.md#candidate-boundaries). Lancaster cases stay as regression tests |
 | v3 now or later | In this milestone. A route-based price is only provable once the route is signed |
 
 ## Work packages

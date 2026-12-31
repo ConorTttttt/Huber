@@ -46,6 +46,23 @@ jobs:
           cargo build --locked -p int01
           node tests/sec02_unsigned.mjs
 
+  # GEO-02 contracts, harness and stack configuration. No provider or map data is downloaded.
+  geo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools/geo-benchmark
+      - name: Contract validation
+        run: |
+          python3 -m venv "$RUNNER_TEMP/geo"
+          "$RUNNER_TEMP/geo/bin/python" -m pip install -r contracts/geo-02/requirements-validation.txt
+          "$RUNNER_TEMP/geo/bin/python" -B -m unittest discover -s contracts/geo-02
+          "$RUNNER_TEMP/geo/bin/openapi-spec-validator" contracts/geo-02/routing.openapi.yaml contracts/geo-02/geocoding.openapi.yaml
+      - run: docker compose -f infra/geo-experimental/compose.experimental.yaml --profile '*' config --quiet
+
   # Canonical agreement bytes, the pinned HDK/HDI build and offline custody contracts.
   protocol:
     runs-on: ubuntu-24.04

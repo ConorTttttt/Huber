@@ -1,0 +1,77 @@
+# GEO-02 package A: balanced routes, kerbside points and travel-time matrices on real roads.
+# Downloads a public OpenStreetMap extract, so it is never a required check.
+name: GEO-02 route choice and matrix (manual)
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/geo-experiments.yml
+      - tools/geo-benchmark/route-choice.py
+      - tools/geo-benchmark/kerb-points.py
+      - fixtures/geo-02/valencia/pickup-points.json
+permissions:
+  contents: read
+concurrency:
+  group: geo-experiments-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GEO_AREA: valencia
+
+jobs:
+  experiments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned map and check its SHA-256
+        run: |
+          echo "GEO_STATE_DIR=$RUNNER_TEMP/geo" >> "$GITHUB_ENV"
+          export GEO_STATE_DIR="$RUNNER_TEMP/geo"
+          infra/geo-experimental/setup.sh routing
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool > /dev/null
+      - name: Start Valhalla
+        run: docker compose -f infra/geo-experimental/compose.experimental.yaml --profile valhalla up -d --no-deps valhalla
+      - name: Read the roads and propose kerbside points
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/out"
+          pbf="$GEO_STATE_DIR/input/valencia.osm.pbf"; repo="$GITHUB_WORKSPACE"
+          python3 "$repo/tools/geo-benchmark/osm_roads.py" "$pbf" --bbox -0.62 39.30 -0.22 39.62 --out ../roads.json
+          osmium extract -b -0.52,39.41,-0.28,39.54 "$pbf" -o ../box.osm.pbf
+          osmium tags-filter ../box.osm.pbf nwr/amenity=taxi -o ../taxi.osm.pbf
+          osmium export ../taxi.osm.pbf --add-unique-id=type_id -f geojson -o ../taxi.geojson
+          jq 'del(.airport, .offshore, .["old-riverbed"])' "$repo/fixtures/geo-02/valencia/pins.json" > ../landmarks.json
+          python3 "$repo/tools/geo-benchmark/kerb-points.py" ../roads.json --pins ../landmarks.json --taxi ../taxi.geojson | tee proposals.jsonl
+          points="$repo/fixtures/geo-02/valencia/pickup-points.json"
+          if [ -f "$points" ]; then
+            jq '[.landmarks[] | .pickup_points[] | {(.id): .point}] | add' "$points" > points.json
+          else
+            jq -s 'map(select(.point)) | group_by(.landmark) | map({(.[0].landmark): .[0].point}) | add' proposals.jsonl > points.json
+          fi
+          jq -c . points.json
+      - name: Wait for Valhalla
+        run: |
+          for _ in $(seq 300); do infra/geo-experimental/verify.sh valhalla > /dev/null 2>&1 && exit 0; sleep 2; done
+          docker compose -f infra/geo-experimental/compose.experimental.yaml --profile valhalla logs --tail 40; exit 1
+      - name: Measure balanced routes and matrices
+        run: |
+          cd "$RUNNER_TEMP/out"
+          python3 "$GITHUB_WORKSPACE/tools/geo-benchmark/route-choice.py" ../roads.json --points points.json \
+            --sheet "$GITHUB_WORKSPACE/fixtures/lancaster.json" --bbox -0.51 39.42 -0.29 39.53 --rows trips.csv > report.json || true
+          jq -c '.pbf_sha256, (.balanced | del(.policies)), (.balanced.policies | to_entries[]), .matrix' report.json
+          cat trips.csv
+      - name: Look for trip positions in Valhalla's log
+        run: |
+          log=$(docker compose -f infra/geo-experimental/compose.experimental.yaml --profile valhalla logs valhalla 2>&1)
+          jq -r '.[][]' "$RUNNER_TEMP/out/points.json" | while read -r value; do
+            if grep -qF -- "$value" <<< "$log"; then echo "a trip position is in the log"; exit 1; fi
+          done
+          echo "none found in $(wc -l <<< "$log") lines"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: geo02-valencia-route-choice
+          path: ${{ runner.temp }}/out/
+          retention-days: 30
