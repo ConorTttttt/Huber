@@ -71,7 +71,7 @@ node tests/int01.mjs
 node tests/int01.mjs --geo
 ```
 
-Agreement, vault and conductor tests are listed in the [SEC-01 regression commands](docs/development/SEC01_IMPLEMENTATION.md#regression-commands). Recovery experiments are in [experiments/](experiments/README.md).
+Repeated conductor journeys and their report are in the [workload guide](docs/development/REL01_WORKLOAD.md). Agreement, vault and conductor tests are listed in the [SEC-01 regression commands](docs/development/SEC01_IMPLEMENTATION.md#regression-commands). Recovery experiments are in [experiments/](experiments/README.md).
 
 ## Stop and clean up
 
