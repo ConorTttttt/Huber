@@ -16,8 +16,11 @@ const labels: Partial<Record<Action, string>> = {
   Acknowledge: 'Acknowledge completion', Dispute: 'Dispute completion',
 };
 const button = 'rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-45';
+const quiet = 'rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 disabled:opacity-45 dark:border-slate-600 dark:bg-slate-900 dark:text-white';
+const secondary: Action[] = ['Decline', 'Cancel', 'Dispute'];
 export const closed = (t: Trip) => ['Completed','Cancelled','Expired','Declined'].includes(t.phase);
-const fare = (minor: number) => '£' + (minor / 100).toFixed(2);
+const distance = (metres: number) => metres < 50 ? 'At pickup' :
+  metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(1) + ' km';
 
 export function MarketJourney({booking, places, pickup, dropoff, select}: {
   booking: ReturnType<typeof useBooking>; places: LocationOption[];
@@ -36,10 +39,42 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
     <button className={button}>Connect agent</button>
     <p role="alert">{error}</p>
   </form>;
+  const fare = (minor: number) => (snapshot?.city === 'paris' ? '€' : '£') + (minor / 100).toFixed(2);
   const available = geo ? !!choice : snapshot?.available;
   const trips = snapshot?.trips ?? [];
   const active = trips.filter(t => !closed(t));
   const name = (id: string) => places.find(p => p.id === id)?.name ?? id;
+  // The Market lists rides by random request ID. The offer deadline gives their real order.
+  const past = trips.filter(closed).sort((a, b) => b.terms.deadline - a.terms.deadline);
+  // The booking form returns when a ride closes. Keep its outcome above the form, not below the fold.
+  const latest = !isDriver && !active.length ? past[0] : undefined;
+  const card = (t: Trip) => {
+    const queued = queue[0]?.request === t.terms.request ? queue.length : 0;
+    return <section key={t.terms.request} className="space-y-2 rounded-2xl bg-slate-100 p-4 dark:bg-slate-800">
+      <p className="text-xs">Ride #{t.terms.request} · Passenger {t.terms.passenger} · Driver {t.terms.driver}</p>
+      <h2 className="text-lg font-bold">{titles[t.phase]}</h2>
+      <p>{t.route.map(name).join(' → ')}</p>
+      <p className="font-semibold">{fare(t.terms.quote.fare.total)}</p>
+      {t.recovery_required && <p role="alert">Recovery required · Holds retained</p>}
+      {!t.recovery_required && !t.offline && t.phase !== 'Recording' && <p>Offer expires in {t.terms.deadline - snapshot!.now}s</p>}
+      {t.agreement && !closed(t) && <p role="status">
+        {t.agreement.failure ?? (t.agreement.established && t.agreement.verified ? 'Agreement established' :
+          !t.agreement.signed[0] ? 'Awaiting passenger signature' :
+          !t.agreement.signed[1] ? 'Awaiting driver signature' :
+          t.phase === 'Recording' ? 'Recording verified agreement' : 'Awaiting booking confirmation')}
+      </p>}
+      {t.phase === 'ReservationPending' && !hc && <p>Driver accepted. Waiting for the Market to confirm.</p>}
+      {hc && t.phase === 'Offered' && <p>Preparing agreement after acceptance</p>}
+      {t.phase === 'Halfway' && <div role="progressbar" aria-label="Journey progress"
+        aria-valuenow={50} className="h-2 rounded-full bg-slate-300 dark:bg-slate-700"><div className="h-2 w-1/2 rounded-full bg-emerald-600"/></div>}
+      <div className="flex flex-wrap gap-2">
+        {t.steps[queued]?.map(action =>
+          <button className={secondary.includes(action) ? quiet : button} key={action}
+            disabled={connected ? !!queue.length : !t.offline || queue.length !== queued}
+            onClick={() => send(action, t)}>{labels[action] ?? action}</button>)}
+      </div>
+    </section>;
+  };
   return <div className="space-y-3 text-sm text-slate-900 dark:text-white">
     <div role="status" className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
       {hc ? (connected ? 'Holochain agent connected' : 'Agent or Market unavailable · Recovery pending') :
@@ -61,6 +96,7 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
       </div>)}
     </details>}
     {geo && isDriver && <p>Driver {actor} · Synthetic location</p>}
+    {latest && card(latest)}
     {!isDriver && !active.length && <>
       <h2 className="text-lg font-bold">Plan your ride</h2>
       {['Pickup', 'Destination'].map((label, i) =>
@@ -78,7 +114,7 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
           candidates.map(c => <label key={c.driver} className="flex items-center gap-2 py-1.5">
             <input type="radio" name="candidate" className="accent-emerald-600"
               checked={choice?.driver === c.driver} onChange={() => choose(c.driver)} />
-            Driver {c.driver} · {Math.round(c.metres)} m
+            Driver {c.driver} · {distance(c.metres)}
           </label>)}
       </fieldset>}
       {snapshot && pickup && dropoff && pickup.id !== dropoff.id &&
@@ -89,31 +125,7 @@ export function MarketJourney({booking, places, pickup, dropoff, select}: {
         {available ? 'Request ride' : candidates.length ? 'Choose another driver' : 'Waiting for driver availability'}
       </button>
     </>}
-    {[...active, ...trips.filter(closed).reverse()].map(t => {
-      const queued = queue[0]?.request === t.terms.request ? queue.length : 0;
-      return <section key={t.terms.request} className="space-y-2 rounded-2xl bg-slate-100 p-4 dark:bg-slate-800">
-        <p className="text-xs">Ride #{t.terms.request} · Passenger {t.terms.passenger} · Driver {t.terms.driver}</p>
-        <h2 className="text-lg font-bold">{titles[t.phase]}</h2>
-        <p>{t.route.map(name).join(' → ')} · {fare(t.terms.quote.fare.total)}</p>
-        {t.recovery_required && <p role="alert">Recovery required · Holds retained</p>}
-        {!t.recovery_required && !t.offline && t.phase !== 'Recording' && <p>Offer expires in {t.terms.deadline - snapshot!.now}s</p>}
-        {t.agreement && !closed(t) && <p role="status">
-          {t.agreement.failure ?? (t.agreement.established && t.agreement.verified ? 'Agreement established' :
-            !t.agreement.signed[0] ? 'Awaiting passenger signature' :
-            !t.agreement.signed[1] ? 'Awaiting driver signature' :
-            t.phase === 'Recording' ? 'Recording verified agreement' : 'Awaiting booking confirmation')}
-        </p>}
-        {t.phase === 'ReservationPending' && !hc && <p>Driver accepted. Waiting for the Market to confirm.</p>}
-        {hc && t.phase === 'Offered' && <p>Preparing agreement after acceptance</p>}
-        {t.phase === 'Halfway' && <progress className="w-full accent-emerald-600" value={50} max={100}/>}
-        <div className="flex flex-wrap gap-2">
-          {t.steps[queued]?.map(action =>
-            <button className={button} key={action}
-              disabled={connected ? !!queue.length : !t.offline || queue.length !== queued}
-              onClick={() => send(action, t)}>{labels[action] ?? action}</button>)}
-        </div>
-      </section>;
-    })}
+    {(latest ? past.slice(1) : [...active, ...past]).map(card)}
     <p className="text-xs">Synthetic route · Settlement simulated · No payment taken</p>
   </div>;
 }
