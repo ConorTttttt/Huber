@@ -7,11 +7,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
-const geo = process.argv.includes('--geo');
+const paris = process.argv.includes('--paris');
+const geo = paris || process.argv.includes('--geo');
 const dir = await mkdtemp(join(tmpdir(), 'int01-'));
 let market, browser, rider, driver;
 async function start() {
-  market = spawn('target/debug/int01', [], {env: {...process.env, INT01_DB: join(dir, 'state')}});
+  market = spawn('target/debug/int01', [], {env: {...process.env, INT01_DB: join(dir, 'state'), HUBER_CITY: paris ? 'paris' : 'lancaster'}});
   const [line] = await once(market.stderr, 'data');
   assert.match(String(line), /Local synthetic Market/);
 }
@@ -46,9 +47,10 @@ try {
   rider = await page(2);
   if (geo) await see(rider, 'No drivers available');
   await driver.getByRole('switch', {name:'Go Online'}).click();
-  await rider.getByLabel('Pickup',{exact:true}).selectOption('lan-station');
-  await rider.getByLabel('Destination',{exact:true}).selectOption('lan-uni');
-  await see(rider,'£12.95');
+  if (paris) await rider.getByRole('option', {name:'Eiffel Tower'}).first().waitFor({state:'attached'});
+  await rider.getByLabel('Pickup',{exact:true}).selectOption(paris ? 'par-gare-du-nord' : 'lan-station');
+  await rider.getByLabel('Destination',{exact:true}).selectOption(paris ? 'par-eiffel' : 'lan-uni');
+  await see(rider,paris ? '€12.95' : '£12.95');
   if (geo) {
     const one = await page(1);
     const five = await page(5);
@@ -109,6 +111,10 @@ try {
   await click(rider,'Acknowledge completion');
   await both('Completed · Unpaid');
   assert.equal(await rider.getByText(/^Ride #/).count(),geo ? 2 : 1);
+  // The newest outcome comes first, above the booking form, whatever its random request ID.
+  assert.equal(await rider.getByText(/^Ride #/).first().innerText(),ride);
+  const top = async loc => (await loc.boundingBox()).y;
+  assert.ok(await top(rider.getByText('Completed · Unpaid',{exact:true})) < await top(rider.getByText('Plan your ride',{exact:true})));
   console.log('PASS lost reply, pending outage, restart, refresh, offline outbox, completed unpaid');
 } catch (error) {
   for (const p of [driver,rider]) if (p) console.error(await p.locator('body').innerText());
