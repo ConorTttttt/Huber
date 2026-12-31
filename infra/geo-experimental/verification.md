@@ -43,3 +43,19 @@ The two default services were tested sequentially to free Docker image storage.
 The project was shut down at the end with the named volumes and verified
 local downloads retained. The prebuilt Europe Photon archive was not
 downloaded or exercised.
+
+# Local verification, 2026-12-31 UTC
+
+Linux x86-64, 4 CPUs, 15 GiB, Docker 29.10.2 with the `overlayfs` snapshotter and cgroup v1. Compose v5.8.1.
+
+| Service | Check | Outcome |
+| --- | --- | --- |
+| Compose | `config --quiet` for the default, each profile and all profiles | Passed |
+| Photon 1.3.0 | `setup.sh photon`, `measure.py photon` | Passed on real Lancaster data. 36,203 places imported, 18 of 19 lookups, 423 MiB peak, answered 5.8 s after a kill. Filtering and import took 8 minutes |
+| Valhalla 3.9.3 | `measure.py valhalla` | First attempt aborted in `valhalla_build_admins` because of a bare database file name. Passed after the fix, on synthetic streets only |
+| OSRM 26.11.0 | `measure.py osrm` | Passed on synthetic streets only |
+| GraphHopper 11.2 | `measure.py graphhopper` | Passed on synthetic streets only |
+| Lancashire PBF | `setup.sh routing` | **Blocked.** The network policy allowed `download.geofabrik.de` but every TLS connection was reset. Run it on another host, or place the file at `input/lancashire.osm.pbf` and rerun `setup.sh routing`, which verifies it |
+| Valkey, Martin | Configuration only | Not started in this session |
+
+[Results and limits](../../docs/development/GEO02_R05_REVIEW.md).

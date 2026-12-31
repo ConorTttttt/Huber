@@ -27,9 +27,9 @@ from urllib.parse import quote, urlencode, urlsplit
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "geo-02"
 PROFILES = {"osrm": "driving", "valhalla": "auto", "graphhopper": "car", "huber": "auto"}
 LOCAL = {
-    "osrm": "http://127.0.0.1:5000",
-    "valhalla": "http://127.0.0.1:8002",
-    "graphhopper": "http://127.0.0.1:8989",
+    "osrm": "http://127.0.0.1:15000",
+    "valhalla": "http://127.0.0.1:18002",
+    "graphhopper": "http://127.0.0.1:18989",
     "huber": "http://127.0.0.1:4319",
 }
 PUBLIC = (
@@ -45,7 +45,7 @@ MAX_BODY = 8 * 1024 * 1024
 U32_MAX = 2**32 - 1
 GEOMETRY_ENDPOINT_TOLERANCE_M = 2
 
-# Huber facade contract: contracts/geo-02 in PR #18. The tests compare these values with the
+# Huber facade contract: contracts/geo-02. The tests compare these values with the
 # contract samples copied to fixtures/geo-02/contract.
 HUBER_PROFILES = ("auto", "taxi")
 HUBER_MARKETPLACE = "1"  # sheet.market in fixtures/lancaster.json
@@ -336,6 +336,7 @@ def route_request(provider, profile, params, marketplace=HUBER_MARKETPLACE):
         }
     return "POST", "/route", {
         "points": [a, b], "profile": profile, "points_encoded": False, "calc_points": True,
+        "way_point_max_distance": 0,  # Keep every vertex, as the other engines do.
     }
 
 
@@ -570,6 +571,48 @@ def normalize_route(provider, data, metadata):
     }
 
 
+def path_offsets(coords, position):
+    """Distance from a position to each leg of a path, on a local plane."""
+    scale = math.cos(math.radians(position[1]))
+    local = [((lon - position[0]) * scale * 111_195, (lat - position[1]) * 111_195)
+             for lon, lat in coords]
+    offsets = []
+    for (ax, ay), (bx, by) in zip(local, local[1:]):
+        dx, dy = bx - ax, by - ay
+        length = dx * dx + dy * dy
+        t = 0 if length == 0 else max(0, min(1, -(ax * dx + ay * dy) / length))
+        offsets.append(math.hypot(ax + t * dx, ay + t * dy))
+    return offsets
+
+
+def assert_network(coords, reference):
+    """Check a path against points on ways that were reviewed in one pinned PBF."""
+    def near(item):
+        return min(path_offsets(coords, item["point"])) <= item["within_m"]
+
+    if reference.get("must_pass_any") and not any(map(near, reference["must_pass_any"])):
+        raise Rejected("assertion", "REQUIRED_WAY_NOT_USED")
+    if any(map(near, reference.get("must_avoid", []))):
+        raise Rejected("assertion", "FORBIDDEN_WAY_USED")
+
+
+def valid_reference(reference):
+    if not isinstance(reference, dict) or set(reference) - {
+        "pbf_sha256", "must_pass_any", "must_avoid", "evidence"
+    } or not re.fullmatch(r"[0-9a-f]{64}", str(reference.get("pbf_sha256"))) or not isinstance(
+        reference.get("evidence"), str
+    ):
+        return False
+    items = reference.get("must_pass_any", []) + reference.get("must_avoid", [])
+    for item in items:
+        if set(item) != {"way", "point", "within_m"} or type(item["way"]) is not int or not (
+            numeric(item["within_m"]) and item["within_m"] > 0
+        ):
+            return False
+        point(item["point"])
+    return True
+
+
 def assert_route(route, params, assertions, max_snap_m):
     a, b = (fixture_point(params[key]) for key in ("from", "to"))
     snaps = route["snapped_endpoints"]
@@ -644,6 +687,8 @@ def read_fixtures(directory):
         limit = case["assertions"].get("max_snap_m")
         if limit is not None and (not numeric(limit) or limit < 0):
             raise ValueError(f"{identifier}: invalid snap limit")
+        if "network_reference" in case and not valid_reference(case["network_reference"]):
+            raise ValueError(f"{identifier}: invalid network reference")
         if case["layer"] == "routing_engine" and not case.get("pending"):
             for key in ("from", "to"):
                 point(case["params"][key])
@@ -728,7 +773,8 @@ def run_case(case, phase, iteration, config, mock_ports):
     if case.get("pending"):
         row["reason"] = case["pending"]
         return row
-    if any(case["assertions"].get(key) for key in (
+    reference = case.get("network_reference")
+    if reference is None and any(case["assertions"].get(key) for key in (
         "requires_directed_edge_reference", "requires_bridge_reference",
         "requires_disconnected_graph_reference",
     )):
@@ -745,6 +791,9 @@ def run_case(case, phase, iteration, config, mock_ports):
         ep = Endpoint("http", "127.0.0.1", port, "/" + fault)
     if ep is None:
         row["reason"] = "provider endpoint not selected"
+        return row
+    if reference and reference["pbf_sha256"] != meta.get("pbf_sha256"):
+        row["reason"] = "the network reference was reviewed in a different PBF"
         return row
     params = case["params"]
     operation = params.get("operation", "route")
@@ -772,6 +821,8 @@ def run_case(case, phase, iteration, config, mock_ports):
             }
         if operation == "route":
             assert_route(row["route"], params, case["assertions"], config["max_snap_m"])
+            if reference:
+                assert_network(row["route"]["geometry"]["coordinates"], reference)
             row["observed_status"] = "route"
         else:
             assert_lookup(row["lookup"], params, case["assertions"])
@@ -821,6 +872,16 @@ def repeatability(rows):
     return {"checked_cases": checked, "stable_cases": stable, "unstable_ids": unstable_ids}
 
 
+def snap_summary(rows):
+    """Straight-line displacement of both endpoints, once per measured case."""
+    offsets, seen = [], set()
+    for row in rows:
+        if row["route"] and row["id"] not in seen and "snap_distances_m" in row["route"]:
+            seen.add(row["id"])
+            offsets.extend(row["route"]["snap_distances_m"])
+    return {**percentiles(offsets), "max": max(offsets, default=None)}
+
+
 def summarize(rows):
     counted = Counter(r["outcome"] for r in rows)
     counts = {key: counted[key] for key in STATUSES}
@@ -837,6 +898,7 @@ def summarize(rows):
         "rejection_or_error_latency_ms": percentiles(
             r["latency_ms"] for r in rows if r["observed_status"] == "rejected" or r["outcome"] == "FAILED"
         ),
+        "snap_distance_m": snap_summary(rows),
         "repeatability": repeatability(rows),
     }
 

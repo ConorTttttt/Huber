@@ -1,6 +1,6 @@
 # GEO-02 component and data provenance
 
-Checked 2026-12-26 UTC. The image hashes are multi-platform registry index
+Checked 2026-12-26 UTC. OSRM and GraphHopper were changed and checked on 2026-12-31. The image hashes are multi-platform registry index
 digests queried with `docker buildx imagetools inspect`. Docker pulled their
 Linux x86-64 images. The GitHub release API published both executable JAR
 SHA-256 values and the locally downloaded files matched. These pins are for
@@ -11,16 +11,33 @@ is pending.
 | --- | --- | --- | --- |
 | Valhalla | [3.9.3](https://github.com/valhalla/valhalla/releases/tag/3.9.3), 2026-11-17 | [`ghcr.io/valhalla/valhalla:3.9.3`](https://github.com/valhalla/valhalla/pkgs/container/valhalla), `cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d` | Native Ubuntu 24.04 base image. Use the version-matched executables to build and read tiles. MIT. Preserve the [copyright and permission notice](https://github.com/valhalla/valhalla/blob/3.9.3/COPYING). |
 | Photon | [1.3.0](https://github.com/komoot/photon/releases/tag/1.3.0), 2026-08-07 | [`photon-1.3.0.jar`](https://github.com/komoot/photon/releases/download/1.3.0/photon-1.3.0.jar), `a89707c0045e4807b2a1180e132e68e108d998709f48b6c94b98a6e281f571a5`. Runs in Temurin below. | Java 21+. Embedded OpenSearch 3.8.0 observed at runtime, OpenSearch 3.x required for external mode. Use 1.x prebuilt indexes or compatible Nominatim JSONL. Apache-2.0. Preserve the [licence](https://github.com/komoot/photon/blob/1.3.0/LICENSE) and bundled `META-INF/LICENSE*`, `META-INF/NOTICE*` and dependency notices. |
-| OSRM | [v6.0.0](https://github.com/Project-OSRM/osrm-backend/releases/tag/v6.0.0), 2025-04-21 | [`ghcr.io/project-osrm/osrm-backend:v6.0.0`](https://github.com/Project-OSRM/osrm-backend/pkgs/container/osrm-backend), `729461bcc9ae9e6aafa92c0f93db9b060a32e85d5e72092c01ae4a4a9f1eb564` | Native image with BusyBox runtime tools and shipped Lua profiles. Build and serve MLD files with the same image. BSD-2-Clause. Preserve the [copyright, conditions and disclaimer](https://github.com/Project-OSRM/osrm-backend/blob/v6.0.0/LICENSE.TXT). |
-| GraphHopper | [11.1](https://github.com/graphhopper/graphhopper/releases/tag/11.1), 2026-09-29 | [`graphhopper-web-11.1.jar`](https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar), `8462f758d9ea49edaded557cec5c687a0a24f004ec371cd4daaeb0534824ea33`. Runs in Temurin below. | [Java 17+](https://github.com/graphhopper/graphhopper/blob/11.1/README.md), with Java 21 here. The release includes [`car.json`](https://github.com/graphhopper/graphhopper/blob/11.1/core/src/main/resources/com/graphhopper/custom_models/car.json). Use the encoded values in the [11.1 example](https://github.com/graphhopper/graphhopper/blob/11.1/config-example.yml). Apache-2.0. Preserve the [licence](https://github.com/graphhopper/graphhopper/blob/11.1/LICENSE.txt) and bundled `META-INF/LICENSE*` and `META-INF/NOTICE*` files. |
+| OSRM | [v26.11.0](https://github.com/Project-OSRM/osrm-backend/releases/tag/v26.11.0), 2026-11-01 | [`ghcr.io/project-osrm/osrm-backend:v26.11.0-debian`](https://github.com/Project-OSRM/osrm-backend/pkgs/container/osrm-backend), `e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b` | Debian 13 image with bash and the shipped Lua profiles, without curl or wget. Build and serve MLD files with the same image. BSD-2-Clause. Preserve the [copyright, conditions and disclaimer](https://github.com/Project-OSRM/osrm-backend/blob/v26.11.0/LICENSE.TXT). |
+| GraphHopper | [11.2](https://github.com/graphhopper/graphhopper/releases/tag/11.2), 2026-12-29 | [`graphhopper-web-11.2.jar`](https://github.com/graphhopper/graphhopper/releases/download/11.2/graphhopper-web-11.2.jar), `d896ca70d4623131d8e1afff0f839ce7c5a3640ed3043c87e6c53193e6719136`, 47,330,506 bytes. Runs in Temurin below. | [Java 17+](https://github.com/graphhopper/graphhopper/blob/11.2/README.md), with Java 21 here. The release includes [`car.json`](https://github.com/graphhopper/graphhopper/blob/11.2/core/src/main/resources/com/graphhopper/custom_models/car.json). Use the encoded values in the [11.2 example](https://github.com/graphhopper/graphhopper/blob/11.2/config-example.yml). Apache-2.0. Preserve the [licence](https://github.com/graphhopper/graphhopper/blob/11.2/LICENSE.txt) and bundled `META-INF/LICENSE*` and `META-INF/NOTICE*` files. |
 | Martin | [martin-v2.1.0](https://github.com/maplibre/martin/releases/tag/martin-v2.1.0), 2026-12-07 | [`ghcr.io/maplibre/martin:2.1.0`](https://github.com/maplibre/martin/pkgs/container/martin), `9c65d7f9cff64805d9cc0a1e7d36ce37e5ed525949d1c9a1ea19f8dcbc7d1493` | Native image with no shell. Supplies `martin health`. Needs local MBTiles or PMTiles for this profile. Dual [Apache-2.0](https://github.com/maplibre/martin/blob/martin-v2.1.0/LICENSE-APACHE) or [MIT](https://github.com/maplibre/martin/blob/martin-v2.1.0/LICENSE-MIT). Preserve licence and copyright notices. |
 | Valkey | [9.2.2](https://github.com/valkey-io/valkey/releases/tag/9.2.2), 2026-12-09 | [`docker.io/valkey/valkey:9.2.2`](https://hub.docker.com/r/valkey/valkey), `4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d` | Native server and `valkey-cli`. BSD-3-Clause. Retain [notices and conditions](https://github.com/valkey-io/valkey/blob/9.2.2/COPYING). Configured as a disposable local cache. |
 | Eclipse Temurin | [21.0.11+10](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.11%2B10), JVM build dated 2026-04-21 | [`docker.io/library/eclipse-temurin:21.0.11_10-jre-noble`](https://hub.docker.com/_/eclipse-temurin), `b251c6e60516a48d6511a33b9afc2f8b1a427e53a598b16c1f29390c9bf916bd` | Ubuntu 24.04 JRE image, verified `java -version`. OpenJDK GPL-2.0 with Classpath Exception. Preserve the image and JVM [licence and notices](https://adoptium.net/about/). |
 
-The OSRM [v26.11.0 release](https://github.com/Project-OSRM/osrm-backend/releases/tag/v26.11.0)
-exists. Its registry digest is **unverified**. Both `:v26.11.0` and
-`:26.11.0` returned not found in GHCR. The pinned v6.0.0 tag resolved.
 The Git tag prefix for Martin differs from its registry tag.
+
+## Version changes on 2026-12-31
+
+**OSRM v6.0.0 to v26.11.0.** The earlier record found no image because current
+tags end in `-debian`. `:v26.11.0` still returns not found, `:v26.11.0-debian`
+resolves to the digest above and its label names source revision
+`00338a142ace7c0b92d74c630e230f074296ab30`. The v6.0.0 image is 20 months older.
+
+**GraphHopper 11.1 to 11.2.** [GHSA-mg8w-mq9r-f9c6](https://github.com/graphhopper/graphhopper/security/advisories/GHSA-mg8w-mq9r-f9c6)
+is critical: an unauthenticated `POST /route` with a crafted `custom_model` runs
+Java code in versions 3.0 to 11.0. The advisory lists 11.1 as fixed. Comparing the
+two JARs file by file, 11.2 changes three classes, all of them custom-model
+parsing (`CustomModelParser`, its inner class and `ValueExpressionVisitor`), plus version metadata. We
+treat that as further hardening of the same input path. The 11.2 release page could
+not be read during this check, so its own explanation is not quoted here. The GitHub
+JAR matches the SHA-256 published by [Maven Central](https://repo1.maven.org/maven2/com/graphhopper/graphhopper-web/11.2/).
+A loopback port does not make this moot, because any local program can post to it.
+
+**Valhalla stays at 3.9.3** and Photon at 1.3.0. R05 names Valhalla 3.8.3, an older
+release from July 2026. GHCR lists no Valhalla release tag above 3.9.3.
 
 ## Lancashire router input
 
@@ -34,6 +51,11 @@ The Git tag prefix for Martin differs from its registry tag.
 | Size | 43,405,860 bytes |
 | Local SHA-256 | `ddfd8a516aa38be6410b4922a49462f6a73ab5d579cec5b3ba26cb881bb1e4bf` |
 | Terms | [Geofabrik extracts](https://download.geofabrik.de/) use OpenStreetMap data under [ODbL 1.0](https://www.openstreetmap.org/copyright). Attribute © OpenStreetMap contributors and comply with ODbL on public use or distribution of derived databases and produced works. |
+
+Geofabrik [deletes dated extracts after a while](https://download.geofabrik.de/technical.html).
+Its listing keeps only the first of January for past years, so the 25 December file
+will stop downloading. Keep a verified copy, or move the pin to the 1 January 2027
+file and repeat the measurements.
 
 ## Photon geocoding input
 
