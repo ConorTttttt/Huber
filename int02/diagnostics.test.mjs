@@ -17,6 +17,7 @@ import {
   classify,
   classifyCallError,
   createDiagnostics,
+  nearStopMs,
   summarize,
 } from "./diagnostics.mjs";
 
@@ -70,6 +71,14 @@ test("separates lock and connection messages by cause", () => {
       "sqlite-lock-unknown",
     ],
     ["Context: database is locked", "sqlite-lock-unknown"],
+    [
+      line(
+        "holochain::core::workflow::sys_validation_workflow",
+        "crates/holochain/src/core/workflow/sys_validation_workflow.rs:529",
+        "Error fetching missing dependency err=Other",
+      ),
+      "dependency-fetch-failed",
+    ],
     [application(0), "connection-dropped"],
     [
       closing(
@@ -249,6 +258,7 @@ test("summary relates messages to calls and deliberate stops", () => {
     duringCall: 1,
     duringFailedCall: 0,
     nearStop: 0,
+    whilePeerJoins: 0,
     after: { nothing: 2 },
   });
   assert.equal(result.logs["sqlite-lock-unknown"].duringFailedCall, 1);
@@ -289,6 +299,25 @@ function runtime(flag) {
   assert.equal(result.status, 0, result.stderr);
   return { path: join(dir, "diagnostics.jsonl"), out: result.stdout };
 }
+test("relates a message to another conductor joining, not to its own start", () => {
+  const log = (process, at) => ({
+    event: "log",
+    process,
+    at,
+    class: "connection-dropped",
+  });
+  const { logs } = summarize([
+    { event: "launch", process: "relay-1", at: 0 },
+    { event: "launch", process: "1", at: 10000 },
+    log("1", 11000),
+    log("2", 11000),
+    { event: "call-end", process: "1", fn: "session", at: 12000 },
+    log("2", 12000 + nearStopMs),
+    log("2", 12001 + nearStopMs),
+  ]);
+  assert.equal(logs["connection-dropped"].count, 4);
+  assert.equal(logs["connection-dropped"].whilePeerJoins, 2);
+});
 test("diagnostics are off unless INT02_DIAGNOSTICS is exactly 1", () => {
   for (const flag of [undefined, "", "0", "true"]) {
     const { path, out } = runtime(flag);
@@ -311,7 +340,9 @@ test("the runtime records every zome call when enabled", () => {
 test("Agent.call is the only path to a zome", () => {
   const files = [
     ...readdirSync(here).map((f) => join(here, f)),
-    ...readdirSync(join(here, "sec01")).map((f) => join(here, "sec01", f)),
+    ...["sec01", "workload"].flatMap((dir) =>
+      readdirSync(join(here, dir)).map((f) => join(here, dir, f)),
+    ),
     ...["int02.mjs", "sec01.mjs"].map((f) => join(here, "../tests", f)),
   ].filter((f) => f.endsWith(".mjs") && !f.endsWith(".test.mjs"));
   assert.deepEqual(

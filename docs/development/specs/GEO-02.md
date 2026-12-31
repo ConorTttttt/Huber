@@ -1,8 +1,8 @@
 # GEO-02 — road routing and geocoding
 
-Status: **Proposed**. Depends on: MAIN-01. Addresses finding M9.
+Status: **In progress**. Package 4b is planned, not started. Depends on: MAIN-01. Addresses finding M9.
 
-**Blocked input:** the R05 geospatial report has not been supplied. Its conclusions are unknown. Provider selection waits for R05, or for the maintainer to decide to proceed without it. Work packages 1 and 2 do not depend on it.
+**Status, 2026-12-31:** packages 1 and 2 are merged. Package 3 is merged in [#31](https://github.com/ConorTttttt/Huber/pull/31). Package 4a, the unconnected adapters, is merged in [#38](https://github.com/ConorTttttt/Huber/pull/38). [ADR-005](../../architecture/decisions/ADR-005-geospatial-stack.md) selects Valhalla and Photon for experiments in Valencia only. Next is the [WP4b plan](../GEO02_WP04B_PLAN.md).
 
 ## Problem
 
@@ -33,8 +33,7 @@ Live traffic, turn-by-turn guidance (NAV-01), real driver positions (GEO-03), ra
 
 | Question | Recommendation |
 |---|---|
-| Proceed without R05? | Maintainer decides. Record it in ADR-005 either way |
-| Test area | Lancaster, because the existing synthetic places are there |
+| Test area | **Decided 2026-12-31:** Valencia and its immediate metropolitan area for new work. `valencia-city-and-airport` is accepted [for experiments](../VALENCIA_GEOGRAPHY.md#candidate-boundaries). Lancaster cases stay as regression tests |
 | v3 now or later | In this milestone. A route-based price is only provable once the route is signed |
 
 ## Work packages
@@ -43,7 +42,7 @@ Live traffic, turn-by-turn guidance (NAV-01), real driver positions (GEO-03), ra
 2. Comparison harness and a stated test set of synthetic trips.
 3. Provider comparison and ADR.
 4. Live adapter and address search in the existing request screen, without a redesign.
-5. v3 terms, vector and zome change. This changes the DNA hash.
+5. v3 terms, vector and coordinator zome change. The DNA hash changes only if the integrity zome does, so check signed bytes with the vector, not the hash.
 
 ## Acceptance tests
 

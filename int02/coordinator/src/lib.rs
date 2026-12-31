@@ -1,4 +1,5 @@
 use hdk::prelude::*;
+use huber_statements::{CommandAuthorship, Hash, RideCommand, Role, Signer, Statement};
 use int02_integrity::*;
 use int02_protocol::{digest, key, Evidence, Terms};
 
@@ -52,6 +53,47 @@ pub fn consent(bytes: String) -> ExternResult<String> {
         return Err(wasm_error!("expired"));
     }
     sign_text(t.consent(role))
+}
+/// What this participant pinned when it joined, plus the exact command to author.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Draft {
+    marketplace: Hash,
+    participant: u64,
+    agent_version: u64,
+    role: Role,
+    command: String,
+}
+#[derive(Serialize, Deserialize, Debug)]
+pub struct Authored {
+    statement: String,
+    signature: String,
+}
+/// Sign authorship of one well-formed ride command by this participant, and nothing else. The
+/// caller supplies a command to read, never a line to sign.
+#[hdk_extern]
+pub fn author(d: Draft) -> ExternResult<Authored> {
+    let c = RideCommand::parse(&d.command).map_err(|e| wasm_error!(e.to_string()))?;
+    if c.actor != d.participant || !c.action.allowed(d.role) {
+        return Err(wasm_error!("role"));
+    }
+    let s = CommandAuthorship {
+        domain: CommandAuthorship::DOMAIN.into(),
+        version: huber_statements::VERSION,
+        marketplace: d.marketplace,
+        participant: d.participant,
+        agent_version: d.agent_version,
+        role: d.role,
+        id: c.id,
+        command: huber_statements::digest(&d.command),
+    };
+    let line = s
+        .proof(Signer::Agent)
+        .map_err(|e| wasm_error!(e.to_string()))?;
+    Ok(Authored {
+        statement: s.encode(),
+        signature: sign_text(line)?,
+    })
 }
 fn verified(e: &Evidence) -> ExternResult<(Terms, &'static str)> {
     let (t, role) = participant(&e.terms)?;

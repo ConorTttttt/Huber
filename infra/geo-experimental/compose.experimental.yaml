@@ -18,8 +18,8 @@ x-local: &local
 
 x-pbf: &pbf
   type: bind
-  source: ${GEO_STATE_DIR:-./.local}/input/lancashire.osm.pbf
-  target: /input/lancashire.osm.pbf
+  source: ${GEO_STATE_DIR:-./.local}/input/${GEO_AREA:-valencia}.osm.pbf
+  target: /input/map.osm.pbf
   read_only: true
   bind:
     create_host_path: false
@@ -50,6 +50,7 @@ services:
     ports: ["127.0.0.1:18002:8002"]
     volumes:
       - *pbf
+      - *jars
       - *routing-script
       - valhalla-data:/state
     healthcheck:
@@ -70,7 +71,7 @@ services:
       - *jars
       - photon-data:/data
     healthcheck:
-      test: [CMD, curl, --noproxy, "*", -fsS, --max-time, "3", "http://127.0.0.1:2322/api?q=Lancaster&limit=1"]
+      test: [CMD, curl, --noproxy, "*", -fsS, --max-time, "3", "http://127.0.0.1:2322/api?q=street&limit=1"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -78,7 +79,7 @@ services:
 
   osrm:
     <<: *local
-    image: ghcr.io/project-osrm/osrm-backend:v6.0.0@sha256:729461bcc9ae9e6aafa92c0f93db9b060a32e85d5e72092c01ae4a4a9f1eb564
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
     profiles: [benchmark-osrm]
     entrypoint: [/bin/sh, /opt/huber-routing.sh]
     command: [osrm]
@@ -89,7 +90,15 @@ services:
       - *routing-script
       - osrm-data:/state
     healthcheck:
-      test: [CMD, wget, -Y, "off", -T, "3", -q, -O, /dev/null, "http://127.0.0.1:5000/route/v1/driving/-2.805,54.051;-2.795,54.045?overview=false"]
+      # The Debian image has bash but no curl or wget.
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/5000
+          printf 'GET /nearest/v1/driving/0,0 HTTP/1.0\r\n\r\n' >&3
+          timeout 3 grep -q '"code":"Ok"' <&3
       interval: 10s
       timeout: 5s
       retries: 6
@@ -159,6 +168,8 @@ networks:
 
 volumes:
   valhalla-data:
+  # One address index per area. Router volumes hold one graph per map hash.
   photon-data:
+    name: ${COMPOSE_PROJECT_NAME:-huber-geo-experimental}_photon-${GEO_AREA:-valencia}
   osrm-data:
   graphhopper-data:

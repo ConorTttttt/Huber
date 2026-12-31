@@ -40,6 +40,10 @@ These ran on GitHub's Ubuntu 24.04 runners with the checksum-verified Holochain 
 
 SQLite lock and connection messages still appeared: 9 and 40 in the normal run, 2 and 62 in the delayed run. No receipt was lost. The cause is open in [REL-01](specs/REL-01.md).
 
+## Final merge
+
+Pull request #12 was merged as `9e2229ed612d5eb4c1c6444a2f49f8215d6e7abe`. On that commit, [CI](https://github.com/ConorTttttt/Huber/actions/runs/51380054448) and the [Holochain workflow](https://github.com/ConorTttttt/Huber/actions/runs/51380053682) passed.
+
 ## Naming and versions
 
 - Visible names, page metadata, accessibility labels, CSS and map identifiers, and simulated invite links now say Huber. A browser comparison with `main` at desktop and phone width found identical element positions.

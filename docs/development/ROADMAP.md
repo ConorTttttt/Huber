@@ -8,7 +8,7 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-**AUTH-01 WP1 and WP2 are in review.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
+**AUTH-01 WP1 to WP4 are merged.** [WP4](AUTH01_WITNESS.md), with SEC-02 2c, moves booking decisions to a separate witness that refuses any ride command its participant did not sign. **REL-01 WP1 and [WP2](REL01_WORKLOAD.md) are merged.** Next is AUTH-01 WP5: a rolled-back witness store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
 
 ## Next milestones
 
@@ -32,7 +32,7 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 
 [Full specification](specs/AUTH-01.md)
 
-[WP1 matrix and evidence](AUTH01_IMPLEMENTATION.md) cover joint holds and disputes. [WP2](AUTH01_STORAGE.md) adds transactional rows and unique holds. WP3 introduces the in-process retained authority interface and signed head. Independent rollback detection remains open.
+[WP1 matrix and evidence](AUTH01_IMPLEMENTATION.md) cover joint holds and disputes. [WP2](AUTH01_STORAGE.md) adds transactional rows and unique holds. [WP3](AUTH01_RETAINED.md) defines the retained authority interface and a signed history in process, without connecting it to a running mode. [WP4](AUTH01_WITNESS.md) connects it to INT-02 and SEC-01 in a separate witness. Rollback detection remains open until WP5.
 
 - **Scope:** give the Market an independently retained head that detects rollback. Rows instead of one JSON state, encrypted storage, a retention limit, and one shared definition of which phases hold a driver.
 - **Depends on:** MAIN-01. **Inputs:** HC-03, HC-04, R02 epoch fencing, R03 witness, [interface notes](../architecture/AGENT_KEY_CUSTODY.md).
@@ -55,21 +55,21 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 - **Scope:** explain and reduce SQLite lock errors and closed connections. Test delayed and partitioned networking, long runs and restarts.
 - **Depends on:** MAIN-01. Can run alongside AUTH-01. **Inputs:** HC-03 runtime notes, INT-02 and MAIN-01 diagnostics, R02, R03.
 - **Accept when:** each error class is traced to a cause or an upstream issue. Retries carry identifiers. A multi-hour run with injected partitions loses no evidence. Publication delay is reported as a distribution. The IPv6-disabled exit is reported upstream.
-- **Risks:** causes may lie in Holochain itself. An upgrade changes the DNA and needs its own review.
+- **Risks:** causes may lie in Holochain itself. An HDI upgrade can change the DNA and needs its own review.
 
 ### GEO-02 — routing, geocoding, pickup and ETA
 
 [Full specification](specs/GEO-02.md)
 
 - **Scope:** real road routes, address search, pickup choice and ETA behind the existing ports. Quotes based on the route. A v3 agreement that commits to the route privately.
-- **Depends on:** MAIN-01, plus **R05, which has not been supplied**. **Inputs:** ADR-005, R01.
+- **Depends on:** MAIN-01. **Inputs:** ADR-005, R01, R05. Packages 1 and 2 are merged. The primary test area for new work is [Valencia](VALENCIA_GEOGRAPHY.md). Valhalla and Photon are chosen for experiments only. Next: the [WP4b plan](GEO02_WP04B_PLAN.md).
 - **Accept when:** route and ETA error is measured on a stated test set for one area. Provider failure shows no estimate instead of an invented one. Attribution, licences and query privacy are documented. v2 agreements still verify.
 - **Risks:** map data quality, hosting cost, sending addresses to a third party.
 
 ### GEO-03 — authenticated, distributed driver presence
 
 - **Scope:** signed, short-lived presence from real driver sessions, across more than one Market process. Coarse positions before booking.
-- **Depends on:** SEC-02 identities. **Inputs:** GEO-01, ADR-003, R01, R03, R05.
+- **Depends on:** SEC-02 identities for real sessions. Synthetic packages can start now. **Inputs:** GEO-01, ADR-003, R01, R03, R05, [R05B review](../research/summaries/R05B-Realtime-Networking.md), [dependencies](specs/GEO-03.md).
 - **Accept when:** forged, replayed and expired presence is rejected. Passengers see only coarse positions until confirmed. No position reaches disk, logs or the DHT. Losing the presence service cannot confirm or release a ride.
 - **Risks:** location inference from repeated queries, clock differences, GPS spoofing.
 
@@ -84,10 +84,10 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 
 [Full specification](specs/RT-01.md)
 
-- **Scope:** share live position between matched parties for one ride. Compare WebSocket relay, Holochain signals and MoQ.
-- **Depends on:** REL-01 and GEO-03. **Inputs:** ADR-006, R04, [holochain-moq review](../architecture/REUSE_ASSESSMENT.md).
+- **Scope:** share live position between matched parties for one ride. Start with a WebSocket relay. Holochain signals are a possible comparison. MoQ is deferred.
+- **Depends on:** GEO-03 for real sessions, and REL-01 for the Holochain signal comparison. Synthetic packages can start now. **Inputs:** ADR-006, R04, [R05B review](../research/summaries/R05B-Realtime-Networking.md), [holochain-moq review](../architecture/REUSE_ASSESSMENT.md).
 - **Accept when:** only the two parties can read the stream, and access ends with the ride. Delay, gaps and reconnects are measured per transport. Buffers are bounded and nothing is stored. Booking still works with the stream down.
-- **Risks:** draft MoQ interoperability, relay metadata, mobile background limits.
+- **Risks:** relay metadata, reconnect time and background limits on phones.
 
 ### NAV-01 — turn-by-turn navigation
 
@@ -115,7 +115,7 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 ### PILOT-01 — controlled physical journeys
 
 - **Scope:** a few consenting testers on a private route.
-- **Depends on:** all of AUTH-01, SEC-02, REL-01, MATCH-01, RT-01, NAV-01 and MOBILE-01, plus legal, insurance, safety and privacy approval.
+- **Depends on:** all of AUTH-01, SEC-02, REL-01, MATCH-01, RT-01, NAV-01 and MOBILE-01, plus legal, insurance, safety and privacy approval **for the place where it runs**. Choosing Valencia for demonstrations is not that approval.
 - **Accept when:** a written go decision names the responsible people, the stop conditions and incident contacts. Location data is deleted on schedule. Every ride is reconciled against observers' notes.
 - **Risks:** physical harm. No software milestone here establishes readiness on its own.
 

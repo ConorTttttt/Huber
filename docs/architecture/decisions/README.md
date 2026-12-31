@@ -1,6 +1,6 @@
 # Architecture decision records (ADRs)
 
-These are proposed decisions for maintainer review, not approved architecture or implementation claims. They capture initial working boundaries and the experiments that must validate them.
+Most are proposed decisions for maintainer review. The status column shows which are accepted. None is an implementation claim. They capture initial working boundaries and the experiments that must validate them.
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -8,13 +8,21 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [002](ADR-002-booking-coordination.md) | Atomic fenced booking authority | Proposed |
 | [003](ADR-003-location-privacy.md) | Off-DHT presence and data minimisation | Proposed |
 | [004](ADR-004-mobile-platform.md) | Retain web prototype; shared Rust, native candidate | Proposed |
-| [005](ADR-005-geospatial-stack.md) | Geospatial ports and open-source candidate stack | Proposed; awaiting R05 |
+| [005](ADR-005-geospatial-stack.md) | Geospatial ports and open-source candidate stack | Accepted for experiments and synthetic demonstrations only |
 | [006](ADR-006-realtime-transport.md) | Replaceable realtime transport; MoQ experiment | Proposed |
 | [007](ADR-007-payments.md) | Explicit simulated settlement and payment port | Proposed |
 | [008](ADR-008-private-agreements.md) | Conditional signatures and bilateral retention for local rides | Proposed |
 | [009](ADR-009-participant-custody.md) | Participant containers, device revocation and loss handling | Proposed |
 | [010](ADR-010-main01-baseline.md) | Consolidate the application by merge, keep experiments pinned | Accepted |
 | [011](ADR-011-booking-holds.md) | Classify booking holds in core | Proposed |
+| [012](ADR-012-runtime-diagnostics.md) | Opt-in runtime diagnostics that never record content | Proposed |
+| [013](ADR-013-signed-authority-head.md) | Sign one linked head per authority commit | Proposed |
+| [014](ADR-014-independent-custody.md) | Human-approved recovery under one booking authority | Proposed |
+| [015](ADR-015-enrolment-rules.md) | Rules for enrolling independent participants | Accepted |
+| [016](ADR-016-mobile-ffi.md) | UniFFI over a read-only mobile library | Proposed |
+| [017](ADR-017-separate-witness.md) | Check participant signatures in a separate witness | Proposed |
+
+The next free number is **018**. Add the row here in a separate documentation change after an ADR merges, so that feature branches do not conflict. Numbers inside research reports are the reports' own and do not refer to this table.
 
 ## Decision lifecycle
 

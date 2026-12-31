@@ -1,0 +1,45 @@
+# SEC-02 statement library. Synthetic keys only.
+name: Signed statements
+on:
+  pull_request:
+    paths:
+      - "crates/huber-statements/**"
+      - "crates/int01/src/authority.rs"
+      - "rust-toolchain.toml"
+      - ".github/workflows/signed-statements.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: statements-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Independent vectors
+        run: node crates/huber-statements/vectors/vectors.mjs
+      - name: Library
+        working-directory: crates/huber-statements
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo test --locked --all-features
+      - name: Ordinary build without provisional formats, also for WebAssembly
+        working-directory: crates/huber-statements
+        run: |
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --locked --target wasm32-unknown-unknown
+      - name: Command bytes match what the witness stores
+        run: cargo test --locked -p int01 --bin int01 verified_commands_keep_their_exact_bytes

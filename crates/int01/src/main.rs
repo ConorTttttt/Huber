@@ -1,9 +1,12 @@
-//! Trusted synthetic actors only. Serialize the clock, Market and command outcomes together.
+//! Trusted synthetic actors only, except under `--witness`, where every ride command needs its
+//! participant's signature. Serialize the clock, Market and command outcomes together.
 mod agreement;
 mod authority;
+mod city;
+mod witness;
 use agreement::Registry;
 use authority::{Command, State, storage};
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
@@ -15,6 +18,16 @@ use std::{
 use tiny_http::{Header, Method, Response, Server};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
+
+trait Clock {
+    fn seconds(self) -> Result<u64>;
+}
+struct WallClock;
+impl Clock for WallClock {
+    fn seconds(self) -> Result<u64> {
+        Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())
+    }
+}
 
 struct Service {
     suspended: Vec<u64>,
@@ -41,15 +54,62 @@ fn open_mode(path: &str, registry: Option<Arc<Registry>>) -> Result<Service> {
     })
 }
 
-fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Value> {
+/// Add what a store never holds: caller policy, keys and live presence.
+fn attach(
+    original: &State,
+    suspended: &[u64],
+    registry: &Option<Arc<Registry>>,
+    spatial: &int01::Spatial,
+) -> State {
+    let mut state = original.clone();
+    state.suspended = suspended.to_vec();
+    state.registry.clone_from(registry);
+    state.spatial = spatial.clone();
+    state
+}
+
+fn outcome(c: &Command, error: Option<String>, s: &State) -> Value {
+    json!({"version":1,"event":"Outcome","id":c.id,"error":error,"snapshot":s.snapshot(c.actor)})
+}
+
+/// Apply one new command. Returns its result and whether that result must be journalled.
+fn stage(state: &mut State, c: &Command) -> (Value, bool) {
+    // Discard *all* staged mutations on failure, including acceptance before Busy.
+    let mut staged = state.clone();
+    let error = match staged.apply(c) {
+        Ok(()) => {
+            *state = staged;
+            None
+        }
+        Err(e) => Some(format!("{e:?}")),
+    };
+    // Participants retry retention under one deterministic ID. Journaling a
+    // transient rejection (such as a racing suspension) would strand both holds.
+    let durable = error.is_none() || c.action != "Retain";
+    (outcome(c, error, state), durable)
+}
+
+fn journal(tx: &Transaction, c: &Command, payload: &str, result: &str) -> Result<()> {
+    tx.execute(
+        "INSERT INTO outcomes VALUES(?,?,?,?)",
+        params![c.id, &Sha256::digest(payload)[..], payload, result],
+    )?;
+    Ok(())
+}
+
+fn handle(service: &mut Service, path: &str, body: &str, clock: impl Clock) -> Result<Value> {
     let tx = service
         .db
         .transaction_with_behavior(TransactionBehavior::Immediate)?;
+    // Waiting for the lock takes time. Read the clock only once this writer can decide.
+    let now = clock.seconds()?;
     let original = storage::load(&tx, service.registry.as_deref())?;
-    let mut state = original.clone();
-    state.suspended.clone_from(&service.suspended);
-    state.registry = service.registry.clone();
-    state.spatial = service.spatial.clone();
+    let mut state = attach(
+        &original,
+        &service.suspended,
+        &service.registry,
+        &service.spatial,
+    );
     let status = path
         .strip_prefix("/v1/status/")
         .map(|tail| tail.split_once('/').unwrap_or((tail, "")));
@@ -85,29 +145,13 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        let outcome = |error: Option<String>, s: &State| json!({"version":1,"event":"Outcome","id":c.id,"error":error,"snapshot":s.snapshot(c.actor)});
         match prior {
             Some((old, result)) if old == payload => serde_json::from_str(&result)?,
-            Some(_) => outcome(Some("Conflict".into()), &state),
+            Some(_) => outcome(&c, Some("Conflict".into()), &state),
             None => {
-                // Discard *all* staged mutations on failure, including acceptance before Busy.
-                let mut staged = state.clone();
-                let error = match staged.apply(&c) {
-                    Ok(()) => {
-                        state = staged;
-                        None
-                    }
-                    Err(e) => Some(format!("{e:?}")),
-                };
-                // Participants retry retention under one deterministic ID. Journaling a
-                // transient rejection (such as a racing suspension) would strand both holds.
-                let durable = error.is_none() || c.action != "Retain";
-                let result = outcome(error, &state);
+                let (result, durable) = stage(&mut state, &c);
                 if durable {
-                    tx.execute(
-                        "INSERT INTO outcomes VALUES(?,?,?,?)",
-                        params![c.id, &digest[..], payload, result.to_string()],
-                    )?;
+                    journal(&tx, &c, &payload, &result.to_string())?;
                 }
                 result
             }
@@ -125,41 +169,17 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
     Ok(response)
 }
 
-// No HTTP listener in integrated mode. The local bridge owns this child and its pipes.
-fn worker(scoped: bool) -> Result<()> {
-    use std::io::{BufRead, stdin};
-    let mut lines = stdin().lock().lines();
-    let (path, keys, seed): (String, [String; 5], String) =
-        serde_json::from_str(&lines.next().ok_or("missing binding")??)?;
-    let signer = ed25519_dalek::SigningKey::from_bytes(
-        &hex::decode(seed)?.try_into().map_err(|_| "invalid seed")?,
-    );
-    let mut service = open_mode(&path, Some(Arc::new(Registry { keys, signer })))?;
-    println!("true");
-    for line in lines {
-        let line = line?;
-        let (path, body): (String, String) = if scoped {
-            let (path, body, suspended) = serde_json::from_str(&line)?;
-            service.suspended = suspended;
-            (path, body)
-        } else {
-            serde_json::from_str(&line)?
-        };
-        let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
-        let result = handle(&mut service, &path, &body, now).unwrap_or(Value::Null);
-        println!("{result}");
-    }
-    Ok(())
-}
-
 fn main() -> Result<()> {
-    if std::env::args().nth(1).as_deref() == Some("--int02") {
-        return worker(false);
-    }
-    if std::env::args().nth(1).as_deref() == Some("--sec01") {
-        return worker(true);
+    match std::env::args().nth(1).as_deref() {
+        None => {}
+        Some("--witness") => return witness::run(),
+        // Never fall through to the unsigned local Market.
+        Some(_) => return Err("unknown mode".into()),
     }
 
+    if let Ok(name) = std::env::var("HUBER_CITY") {
+        city::select(&name)?;
+    }
     let server = Server::http("127.0.0.1:4317")?;
     let mut db =
         open(&std::env::var("INT01_DB").unwrap_or_else(|_| "int01-format2.sqlite".into()))?;
@@ -194,8 +214,7 @@ fn main() -> Result<()> {
             {
                 (400, json!({"version":1,"error":"Invalid"}))
             } else {
-                let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
-                match handle(&mut db, &path, &body, now) {
+                match handle(&mut db, &path, &body, WallClock) {
                     Ok(v) => (200, v),
                     Err(e)
                         if e.is::<serde_json::Error>()

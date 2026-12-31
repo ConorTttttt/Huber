@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "status": "experimental",
+  "reference_note": "Positions are the coordinates printed on each Wikipedia page, read 2026-12-31. Nobody has shown they are independent of OpenStreetMap. They test whether a lookup finds the right place, not kerb-level accuracy. Names are in English, Spanish and Valencian. Tolerances were fixed before the first run.",
+  "search_area": {"west": -0.56, "south": 39.38, "east": -0.27, "north": 39.56},
+  "search": [
+    {"id": "landmark-nord-valencian", "text": "Estació del Nord, València", "near": [-0.37722, 39.46694], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Estaci%C3%B3_del_Nord_(Valencia)"},
+    {"id": "landmark-nord-spanish", "text": "Estación del Norte, Valencia", "near": [-0.37722, 39.46694], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Estaci%C3%B3_del_Nord_(Valencia)"},
+    {"id": "landmark-cathedral-english", "text": "Valencia Cathedral", "near": [-0.375, 39.47583], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Valencia_Cathedral"},
+    {"id": "landmark-cathedral-spanish", "text": "Catedral de Valencia", "near": [-0.375, 39.47583], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Valencia_Cathedral"},
+    {"id": "landmark-arts-english", "text": "City of Arts and Sciences", "near": [-0.35, 39.45417], "within_m": 600, "source": "https://en.wikipedia.org/wiki/City_of_Arts_and_Sciences"},
+    {"id": "landmark-arts-spanish", "text": "Ciudad de las Artes y las Ciencias", "near": [-0.35, 39.45417], "within_m": 600, "source": "https://en.wikipedia.org/wiki/City_of_Arts_and_Sciences"},
+    {"id": "landmark-airport-english", "text": "Valencia Airport", "near": [-0.48167, 39.48944], "within_m": 1500, "source": "https://en.wikipedia.org/wiki/Valencia_Airport"},
+    {"id": "landmark-airport-spanish", "text": "Aeropuerto de Valencia", "near": [-0.48167, 39.48944], "within_m": 1500, "source": "https://en.wikipedia.org/wiki/Valencia_Airport"},
+    {"id": "landmark-serranos", "text": "Torres de Serranos", "near": [-0.375933, 39.479293], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Torres_de_Serranos"},
+    {"id": "landmark-mestalla", "text": "Mestalla", "near": [-0.35833, 39.47472], "within_m": 300, "source": "https://en.wikipedia.org/wiki/Mestalla_Stadium"},
+    {"id": "landmark-bioparc", "text": "Bioparc Valencia", "near": [-0.407, 39.478], "within_m": 500, "source": "https://en.wikipedia.org/wiki/Bioparc_Valencia"},
+    {"id": "town-torrent", "text": "Torrent", "near": [-0.46556, 39.43889], "within_m": 1500, "source": "https://en.wikipedia.org/wiki/Torrent,_Valencia"},
+    {"id": "town-manises", "text": "Manises", "near": [-0.45, 39.48333], "within_m": 1500, "source": "https://en.wikipedia.org/wiki/Manises"},
+    {"id": "partial-serranos", "text": "torres de serr", "near": [-0.375933, 39.479293], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Torres_de_Serranos"},
+    {"id": "typo-serranos", "text": "Torres de Seranos", "near": [-0.375933, 39.479293], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Torres_de_Serranos"},
+    {"id": "no-accents-nord", "text": "estacio del nord", "near": [-0.37722, 39.46694], "within_m": 250, "source": "https://en.wikipedia.org/wiki/Estaci%C3%B3_del_Nord_(Valencia)"},
+    {"id": "street-colon-valencian", "text": "Carrer de Colom, València", "label_any": ["Colom", "Colón"]},
+    {"id": "street-colon-spanish", "text": "Calle de Colón, Valencia", "label_any": ["Colom", "Colón"]},
+    {"id": "address-blasco-ibanez", "text": "Avinguda de Blasco Ibáñez 100, València", "label_any": ["Blasco Ibáñez"]},
+    {"id": "ambiguous-calle-mayor", "text": "Calle Mayor", "min_results": 2, "label_any": ["Mayor", "Major"]},
+    {"id": "no-match", "text": "Synthetic Geo Zero Match Lane", "max_results": 0},
+    {"id": "outside-area", "text": "Buckingham Palace, London", "max_results": 0}
+  ],
+  "reverse": [
+    {"id": "reverse-cathedral", "point": [-0.375, 39.47583], "within_m": 250},
+    {"id": "reverse-nord", "point": [-0.37722, 39.46694], "within_m": 250},
+    {"id": "reverse-airport", "point": [-0.48167, 39.48944], "within_m": 600},
+    {"id": "reverse-open-sea", "point": [-0.3, 39.47], "no_result_within_m": 250}
+  ]
+}

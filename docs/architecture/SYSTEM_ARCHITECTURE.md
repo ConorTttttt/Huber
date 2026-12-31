@@ -1,6 +1,6 @@
 # Huber system architecture
 
-**Status:** the first section describes what runs today. Everything after it is the proposed target, synthesised from R01–R04. R05 onward is not available.
+**Status:** the first section describes what runs today. Everything after it is the proposed target, synthesised from R01–R04. R05 arrived later and is [reviewed separately](../development/GEO02_R05_REVIEW.md). R06 onward is not available.
 
 ## Implemented today
 
@@ -74,7 +74,7 @@ The boxes are logical dependencies, not a mandate to create one microservice per
 | Holochain | Integrity validation and shared durable records | One regional DNA candidate, edge peers, adapter | Eventual consistency prevents all concurrent conflicts |
 | Realtime | Ephemeral scoped stream, latest state | Direct Signals where supported, WS fallback, optional MoQ experiment | GPS messages are durable booking events |
 | Durable delivery | Persisted pending events and acknowledgements | Local outbox, candidate bounded encrypted mailbox | Push notification guarantees delivery/commit |
-| Routing/maps | Road graph, tiles, search, ETA | MapLibre, Protomaps, Valhalla candidates; R05 decision pending | Tile rendering provides turn-by-turn or traffic |
+| Routing/maps | Road graph, tiles, search, ETA | MapLibre, Protomaps, Valhalla and Photon, accepted [for experiments only](decisions/ADR-005-geospatial-stack.md) | Tile rendering provides turn-by-turn or traffic |
 | Payments | Ledger/rail-specific outcome | Simulator first, future Unyt or fiat port | Generated hashes or local receipt prove settlement |
 
 ## Booking and trip sequence

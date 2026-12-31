@@ -643,6 +643,17 @@ export function RideshareMap({
 
     map.on('style.load', handleStyleLoad);
     map.on('load', handleMapLoad);
+    // Without the basemap host, an empty background still lets the route and markers draw.
+    map.on('error', (ev) => {
+      const failed = (ev.error as { url?: string } | undefined)?.url;
+      if (isDisposedRef.current || styleReadyRef.current || (failed !== LIGHT_STYLE && failed !== DARK_STYLE)) return;
+      const background = currentStyleDarkRef.current ? '#0B0E11' : '#E8EDF2';
+      map.setStyle({
+        version: 8,
+        sources: {},
+        layers: [{ id: 'background', type: 'background', paint: { 'background-color': background } }],
+      }, { diff: false });
+    });
 
     // Centre-locked floating pin lift & snap on pan
     map.on('movestart', (ev) => {

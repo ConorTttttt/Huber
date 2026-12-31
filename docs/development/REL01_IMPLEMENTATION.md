@@ -25,6 +25,7 @@ A retry is the same function and input on the same conductor after a failure.
 
 - `duringCall`, `duringFailedCall`: a call was open on that conductor when the message was logged.
 - `nearStop`: logged within five seconds of a deliberate stop of any process.
+- `whilePeerJoins`: logged on one conductor while another was starting, up to five seconds after it proved its key. Added in WP2.
 - `after`: the latest process event before the message.
 - `named`: lock and connection messages with a named class, out of all of them. `untraced` lists the rest by source line.
 - `markers`: test privacy markers found in the event file. It must be zero.
@@ -61,7 +62,6 @@ Baseline on `main` before the change: TypeScript check, 20 web tests, build, Rus
 - Four journeys are not a reliability measurement. WP2 needs 20 runs for each configuration.
 - Overlap in time does not prove cause. That locks are retried comes from reading Holochain's source, not from observing the retry succeed.
 - SEC-01 cannot enable diagnostics yet. `int02/sec01/fleet.sh` would have to pass the variable to participants, and AUTH-01 owns that file.
-- The new tests run in the manual workflow only. Adding `node --test int02/diagnostics.test.mjs` to `ci.yml` would run them on every pull request.
 - This development machine has no IPv6, so Holochain 0.7.2 exits at startup here. One classifier test uses the line it printed. Other test lines are built from upstream source.
 
 ## Rollback
@@ -70,4 +70,4 @@ Unset the variable, or revert the commits. No stored state, signed format or DNA
 
 ## Next
 
-WP2: repeat the workload 20 times for each configuration, and trace the unexplained closed connections first.
+WP2 is in [REL01_WORKLOAD.md](REL01_WORKLOAD.md).

@@ -65,7 +65,7 @@ async function connect(i) {
 try {
   const ids = [1, 2, 3, 4, 5];
   assert.equal(new Set(ids.map((i) => pub(i).agent)).size, 5);
-  for (const i of [...ids, "market"]) {
+  for (const i of [...ids, "market", "witness"]) {
     const mounts = JSON.parse(
       docker("inspect", "-f", "{{json .Mounts}}", "sec01-" + i),
     );
@@ -123,6 +123,13 @@ try {
   await p.context().setOffline(false);
   for (const page of [p, d]) await see(page, "Agreement established");
   console.log("PASS ranked bilateral consent and partial recovery");
+  // Losing the witness stops everything. The Market has nothing to fall back to.
+  fleet("stop", "witness");
+  for (const page of [p, d])
+    await see(page, "Agent or Market unavailable · Recovery pending");
+  fleet("witness");
+  for (const page of [p, d]) await see(page, "Agreement established");
+  console.log("PASS witness loss keeps the ride and stops the Market");
   await click(d, "Drive to pickup");
   await click(d, "Mark arrived");
   await click(p, "Verify synthetic pickup");
@@ -140,6 +147,48 @@ try {
   await see(p, "Agreement established");
   await click(d, "Reach halfway point");
   await click(d, "Report completion");
+  await see(p, "Acknowledge completion");
+  // The Market administrator, inside its container and with its own credentials, asks the
+  // witness to finish the ride, to lift or impose a suspension, and to answer another host.
+  const attempt = `
+    const { front } = await import("./authority.mjs");
+    const { canonical } = await import("./command.mjs");
+    const { witness } = await import("./sec01/link.mjs");
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const market = front(witness);
+    const trust = JSON.parse(readFileSync("/state/witness"));
+    const rides = async () => (await market("status/2")).trips;
+    // Rides are ordered by request number, which is random, so name the open one.
+    const before = (await rides()).find((t) => t.phase !== "Completed");
+    const ride = async () =>
+      (await rides()).find((t) => t.terms.request === before.terms.request);
+    const command = canonical({ id: "2-" + crypto.randomUUID(), actor: 2,
+      request: before.terms.request, revision: before.revision, action: "Acknowledge",
+      epoch: trust.epoch, market: 1, expiry: Math.floor(Date.now() / 1000) + 60 });
+    const reply = await market("command", { command, statement: "", signature: "" });
+    const standing = await witness({ op: "standing", suspended: [2] }).catch((e) => e.message);
+    console.log(JSON.stringify({ error: reply.error, standing, files: readdirSync("/state"),
+      same: JSON.stringify(before) === JSON.stringify(await ride()), phase: before.phase }));
+  `;
+  const tried = JSON.parse(
+    docker("exec", "sec01-market", "node", "--input-type=module", "-e", attempt),
+  );
+  assert.equal(tried.phase, "Reported");
+  assert.ok(tried.error && tried.same);
+  assert.equal(tried.standing, "Witness 403");
+  assert.ok(
+    !tried.files.some((f) => /sqlite|signer|founding|suspended/.test(f)),
+  );
+  // A participant's certificate is not the Market's.
+  const stranger = `
+    const { witness } = await import("./sec01/link.mjs");
+    console.log(await witness({ op: "status", actor: 4 }).then(() => "served", () => "refused"));
+  `;
+  assert.equal(
+    docker("exec", "sec01-3", "node", "--input-type=module", "-e", stranger).trim(),
+    "refused",
+  );
+  console.log("PASS Market administrator cannot complete a ride");
   await click(p, "Acknowledge completion");
   for (const page of [p, d]) await completed(page);
   console.log("PASS authenticated suspension and unpaid completion");

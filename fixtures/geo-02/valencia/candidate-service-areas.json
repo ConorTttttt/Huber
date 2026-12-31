@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "status": "experimental_candidates",
+  "warning": "For experiments only. On 2026-12-31 the maintainer accepted valencia-city-and-airport for experiments and synthetic demonstrations (ADR-005). None is an operating or licensing area. PR 31 checked 16 landmark pins against them. Road access is not implied.",
+  "coordinate_order": "longitude_latitude",
+  "boundary_inclusion": "Points on the edge are inside, matching huber_geo::Area.",
+  "provenance": "Boxes drawn by hand from general knowledge on 2026-12-31, without a map extract. They follow no administrative or licensed boundary.",
+  "road_access": "Being inside a box does not show that a point can be reached by car. Boxes include sea, the old river bed, farmland and port land closed to the public. The snap limit and the router must reject those points.",
+  "candidates": [
+    {
+      "id": "valencia-city",
+      "covers": "Meant to cover the centre, the City of Arts and Sciences, and the port and beach districts. Excludes the airport.",
+      "bbox": {"west": -0.42, "south": 39.43, "east": -0.30, "north": 39.50}
+    },
+    {
+      "id": "valencia-city-and-airport",
+      "covers": "Meant to add Valencia Airport at Manises, and Mislata, Quart de Poblet, Paterna, Burjassot and Alboraya.",
+      "bbox": {"west": -0.51, "south": 39.42, "east": -0.29, "north": 39.53}
+    }
+  ],
+  "to_verify": [
+    "The extract covers the whole box with a margin for routes that leave and re-enter it",
+    "Airport terminal roads, port gates and beach access are drivable by the public in the map data",
+    "Points in the sea, the river bed and farmland are rejected by the snap limit"
+  ]
+}

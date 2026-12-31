@@ -1,23 +1,25 @@
 # Implementation specifications
 
-Status: **Proposed**, 2026-12-23. No work has started on any of these. Each one begins only when the maintainer approves it.
+Status: **Proposed**, 2026-12-23, progress updated 2026-12-31. **No milestone is complete.** Each package begins only when the maintainer approves it.
 
 Branch from `main`, the authoritative application baseline. The [roadmap](../ROADMAP.md) gives the order and the milestones not specified here.
 
-| Specification | Goal | Can start |
+| Specification | Goal | Progress and next step |
 |---|---|---|
-| [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Now. **Recommended first** |
-| [REL-01](REL-01.md) | Explain and reduce Holochain runtime errors | Now, alongside AUTH-01 |
-| [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Port work now. Provider choice waits for R05 or a decision to go without it |
-| [SEC-02](SEC-02.md) | Participants the Market operator cannot impersonate | After AUTH-01 |
-| [RT-01](RT-01.md) | Private live position for one ride | After REL-01 and GEO-03 |
-| [MOBILE-01](MOBILE-01.md) | Decide whether phones can run Holochain | After SEC-02 and REL-01. Needs physical phones |
+| [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Packages 1 to 3 merged. Package 3 is not connected to any mode. Detection arrives with packages 4 and 5 |
+| [REL-01](REL-01.md) | Explain and reduce Holochain runtime errors | Package 1 merged. Package 2 in review in #30. Faults, long run and release comparison not started |
+| [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Packages 1 to 4a merged. The adapters are not connected to the application. Valhalla and Photon chosen for experiments. [WP4b planned](../GEO02_WP04B_PLAN.md) |
+| [SEC-02](SEC-02.md) | Participants the Market operator cannot impersonate | Design and statement library merged, not connected. **Blocks any independent participant**, see the [blocker register](../SECURITY_BLOCKERS.md) |
+| [GEO-03](GEO-03.md) | Authenticated driver presence, dependencies only | Synthetic package 1 merged, not connected to the Market |
+| [RT-01](RT-01.md) | Private live position for one ride | Synthetic package 1 merged, with no network or encryption. Real sessions wait for GEO-03 |
+| [MOBILE-01](MOBILE-01.md) | Decide whether phones can run Holochain | Feasibility merged. Needs physical phones |
 
 ## Rules for every milestone
 
 - Synthetic data only. No deployment, real payment or public service.
 - Only `crates/int01` over `huber-core` decides bookings.
 - Signed v2 agreements stay verifiable. The golden vector in `int02/protocol` must keep passing.
-- Any change to an integrity zome, its protocol crate or its dependencies changes the DNA hash. Record the old and new hash and treat old state as a separate network.
+- A change to the integrity zome, HDI or the DNA properties changes the DNA hash. Record both hashes and treat old state as a separate network.
+- `int02/protocol` is compiled into the coordinator only. Changing it alters signed messages **without** changing the DNA hash, so a matching hash does not show that two builds sign the same bytes. Rely on the golden vector.
 - Existing tests keep passing without weaker assertions. Say whether each new result is simulated, on real conductors or on a physical device.
 - Record the decision in an ADR, and update the threat model and research matrix.

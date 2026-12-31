@@ -5,7 +5,8 @@ import { read, credential, publish } from "./device.mjs";
 import { Sessions, deny, body } from "./session.mjs";
 const slot = Number(process.env.SEC01_SLOT);
 if (![1, 2, 3, 4, 5].includes(slot)) deny();
-const trust = JSON.parse(read("market"));
+const { cert: marketCert } = JSON.parse(read("market"));
+const trust = JSON.parse(read("witness"));
 process.env.SEC01_PUBLIC = trust.authority;
 process.env.SEC01_NETWORK = trust.network;
 const device = credential("slot" + slot);
@@ -13,6 +14,7 @@ const { Agent, network, cleanup, metrics, canaries, cleanLogs } =
   await import("../runtime.mjs");
 const { request } = await import("../participant.mjs");
 const agent = new Agent("cell");
+agent.trust = trust;
 const sessions = new Sessions(slot);
 const reset = () => publish("pair", sessions.reset());
 const marker = "SEC01-place-" + slot + "-synthetic";
@@ -24,7 +26,7 @@ async function market(path, command) {
         host: "market",
         port: 4443,
         ...device,
-        ca: trust.cert,
+        ca: marketCert,
         agent: false,
         method: "POST",
         minVersion: "TLSv1.3",
