@@ -4,3 +4,9 @@ resolver = "3"
 
 [workspace.package]
 version = "0.1.0-alpha.1"
+
+# Every mode runs the dev build, and the witness checks each stored signature when it opens.
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3

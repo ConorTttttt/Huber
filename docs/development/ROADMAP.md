@@ -8,7 +8,7 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-**AUTH-01 WP1 to WP3 are merged. WP3 is not connected to any mode.** A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
+**AUTH-01 WP1 to WP3 are merged. [WP4](AUTH01_WITNESS.md), with SEC-02 2c, is in review:** a separate witness refuses any ride command its participant did not sign. A rolled-back Market store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
 
 ## Next milestones
 
