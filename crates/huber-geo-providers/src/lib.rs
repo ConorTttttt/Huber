@@ -1,8 +1,9 @@
 //! Experimental Valhalla and Photon adapters for the `huber-geo` ports.
 //!
-//! **Nothing uses this crate.** ADR-005 has not selected a provider, so it must not feed a
-//! live quote or booking. Call the adapters only through `huber_geo::checked_route`,
-//! `quote_route`, `search` and `reverse`, which hold the service-area and snap rules.
+//! **Nothing uses this crate yet.** On 2026-12-31 the maintainer selected both providers for
+//! experimental work and synthetic demonstrations only (ADR-005). Call the adapters only
+//! through `huber_geo::checked_route`, `quote_route`, `search` and `reverse`, which hold the
+//! service-area and snap rules.
 //!
 //! Every failure is a fixed code. There is no retry, cache, second provider or straight-line
 //! fallback. Calls block for up to the configured deadline.

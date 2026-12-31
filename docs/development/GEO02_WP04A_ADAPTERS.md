@@ -1,6 +1,6 @@
 # GEO-02 WP4a — Valhalla and Photon adapters
 
-2026-12-31. **Experimental. Nothing in the application uses this crate.** [ADR-005](../architecture/decisions/ADR-005-geospatial-stack.md) has not selected a provider.
+2026-12-31. **Experimental. Nothing in the application uses this crate.** [ADR-005](../architecture/decisions/ADR-005-geospatial-stack.md) covers the choice: on 2026-12-31 the maintainer selected Valhalla and Photon for **experimental development and synthetic demonstrations only**. [#31](https://github.com/ConorTttttt/Huber/pull/31) records the decision.
 
 `crates/huber-geo-providers` puts Valhalla 3.9.3 behind `Router` and Photon 1.3.0 behind `Geocoder`, the traits in `crates/huber-geo`. Bookings, fares, Holochain and the web app are unchanged.
 
@@ -47,7 +47,7 @@ cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo
 
 ## Real providers
 
-Run on 2026-12-31 through the adapters and `huber-geo`'s rules, with `examples/smoke.rs`. The area and snap limits are experimental, not policy.
+Run on 2026-12-31 through the adapters and `huber-geo`'s rules, with `examples/smoke.rs`. The area is `valencia-city-and-airport`, now approved for experiments. **The approved snap limit is 50 m.** The 250 m row only lets more answers be compared.
 
 | Provider and data | Result |
 |---|---|
@@ -57,11 +57,24 @@ Run on 2026-12-31 through the adapters and `huber-geo`'s rules, with `examples/s
 | **Photon 1.3.0, Valencia addresses.** [Same GitHub run](https://github.com/ConorTttttt/Huber/actions/runs/53016099121), the 20 December 2026 Spain data clipped to Valencia, #31's 22 searches and 4 reverse lookups | All 26 answered in English, Spanish and Valencian. Right place first in 15 of the 16 searches that have a known position. "City of Arts and Sciences" did not return it at all. One reverse lookup had no label. p95 75 to 153 ms. An earlier run on a separate cloud host gave the same answers |
 | Same, stopped and restarted | `ProviderUnavailable`, then the same answers. No search text or point in Photon's log |
 
-**Do not choose 250 m because it accepts more trips.** Most trip ends are published landmark positions, not places where a car can stop, so neither count says which limit is right. #31 found that the closed-street fix moves the cathedral pin 112 m and the harbour pin 214 m to a street cars may use. Choosing the limit needs pickup and drop-off points checked at the kerb.
+**The 50 m limit stays**, even though 250 m accepts more trips. Most trip ends are published landmark positions, not places where a car can stop. #31's closed-street fix moves the cathedral pin 112 m and the harbour pin 214 m to a street cars may use. Kerbside test points and designated pickup points are still to be made.
 
 To repeat both runs, start the "GEO-02 adapter smoke test" workflow, or follow its steps on a machine with Docker. The workflow works until the publishers delete the dated map and address files. The Valencia map cannot be downloaded from this project's cloud host, so its roads were only run on GitHub.
 
 **Not shown:** that a route is legal, that a distance matches the real road, or that an arrival time is right. Those belong to the benchmark in [#31](https://github.com/ConorTttttt/Huber/pull/31).
+
+## Against the approved decisions
+
+| Decision, 2026-12-31 | State here |
+|---|---|
+| Valhalla and Photon behind the replaceable traits | Done. The rest of Huber sees only `Router` and `Geocoder` |
+| `valencia-city-and-airport`, edges included, chosen and snapped points checked | `huber-geo` does this. The Market must supply the box |
+| 50 m snap limit, then a newly chosen point that is checked again | Beyond 50 m gives `ExcessiveSnapDistance` and no quote. The Market must supply the limit. **The error does not carry the nearest road point**, so a screen that suggests one needs a small `huber-geo` addition |
+| Shortest suitable route within 15% of the fastest | **Not done.** The adapter asks for one route, Valhalla's own best. Valhalla can return alternatives (`alternates`), seen on the Utrecht map, but nothing shows that they include the shortest suitable route. Benchmark first |
+| p95 below 200 ms | 24 ms, one client, on a GitHub runner. Not a load test |
+| Arrival time is an estimate without live traffic | The field is `estimated_duration_seconds`. The label is WP4b and WP4c work |
+| Landmark aliases and travel-time matrices | Not in this crate |
+| No coordinates or searches in logs | Tested in the adapter and checked in both providers' logs. See below |
 
 ## Privacy review
 
@@ -87,7 +100,7 @@ To repeat both runs, start the "GEO-02 adapter smoke test" workflow, or follow i
 
 ## WP4b handoff
 
-**Do not start until** the maintainer has accepted ADR-005, set the area and snap limit, and approved the Market package.
+The WP4b plan is being written in #31. These are the points it needs from the adapters. No Market work starts from this pull request.
 
 1. **Keep provider calls away from the Market's command loop.** `crates/int01` handles one request at a time, so a call made there blocks every booking for up to the deadline. Look up first, on another thread or in a separate process, then pass the result in as data.
 2. Call only `checked_route`, `quote_route`, `search` and `reverse`. Calling the traits directly skips the area and snap rules.
@@ -96,8 +109,8 @@ To repeat both runs, start the "GEO-02 adapter smoke test" workflow, or follow i
 5. Put authentication, a 4 KiB request limit, `no-store` and per-caller limits on `/v1/geo/*`, following [the contract](../../contracts/geo-02/README.md). The limits here protect the provider, not one rider from another. Then clear the 14 pending cases against that endpoint.
 6. Map `NoRoute`, `ExcessiveSnapDistance` and `OutsideServiceArea` to "move the pin". Show everything else as temporarily unavailable.
 7. Show the town and ask for confirmation of a search result. #31 found a wrong-town result listed first. Show the map attribution.
-8. Set the snap limit only after testing it on kerbside points, see above.
-9. Suggested starting limits, not measured under load: 2 s deadline for routes, 1 s for search, 2 calls at once to match Valhalla's two workers.
+8. Configure 50 m and the approved box as Market values, not in the adapter. A new pickup point goes through `checked_route` again.
+9. Suggested starting limits, not measured under load and not the 200 ms target: 2 s deadline for routes, 1 s for search, 2 calls at once to match Valhalla's two workers.
 
 **Root workspace.** The crate has its own `[workspace]` and lock while #27 holds the root files. To join: add the member line and lock entries, remove the `[workspace]` table and `.github/workflows/geo-adapters.yml`. The trace setting above then applies to every program that includes the adapter.
 
