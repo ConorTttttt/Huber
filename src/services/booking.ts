@@ -20,7 +20,7 @@ export interface Candidate {
   driver: number; metres: number; sampled: number; expires: number; lat: number; lng: number;
 }
 export interface Snapshot {
-  agent?: string; pickup?: string; candidates?: Candidate[];
+  city?: 'paris'; agent?: string; pickup?: string; candidates?: Candidate[];
   version: 1; event: 'Snapshot'; market: number; epoch: number; available: boolean;
   now: number; expiry: number; quote: Quote; quote_digest: string; trips: Trip[];
 }
