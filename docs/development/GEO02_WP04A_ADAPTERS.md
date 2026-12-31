@@ -12,7 +12,7 @@
 | Photon | `GET /api` with the text, search box, a limit of 10 and a language. `GET /reverse` with the point and a limit of 1 |
 | Address | An IP address and port. `Origin::loopback`, or `Origin::private_network` as a deliberate choice. No host names, so nothing to resolve |
 | Transport | Plain HTTP, a new connection per call, no redirects, no proxy even if the environment sets one, no retry |
-| Limits | One deadline from connect to last byte (30 s at most), 512 KiB body, 16 KiB headers, a cap on calls at once and per second. Extra calls are refused, not queued |
+| Limits | One deadline from connect to last byte (30 s at most), 512 KiB body, 16 KiB headers, a cap on calls at once and per second. Extra calls are refused, not queued. Health checks have their own fixed allowance, one at a time and five per second |
 | Version | `connect` and `check` ask `/status` and refuse a version other than the configured one |
 | Failure | A fixed `ErrorCode`. No second provider and no straight-line distance |
 
@@ -40,7 +40,7 @@ cd crates/huber-geo-providers
 cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
 ```
 
-17 tests use a local mock server and run in CI. **Mock answers are invented. They show how the adapter reacts, not that any road or address is right.**
+18 tests use a local mock server and run in CI. **Mock answers are invented. They show how the adapter reacts, not that any road or address is right.**
 
 - All 14 pending `upstream-*` cases in `fixtures/geo-02/fault-cases.jsonl` give their expected code and HTTP status number. Each also goes through `quote_route`, which gives no quote on failure. They stay marked pending, because they also describe an HTTP envelope that only WP4b can return.
 - Also covered: refusal, restart, a body sent one byte at a time, truncated and oversized bodies, redirects, empty route, wrong or reversed line, excessive snap, wrong units, zero, negative and out-of-range values, limits, untrusted addresses and wrong versions.
@@ -51,13 +51,15 @@ Run on 2026-12-31 through the adapters and `huber-geo`'s rules, with `examples/s
 
 | Provider and data | Result |
 |---|---|
-| **Valhalla 3.9.3, Valencia roads.** [GitHub runner](https://github.com/ConorTttttt/Huber/actions/runs/53012988951), #31's stack at `a685e2b` with its closed-street fix, `valencia-261201` map, 241 trips | Every accepted answer had the same distance, time, line and snaps as #31's separate Python reader. 210 quoted and 31 refused for snap at a 250 m limit. **110 quoted and 131 refused at 50 m.** p95 23 ms |
+| **Valhalla 3.9.3, Valencia roads.** [GitHub runner](https://github.com/ConorTttttt/Huber/actions/runs/53016099121), #31's stack at `78103db` with its closed-street fix, `valencia-261201` map, 241 trips | Every accepted answer had the same distance, time, line and snaps as #31's separate Python reader. 210 quoted and 31 refused for snap at a 250 m limit. **110 quoted and 131 refused at 50 m.** p95 24 ms |
 | Same, stopped and restarted | `ProviderUnavailable`, then the same 210 quotes. No trip coordinate in Valhalla's log |
 | **Valhalla 3.9.3, Utrecht roads.** Local, the test map from Valhalla's repository, 300 random trips | 300 of 300 identical with the snap limit out of the way. The line and distance differed by at most 5% of the allowed tolerance |
-| **Photon 1.3.0, Valencia addresses.** Local, the 20 December 2026 Spain data clipped to Valencia, #31's 22 searches and 4 reverse lookups | All 26 answered in English, Spanish and Valencian. Right place first in 15 of the 16 searches that have a known position. "City of Arts and Sciences" did not return it at all. One reverse lookup had no label. p95 84 to 124 ms |
+| **Photon 1.3.0, Valencia addresses.** [Same GitHub run](https://github.com/ConorTttttt/Huber/actions/runs/53016099121), the 20 December 2026 Spain data clipped to Valencia, #31's 22 searches and 4 reverse lookups | All 26 answered in English, Spanish and Valencian. Right place first in 15 of the 16 searches that have a known position. "City of Arts and Sciences" did not return it at all. One reverse lookup had no label. p95 75 to 153 ms. An earlier run on a separate cloud host gave the same answers |
 | Same, stopped and restarted | `ProviderUnavailable`, then the same answers. No search text or point in Photon's log |
 
-Most trip ends are published landmark positions, not kerbs, so the 50 m result says the pins need moving as much as it says the limit is strict. Geofabrik is blocked from this cloud host, so Valencia roads were only run on GitHub. The workflow stops working when Geofabrik deletes the dated map.
+**Do not choose 250 m because it accepts more trips.** Most trip ends are published landmark positions, not places where a car can stop, so neither count says which limit is right. #31 found that the closed-street fix moves the cathedral pin 112 m and the harbour pin 214 m to a street cars may use. Choosing the limit needs pickup and drop-off points checked at the kerb.
+
+To repeat both runs, start the "GEO-02 adapter smoke test" workflow, or follow its steps on a machine with Docker. The workflow works until the publishers delete the dated map and address files. The Valencia map cannot be downloaded from this project's cloud host, so its roads were only run on GitHub.
 
 **Not shown:** that a route is legal, that a distance matches the real road, or that an arrival time is right. Those belong to the benchmark in [#31](https://github.com/ConorTttttt/Huber/pull/31).
 
@@ -94,7 +96,8 @@ Most trip ends are published landmark positions, not kerbs, so the 50 m result s
 5. Put authentication, a 4 KiB request limit, `no-store` and per-caller limits on `/v1/geo/*`, following [the contract](../../contracts/geo-02/README.md). The limits here protect the provider, not one rider from another. Then clear the 14 pending cases against that endpoint.
 6. Map `NoRoute`, `ExcessiveSnapDistance` and `OutsideServiceArea` to "move the pin". Show everything else as temporarily unavailable.
 7. Show the town and ask for confirmation of a search result. #31 found a wrong-town result listed first. Show the map attribution.
-8. Suggested starting limits, not measured under load: 2 s deadline for routes, 1 s for search, 2 calls at once to match Valhalla's two workers.
+8. Set the snap limit only after testing it on kerbside points, see above.
+9. Suggested starting limits, not measured under load: 2 s deadline for routes, 1 s for search, 2 calls at once to match Valhalla's two workers.
 
 **Root workspace.** The crate has its own `[workspace]` and lock while #27 holds the root files. To join: add the member line and lock entries, remove the `[workspace]` table and `.github/workflows/geo-adapters.yml`. The trace setting above then applies to every program that includes the adapter.
 
