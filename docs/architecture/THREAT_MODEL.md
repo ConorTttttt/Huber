@@ -40,3 +40,7 @@ Protected interests are consent, exclusivity, passenger safety, private evidence
 | Suspension races an acknowledgement | Fixed in MAIN-01, with a regression test | — |
 
 Consolidation did not remove any limitation in this document.
+
+## SEC-02 proposal
+
+The [independent custody threat model](INDEPENDENT_CUSTODY_THREAT_MODEL.md) covers participants run by other people. It adds one weakness that exists today: apart from consent and retention, ride commands carry no participant signature, so the Market host can submit them for anyone.
