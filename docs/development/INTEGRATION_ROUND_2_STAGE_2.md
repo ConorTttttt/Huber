@@ -80,8 +80,8 @@ It already sent commands through the participant bridge, so each participant's o
 | [Smoke matrix](https://github.com/ConorTttttt/Huber/actions/runs/53043897649), four runs of each configuration, the smallest the workflow offers | `3a4fd9d` | Passed, 24 of 24. Three planted faults caught |
 | [CI on `main`](https://github.com/ConorTttttt/Huber/actions/runs/53045150311) after #41 | `7e1fec8` | Passed |
 | Forgery and replay, and the 52 Node tests, on `main` after #30 | `144ab57` | Passed |
-| [CI on `main`](https://github.com/ConorTttttt/Huber/actions/runs/53048225346) after #30 | `144ab57` | Running |
-| INT-02 and SEC-01 with [real conductors on `main`](https://github.com/ConorTttttt/Huber/actions/runs/53048239417) after #30 | `144ab57` | Running |
+| [CI on `main`](https://github.com/ConorTttttt/Huber/actions/runs/53048225346) after #30 | `144ab57` | Passed |
+| INT-02 and SEC-01 with [real conductors on `main`](https://github.com/ConorTttttt/Huber/actions/runs/53048239417) after #30 | `144ab57` | Passed |
 
 ### Full campaign
 
