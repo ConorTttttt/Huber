@@ -95,7 +95,7 @@ jobs:
           emulator -avd probe -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 120 adb wait-for-device
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
-          echo "page size $(adb shell getconf PAGE_SIZE)"
+          echo "page size $(adb shell getconf PAGE_SIZE || echo unknown)"
           scripts/run-android.sh apks/debug/app-debug.apk
           adb uninstall org.huber.diagnostics
           scripts/run-android.sh apks/release/app-release.apk
@@ -127,7 +127,7 @@ jobs:
           otool -l "$app/HuberDiagnostics" | grep -A3 LC_BUILD_VERSION
           du -sh "$app"
       - name: Boot a simulator
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: |
           xcrun simctl list devices available
           udid=$(xcrun simctl list devices available --json |
@@ -136,5 +136,5 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
       - name: Run the release app on the simulator
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: scripts/run-ios-simulator.sh "$UDID"

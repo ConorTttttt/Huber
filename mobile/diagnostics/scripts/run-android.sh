@@ -4,12 +4,13 @@ set -euo pipefail
 apk=${1:?usage: run-android.sh path/to/app.apk}
 app=org.huber.diagnostics
 adb install -r "$apk"
-adb logcat -c
 adb shell am force-stop $app
 # "am start -W" reports the launch time that the system measured.
 adb shell am start -W -n $app/.MainActivity
 for _ in $(seq 60); do
-  report=$(adb logcat -d -v raw -s HuberDiag:I)
+  # Read this process only. Clearing the log instead fails on some systems.
+  pid=$(adb shell pidof -s $app | tr -d '\r' || true)
+  report=$([ -z "$pid" ] || adb logcat -d -v raw --pid="$pid" -s HuberDiag:I)
   if grep -q '^RESULT' <<<"$report"; then
     echo "$report"
     grep -q '^RESULT PASS' <<<"$report"

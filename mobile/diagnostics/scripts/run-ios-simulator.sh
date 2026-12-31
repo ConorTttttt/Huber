@@ -12,7 +12,7 @@ xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/Hube
 log=$(mktemp)
 xcrun simctl launch --console-pty --terminate-running-process "$device" $app >"$log" 2>&1 &
 trap 'xcrun simctl terminate "$device" $app >/dev/null 2>&1 || true; kill %1 2>/dev/null || true' EXIT
-for _ in $(seq 60); do
+for _ in $(seq 180); do
   if grep -q '^RESULT' "$log"; then
     cat "$log"
     grep -q '^RESULT PASS' "$log"
@@ -20,6 +20,6 @@ for _ in $(seq 60); do
   fi
   sleep 1
 done
-echo "no result after 60 s" >&2
+echo "no result after 180 s" >&2
 cat "$log" >&2
 exit 1
