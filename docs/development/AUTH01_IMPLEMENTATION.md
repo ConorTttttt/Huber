@@ -92,3 +92,9 @@ After stopping the suites, run `cargo test --locked -p int01 --bin int01 storage
 | 3 | 19.523 | 35.806 | 2.476 | 2,064,384 |
 
 These small samples describe one workload on a shared host. They establish neither a throughput target nor a speedup over WP1. Reads still scale with total rides, and retained outcomes include historical trip lists.
+
+## WP3 — retained authority interface and signed history
+
+[Interface, signed bytes, storage and WP4 handoff](AUTH01_RETAINED.md) · [ADR-013](../architecture/decisions/ADR-013-signed-authority-head.md)
+
+The `RetainedAuthority` operations `head`, `submit` and `outcome` run in process over the WP2 rows. Each commit writes the booking rows, the outcome and one signed head in one transaction. **No running mode uses it yet**, and existing modes keep format 2 unchanged. It does not detect a restored store. `restored_store_still_forks_with_valid_signatures` shows the fork.

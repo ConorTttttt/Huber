@@ -6,9 +6,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-struct Store(PathBuf);
+pub(super) struct Store(pub(super) PathBuf);
 impl Store {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let dir = env::temp_dir().join(format!(
             "wp2-{}-{}",
             std::process::id(),
@@ -20,7 +20,7 @@ impl Store {
         fs::create_dir(&dir).unwrap();
         Self(dir)
     }
-    fn path(&self) -> String {
+    pub(super) fn path(&self) -> String {
         self.0.join("market").to_str().unwrap().to_owned()
     }
     fn db(&self) -> Service {
@@ -65,7 +65,7 @@ impl Drop for Store {
     }
 }
 
-fn wait(path: &Path) {
+pub(super) fn wait(path: &Path) {
     let start = Instant::now();
     while !path.exists() {
         assert!(
