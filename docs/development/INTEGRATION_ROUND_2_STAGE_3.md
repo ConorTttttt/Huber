@@ -61,7 +61,7 @@ Git reported no conflict in either pull request. These corrections were needed a
 **Two results needed a second look**
 
 - The first real-road run on `d44daac` measured nothing, because the map host refused the download. Its rerun never started. #31 was merged on CI, the route-choice run, and an [earlier run](https://github.com/ConorTttttt/Huber/actions/runs/53031168910) with the same routing inputs. The full run then passed on `main`.
-- **Both later real-road runs reported trip coordinates in Valhalla's log. I saw this only after merging #38.** The check also matched clock times: one pin is at latitude 39.5, and Valhalla stamps its log lines with fractions of a second, such as `23:20:39.512`. A test reproduces this. The adapter run on the same 241 trips removes clock times first and found nothing in 6,055 log lines. The benchmark check now does the same and fails the run on a real finding. A [new real-road run](https://github.com/ConorTttttt/Huber/actions/runs/53056256090) with that fix was still going when this was written.
+- **Both later real-road runs reported trip coordinates in Valhalla's log. I saw this only after merging #38.** The check also matched clock times: one pin is at latitude 39.5, and Valhalla stamps its log lines with fractions of a second, such as `23:20:39.512`. A test reproduces this. The adapter run on the same 241 trips removes clock times first and found nothing in 6,055 log lines. The benchmark check now does the same and fails the run on a real finding. A [new real-road run](https://github.com/ConorTttttt/Huber/actions/runs/53056256090) with that fix found no coordinate in any of the three logs, and gave the same answers for all 241 trips.
 
 ## Verified benchmark evidence
 
