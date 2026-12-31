@@ -16,7 +16,9 @@ Research is input to engineering, not implementation instructions or proof. Star
 | R09 | Pricing, payments and settlement | TBD | — | Proposed |
 | R10 | Governance, local operation and federation | TBD | — | Proposed |
 
-Numbers R05B–R10 are a suggested sequence; renumbering or merging sessions is a maintainer decision.
+**R05B was supplied on 2026-12-31** as `reports/Huber R05B Live GPS and Tracking.md`. See the [checked summary](summaries/R05B-Realtime-Networking.md).
+
+Numbers R06–R10 are a suggested sequence; renumbering or merging sessions is a maintainer decision.
 
 ## Source format and intake
 
