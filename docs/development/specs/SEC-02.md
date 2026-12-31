@@ -1,6 +1,6 @@
 # SEC-02 — independent credential custody and recovery
 
-Status: **Proposed**. Depends on: AUTH-01, because a decision to release a hold must not be reversible by a restore. Addresses findings H3 and H4.
+Status: **Proposed**. Package 1 is a [design for review](../SEC02_WP01_DESIGN.md) with [decisions still open](../../architecture/SEC02_OPEN_DECISIONS.md). Depends on: AUTH-01, because a decision to release a hold must not be reversible by a restore. Addresses findings H3 and H4.
 
 ## Problem
 
@@ -49,6 +49,8 @@ Legal identity checks, driver licensing, phone hardware keys (MOBILE-01), automa
 4. `Resolve` transition in `huber-core` and `int01`.
 5. Succession records.
 6. Membership proof. Last, because it changes the DNA.
+
+The [design](../SEC02_WP01_DESIGN.md#work-packages-from-here) splits packages 2, 4 and 5, and proposes one addition: a participant signature on **every** ride command. Today only consent and retention are signed.
 
 ## Acceptance tests
 
