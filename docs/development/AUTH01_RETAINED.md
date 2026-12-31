@@ -72,7 +72,7 @@ The v2 ride agreement, its key and its signed bytes are unchanged. Use a separat
 Format 3 is the format 2 schema followed by two tables. `history` holds one row per head, with its signature and optional command ID. `key_version` holds the single signing key's public half.
 
 1. `create` refuses any existing path. `open` refuses a missing, empty, format 2, altered or differently keyed store. Neither resets or converts anything. Format 2 code also refuses format 3.
-2. A write takes the SQLite write lock first. It verifies the latest head's signature and recomputes the state digest from the rows before building on them.
+2. A write takes the SQLite write lock first and only then reads the clock, so a deadline that passes while it waits is honoured. It verifies the latest head's signature and recomputes the state digest from the rows before building on them.
 3. It answers an exact retry, or refuses a conflict or stale revision, without writing.
 4. Otherwise it applies the existing clock tick and booking transition. It then writes the outcome, rows, holds and new head, and commits once.
 5. Only after the commit does it return the receipt or publish live presence.
@@ -95,12 +95,13 @@ Synthetic data only. Run `cargo test --locked -p huber-authority` and `cargo tes
 | Killed before and after commit | `killed_writer_leaves_both_head_and_outcome_or_neither` |
 | Failed statement or commit | `failed_statement_or_commit_publishes_no_head` |
 | Restart, active holds, disputes, expiry | `confirmed_and_disputed_holds_survive_restart`, `expired_reservation_is_never_confirmed` |
+| Deadline passes while waiting for the lock | `deadline_passing_while_a_writer_waits_is_honoured` |
 | Edited rows, no silent reset | `store_changed_without_the_key_is_refused`, `stores_are_never_reset_replaced_or_converted` |
 | v2 receipt unchanged, retryable rejection | `unjournalled_retention_rejection_commits_nothing_and_v2_evidence_is_unchanged` |
 
 As a one-off check, a separate Node script also read a real six-head store. It recomputed every link, outcome digest and signature, the latest state digest and one evidence signature. That script is not in the repository.
 
-Local results against `fe96dfc`: formatting and Clippy with warnings denied passed. The locked workspace went from 69 to **90 Rust tests**, all passing (7 contract and 14 authority tests are new). The existing tests are unchanged. TypeScript checks, web tests, the production build, the v2 exact-byte vector and the INT-01 and GEO-01 Chromium journeys passed. INT-02 and SEC-01 were not run for WP3, because this session did not start conductors or containers.
+Local results: formatting and Clippy with warnings denied passed. The locked workspace went from 69 to **91 Rust tests**, all passing (7 contract and 15 authority tests are new). The existing tests are unchanged. TypeScript checks, web tests, the production build, the v2 exact-byte vector and the INT-01 and GEO-01 Chromium journeys passed. INT-02 and SEC-01 were not run for WP3, because this session did not start conductors or containers.
 
 ## Known limitations
 

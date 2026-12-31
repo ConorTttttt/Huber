@@ -127,12 +127,13 @@ impl Retained {
         command: Option<(&Submission, &Command)>,
         heartbeat: Option<u64>,
     ) -> Result<(SignedHead, Option<Outcome>)> {
-        let now = (self.clock)();
         let service = &mut self.service;
         // Take the write lock before reading, so no other writer can share this revision.
         let tx = service
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // Waiting for the lock takes time. Read the clock only once this writer can decide.
+        let now = (self.clock)();
         let (sealed, current) = current(&tx, &self.trust)?;
         if let Some((s, _)) = command {
             // A lost reply is answered before the revision check, which it would always fail.

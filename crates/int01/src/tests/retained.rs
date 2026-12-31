@@ -437,6 +437,47 @@ fn expired_reservation_is_never_confirmed() {
     assert_eq!(r.phase(10), "Expired");
 }
 
+// Another writer holds the lock until SQLite reports contention. Only then does time reach the
+// deadline and the lock free up, so the waiting writer always decides after the deadline.
+#[test]
+fn deadline_passing_while_a_writer_waits_is_honoured() {
+    thread_local! {
+        static HOLDER: std::cell::RefCell<Option<(Connection, Clock)>> = const { std::cell::RefCell::new(None) };
+    }
+    fn release(_: i32) -> bool {
+        let Some((holder, clock)) = HOLDER.take() else {
+            return false;
+        };
+        clock.store(9, SeqCst);
+        holder.execute_batch("ROLLBACK").unwrap();
+        true
+    }
+    for pending in [false, true] {
+        let mut r = Rig::new(None);
+        assert!(r.run(1, 1, 0, 0, "Available").is_null());
+        let request = submission(&mut r.db, 1, 2, 10, 0, "Request");
+        let request = altered(&request, |c| c.expiry = 9);
+        assert!(error(&r.db.submit(&request).unwrap()).is_null());
+        if pending {
+            assert!(r.run(2, 1, 10, 2, "Accept").is_null());
+        }
+        // One second before the deadline, acceptance and confirmation are both still allowed.
+        r.at(8);
+        let accept = submission(&mut r.db, 8, 1, 10, 2, "Accept");
+        let holder = Connection::open(r.store.path()).unwrap();
+        holder.execute_batch("BEGIN IMMEDIATE").unwrap();
+        HOLDER.set(Some((holder, r.clock.clone())));
+        r.db.service.db.busy_handler(Some(release)).unwrap();
+        if pending {
+            r.db.advance(None).unwrap();
+        } else {
+            assert!(!error(&r.db.submit(&accept).unwrap()).is_null());
+        }
+        assert!(HOLDER.take().is_none(), "the writer never waited");
+        assert_eq!(r.phase(10), "Expired");
+    }
+}
+
 #[test]
 fn confirmed_and_disputed_holds_survive_restart() {
     let mut r = Rig::confirmed();
