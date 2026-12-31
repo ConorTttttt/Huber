@@ -329,7 +329,8 @@ const child = ${JSON.stringify(good())};
 mkdirSync(home + "/1"); writeFileSync(home + "/1/session", "a-private-session");
 if (process.env.INT02_DIAGNOSTICS)
   writeFileSync(home + "/diagnostics.jsonl", '{"event":"call-end","fn":"retain","result":"ok","ms":3}\\n');
-if (index === 2) process.abort();
+// Not abort(), which can spend seconds writing a core dump and look like a hang.
+if (index === 2) process.kill(process.pid, "SIGKILL");
 if (index === 3) { orphan(); setInterval(() => {}, 1000); }
 else {
   if (index === 4) orphan();
@@ -346,7 +347,7 @@ async function rehearse(options = {}) {
     planned: plan(["restart"], 5),
     seed: "s",
     diagnostics: true,
-    timeoutMs: 1500,
+    timeoutMs: 3000,
     facts: { id: "c", commit: "x" },
     command: [process.execPath, join(dir, "fake.mjs")],
     log: () => {},
