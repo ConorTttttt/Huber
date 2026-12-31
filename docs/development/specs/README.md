@@ -6,10 +6,10 @@ Branch from `main`, the authoritative application baseline. The [roadmap](../ROA
 
 | Specification | Goal | Progress and next step |
 |---|---|---|
-| [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Packages 1 to 3 merged. Package 3 is not connected to any mode. Detection arrives with packages 4 and 5 |
-| [REL-01](REL-01.md) | Explain and reduce Holochain runtime errors | Package 1 merged. Package 2 in review in #30. Faults, long run and release comparison not started |
+| [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Packages 1 to 4 merged. INT-02 and SEC-01 use the separate witness. Detection arrives with package 5 |
+| [REL-01](REL-01.md) | Explain and reduce Holochain runtime errors | Package 1 merged. Package 2 merged. Faults, long run and release comparison not started |
 | [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Packages 1 to 4a merged. The adapters are not connected to the application. Valhalla and Photon chosen for experiments. [WP4b planned](../GEO02_WP04B_PLAN.md) |
-| [SEC-02](SEC-02.md) | Participants the Market operator cannot impersonate | Design and statement library merged, not connected. **Blocks any independent participant**, see the [blocker register](../SECURITY_BLOCKERS.md) |
+| [SEC-02](SEC-02.md) | Participants the Market operator cannot impersonate | Design, statement library and package 2c, signed ride commands, merged. Independent custody and recovery not started. **Blocks any independent participant**, see the [blocker register](../SECURITY_BLOCKERS.md) |
 | [GEO-03](GEO-03.md) | Authenticated driver presence, dependencies only | Synthetic package 1 merged, not connected to the Market |
 | [RT-01](RT-01.md) | Private live position for one ride | Synthetic package 1 merged, with no network or encryption. Real sessions wait for GEO-03 |
 | [MOBILE-01](MOBILE-01.md) | Decide whether phones can run Holochain | Feasibility merged. Needs physical phones |

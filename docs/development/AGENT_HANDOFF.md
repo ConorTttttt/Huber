@@ -19,7 +19,7 @@ Read one milestone's documents, not all of them.
 
 | Concern | Decided by | Never by |
 |---|---|---|
-| Booking, exclusivity, release, quote | Rust Market in `crates/int01` over `huber-core` | Browser, bridge, zome, DHT, routing provider |
+| Booking, exclusivity, release, quote | `crates/int01` over `huber-core`: the witness in INT-02 and SEC-01, the local Market in INT-01 and GEO-01 | Browser, bridge, zome, DHT, routing provider |
 | Consent and retained evidence | Each participant's Holochain cell and vault | Market alone |
 | Location | Market memory, short-lived | DHT, logs, Git |
 | Settlement | Nothing yet. Rides end unpaid | Trip completion |

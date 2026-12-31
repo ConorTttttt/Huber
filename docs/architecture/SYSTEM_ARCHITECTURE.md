@@ -11,24 +11,24 @@ flowchart LR
     UI -->|"int02"| BR["Shared local bridge"]
     UI -->|"sec01, one-use pairing"| PS["One participant service each"]
     BR --> HC1["Five conductors, vaults"]
-    BR -->|"private pipe"| MKT
+    BR -->|"signed commands, private pipe"| WIT["Witness<br/>same Rust rules, own store and keys"]
     PS --> HC2["Own conductor and vault"]
-    PS -->|"mutual TLS"| GW["Market gateway"]
-    GW -->|"private pipe"| MKT
+    PS -->|"signed commands, mutual TLS"| GW["Market relay, no store or signing key"]
+    GW -->|"mutual TLS"| WIT
 ```
 
 | Concern | Where it lives | Limit |
 |---|---|---|
-| Booking decisions, exclusivity, expiry, outcomes | One Rust Market process and its SQLite file | One honest writer. Restoring an old file is undetected |
+| Booking decisions, exclusivity, expiry, outcomes | INT-01 and GEO-01: one Rust Market process and its SQLite file, with unsigned commands. INT-02 and SEC-01: the [separate witness](../development/AUTH01_WITNESS.md), which checks each participant's signature | One honest writer. Restoring an old file is undetected |
 | Driver presence | Market memory, 30-second lifetime, three fixed synthetic places | No real GPS, no distribution |
 | Consent and verification | Each participant's Holochain cell signs and checks canonical terms | Booking terms only, not route, fulfilment or payment |
-| Private evidence | SQLCipher vault per participant, salted digest on the private source chain | Market keeps its own plaintext copy |
+| Private evidence | SQLCipher vault per participant, salted digest on the private source chain | The booking store (Market or witness) keeps its own plaintext copy |
 | DHT | Agent activity and hashes only | Never used to decide a booking |
 | Settlement | None. Rides end **Completed · Unpaid** | |
 
-A booking has four separate facts: the Market reserved it, both parties signed, the Market sealed it, and both parties retained the evidence. Travel starts only after all four in the Holochain modes. Details: [agreement protocol](RIDE_AGREEMENT_PROTOCOL.md), [service boundaries](AGENT_KEY_CUSTODY.md), [recovery](AGREEMENT_RECOVERY.md), [discovery](GEOSPATIAL_DISCOVERY.md).
+A booking has four separate facts: the booking authority reserved it, both parties signed, the witness sealed it, and both parties retained the evidence. Travel starts only after all four in the Holochain modes. Details: [agreement protocol](RIDE_AGREEMENT_PROTOCOL.md), [service boundaries](AGENT_KEY_CUSTODY.md), [recovery](AGREEMENT_RECOVERY.md), [discovery](GEOSPATIAL_DISCOVERY.md).
 
-**Experimental, not in the application:** retained witness, epoch fencing, etcd failover ([HC-01 to HC-04](../../experiments/README.md)). **Unverified research:** mobile runtime, MoQ transport, routing providers, partial DHT arcs. **Future production infrastructure:** everything below that is not in the table above.
+**Experimental, not in the application:** [Valhalla and Photon adapters](../development/GEO02_WP04A_ADAPTERS.md), epoch fencing, etcd failover ([HC-01 to HC-04](../../experiments/README.md)). **Unverified research:** mobile runtime, MoQ transport, partial DHT arcs. **Future production infrastructure:** everything below that is not in the table above.
 
 ## Proposed target
 

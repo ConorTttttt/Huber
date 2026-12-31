@@ -62,7 +62,7 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 [Full specification](specs/GEO-02.md)
 
 - **Scope:** real road routes, address search, pickup choice and ETA behind the existing ports. Quotes based on the route. A v3 agreement that commits to the route privately.
-- **Depends on:** MAIN-01. **Inputs:** ADR-005, R01, R05. Packages 1 and 2 are merged. The primary test area for new work is [Valencia](VALENCIA_GEOGRAPHY.md). Valhalla and Photon are chosen for experiments only. Next: the [WP4b plan](GEO02_WP04B_PLAN.md).
+- **Depends on:** MAIN-01. **Inputs:** ADR-005, R01, R05. Packages 1 to 4a are merged. The adapters are not connected to the application. The primary test area for new work is [Valencia](VALENCIA_GEOGRAPHY.md). Valhalla and Photon are chosen for experiments only. Next: the [WP4b plan](GEO02_WP04B_PLAN.md).
 - **Accept when:** route and ETA error is measured on a stated test set for one area. Provider failure shows no estimate instead of an invented one. Attribution, licences and query privacy are documented. v2 agreements still verify.
 - **Risks:** map data quality, hosting cost, sending addresses to a third party.
 
