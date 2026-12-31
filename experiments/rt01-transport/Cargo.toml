@@ -1,0 +1,30 @@
+# RT-01 comparison harness. Not part of Huber: its own workspace, not in CI, nothing depends on it.
+[workspace]
+
+[package]
+name = "rt01-transport"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+bytes = "1"
+chacha20poly1305 = "0.11"
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+getrandom = "0.3"
+libc = "0.2"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake"] }
+url = "2"
+uuid = "1"
+# Used unmodified, at the audited commit. No source is copied.
+holochain-moq-protocol = { git = "https://github.com/ConorTttttt/holochain-moq", rev = "15d9fd39838fb8bc427a2483577719189d71fac6" }
+holochain-moq-realtime = { git = "https://github.com/ConorTttttt/holochain-moq", rev = "15d9fd39838fb8bc427a2483577719189d71fac6" }
+
+# holochain-moq fixes a moq-transport bug through [patch], which Cargo applies only in the top
+# workspace. Without these lines this build silently uses the unfixed crates.io release.
+[patch.crates-io]
+moq-transport = { git = "https://github.com/ConorTttttt/holochain-moq", rev = "15d9fd39838fb8bc427a2483577719189d71fac6" }
