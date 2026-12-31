@@ -88,8 +88,9 @@ Use fresh state when switching modes or versions. Never open one mode's database
 |---|---|---|
 | `src/` | React app, simulation adapter, booking client | every mode |
 | `crates/huber-core/` | Fare and ride state machine, no I/O | Rust modes |
-| `crates/huber-authority/` | Signed authority heads, receipts and verification, no I/O | tests only until AUTH-01 WP4 |
-| `crates/int01/` | Market authority, SQLite, H3 discovery, signature checks | Rust modes |
+| `crates/huber-authority/` | Signed authority heads, receipts and verification, no I/O | INT-02, SEC-01 |
+| `crates/huber-statements/` | Signed participant statements and strict verification, no I/O | INT-02, SEC-01 |
+| `crates/int01/` | Local Market, and the [witness](docs/development/AUTH01_WITNESS.md) that checks every signed command | Rust modes |
 | `int02/` | DNA, protocol, conductor runtime, vault | INT-02, SEC-01 |
 | `int02/sec01/` | Participant and Market services, policy, recovery | SEC-01 |
 | `tests/` | Browser journeys | verification |

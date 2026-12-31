@@ -2,7 +2,7 @@
 
 [Crate](../../crates/huber-statements/src/lib.rs) · [Vector generator](../../crates/huber-statements/vectors/vectors.mjs) · Design: [SEC-02 package 1, PR #28](https://github.com/ConorTttttt/Huber/pull/28), read at `0eb9f66` · Heads: [AUTH-01 package 3, PR #27](https://github.com/ConorTttttt/Huber/pull/27), read at `f2ff4b3`
 
-Status: **library only. No running mode calls it.** The Market still accepts unsigned ride commands. This package gives AUTH-01 package 4 and SEC-02 package 2c a tested way to refuse them.
+Status: command authorship is enforced by the [witness](AUTH01_WITNESS.md). No running mode uses the enrolment, device or suspension statements yet. This page records package 2a as it was reviewed.
 
 A successful check means: the key bound to this participant signed these exact bytes, for this marketplace, role and key version. It does not mean the ride changed, that the message is new, or that the key is kept on an independent device.
 
@@ -155,7 +155,7 @@ Run on 2026-12-31, on one Linux machine with synthetic keys.
 ```sh
 node crates/huber-statements/vectors/vectors.mjs
 (cd crates/huber-statements && cargo test --locked --all-features && cargo test --locked)
-cargo build --locked -p int01 && node crates/huber-statements/tests/int01_parity.mjs
+cargo test --locked -p int01 --bin int01 verified_commands_keep_their_exact_bytes
 ```
 
 | Requirement | Where |

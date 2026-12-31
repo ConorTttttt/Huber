@@ -38,19 +38,22 @@ for i in 1 2 3 4 5; do
 done
 ```
 
-Review public slot, key and certificate data in each numbered public file against its intended participant. The following approves all five **fresh synthetic** actors and starts Market. Allow Market to report ready.
+Review public slot, key and certificate data in each numbered public file against its intended participant. The following approves all five **fresh synthetic** actors, creates the booking store once, and starts the [witness](AUTH01_WITNESS.md) and Market. Allow each to report ready.
 
 ```sh
 for i in 1 2 3 4 5; do ./sec01/fleet.sh approve "$i"; done
+./sec01/fleet.sh found
+./sec01/fleet.sh witness
+docker logs sec01-witness
 ./sec01/fleet.sh market
 docker logs sec01-market
 node ../tests/sec01.mjs
 ```
 
-The live harness acts as a privileged test operator. It revokes sessions, suspends and restores synthetic participants, stops the passenger, replaces its TLS credential, restarts Market and verifies historical evidence. Run only on disposable state. To repeat after exactly one completed ride, stop all containers, optionally rotate the stopped passenger vault, restart all participants and Market on those same directories, wait for ready, then run `node ../tests/sec01.mjs --repeat`. Leave at least 30 seconds between the two runs. Driver shifts are leases that survive a quick restart, and the harness expects drivers to start offline. The repeat expects two recorded rides. Stop the fleet when done.
+The live harness acts as a privileged test operator. It revokes sessions, suspends and restores synthetic participants, stops the passenger, replaces its TLS credential, restarts Market and verifies historical evidence. Run only on disposable state. To repeat after exactly one completed ride, stop all containers, optionally rotate the stopped passenger vault, restart all participants, the witness and Market on those same directories, wait for ready, then run `node ../tests/sec01.mjs --repeat`. Leave at least 30 seconds between the two runs. Driver shifts are leases that survive a quick restart, and the harness expects drivers to start offline. The repeat expects two recorded rides. Stop the fleet when done.
 
 ```sh
-docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market
+docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market sec01-witness
 ```
 
 For a manual run use fresh state instead of running the harness. Open http://127.0.0.1:3000/?sec01=2 and substitute each slot in separate browser contexts. Run `./sec01/fleet.sh revoke 2` for a fresh one-use code and privately enter the contents of `$SEC01_HOME/2/pair` in that tab. Repeat for each driver. Put 1, 4 and 5 online, select Lancaster Railway Station and Lancaster University, request the top candidate (4) and accept as driver. Sign independently in both tabs. Wait for both receipts before approaching pickup. Mark arrival, verify pickup, start, progress, report and acknowledge. Confirm **Completed · Unpaid**. Use Log out to end a session. Recovery review and approval of changed credentials require human intervention outside the ride UI.
