@@ -50,7 +50,7 @@ The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/inte
 
 | Evidence | State |
 |---|---|
-| Real road routing, any provider, any city | **Not run.** Geofabrik reset every connection from both test hosts |
+| Real road routing, any provider, any city | **Not run.** The Valencia map file downloads on GitHub runners, and #31 is preparing the run |
 | Independent road distances and timed drives | None. No distance or arrival-time accuracy can be claimed |
 | Address search in Valencia | Not run. Lancaster was measured in #31 |
 | Physical phone of any kind | None |
@@ -74,7 +74,7 @@ The [work ownership table](https://github.com/ConorTttttt/Huber/blob/claude/inte
 |---|---|
 | AUTH-01 package 4: separate witness process | #27 merged |
 | SEC-02 package 2c: signature on every ride command | AUTH-01 package 4, same owner's agreement |
-| GEO-02 package 3b: real Valencia routing run | The map file |
+| GEO-02 package 3b: real Valencia routing run | In progress in #31 |
 | GEO-02 package 4: provider adapter, new crate | Can be drafted now. Merge after ADR-005 is accepted |
 | RT-01 package 1: synthetic port, new crate | Nothing for a draft. Not connected to the Market |
 | REL-01 package 3: faults | #30 merged |
