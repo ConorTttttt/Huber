@@ -19,9 +19,16 @@ Each line in a `*-cases.jsonl` file is one case with its own ID, directed reques
 
 ## Contract samples
 
-[`contract/`](contract/) holds unmodified copies of `positive.json` and `negative.json` from `contracts/geo-02/fixtures` at commit `d3dec879233d7538c8f65cb325fef8023dce84cf` ([PR #18](https://github.com/ConorTttttt/Huber/pull/18)). They let the harness tests run before that PR merges. Once both are in one checkout, a test fails if the copies differ from the originals. Update the copies together with the contract.
+[`contract/`](contract/) holds unmodified copies of `positive.json` and `negative.json` from `contracts/geo-02/fixtures` at commit `d3dec879233d7538c8f65cb325fef8023dce84cf`. A test fails if the copies differ from the originals. Update the copies together with the contract.
 
 Huber application cases use the contract's `{"lat", "lon"}` points. Their search area is the synthetic box from the contract sample and is not an approved service area.
+
+## Added on 2026-12-31
+
+| File | Contents | Status |
+|---|---|---|
+| [`geocoding-lookups.json`](geocoding-lookups.json) | 15 searches and 4 reverse lookups for public landmarks, streets and postcodes, with sources and tolerances fixed before the first run | Used for the Photon measurement |
+| [`candidate-service-areas.json`](candidate-service-areas.json) | Two candidate boxes, `city` and `city-and-bay` | Experimental. Neither is approved, and `service-area.json` stays unresolved |
 
 ## Coordinate provenance
 
@@ -44,4 +51,4 @@ The existing [Lancaster fare fixture](../lancaster.json) holds a PriceSheet, Met
 | Huber route/geocoding adapter and genuine upstream wiring | Application validation and intermediary failure mapping are unexecuted. The codes and HTTP statuses follow the draft contract. |
 | Pinned address index, approved search area and reviewed geocoding behavior | Address ambiguity and no-match expectations remain pending. |
 | Independent distance/time ledger and predeclared comparison thresholds | No acceptance, accuracy, or provider-selection claims. See the [reference procedure](../../tools/geo-benchmark/README.md#independent-reference-and-straight-line-baseline). |
-| Original Gemini test cases and R05 | The original cases were unavailable. This fixture set was constructed from repository evidence and deliberate synthetic cases. |
+| Original Gemini test cases | The original cases were unavailable. This fixture set was constructed from repository evidence and deliberate synthetic cases. R05 arrived later and contains a test plan but no cases. |
