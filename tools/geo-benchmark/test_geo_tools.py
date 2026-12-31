@@ -12,6 +12,7 @@ import zlib
 from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
@@ -505,6 +506,23 @@ class LandmarkNames(unittest.TestCase):
         self.assertEqual(names.find(self.LIST, "CITY OF ARTS"), ["arts"])
         for other in ("port", "Port Street", "Calle Mayor", ""):
             self.assertEqual(names.find(self.LIST, other), [])
+
+
+class LogCheckTests(unittest.TestCase):
+    """measure.py's search for trip positions in an engine's log."""
+
+    def found(self, log):
+        spec = importlib.util.spec_from_file_location(
+            "measure", HERE.parents[1] / "infra" / "geo-experimental" / "measure.py")
+        measure = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(measure)
+        measure.run = lambda *_: SimpleNamespace(stdout=log, stderr="")
+        return measure.coordinates_in_logs("container")
+
+    def test_a_clock_time_is_not_a_latitude_but_a_latitude_is_found(self):
+        # A benchmark pin is at latitude 39.5.
+        self.assertFalse(self.found("2026/12/31 23:20:39.512345 [ANALYTICS] POST /route\n"))
+        self.assertTrue(self.found('2026/12/31 23:20:01.000001 {"lat":39.5,"lon":-0.35222}\n'))
 
 
 if __name__ == "__main__":

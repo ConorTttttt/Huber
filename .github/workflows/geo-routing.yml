@@ -10,6 +10,7 @@ on:
     paths:
       - .github/workflows/geo-routing.yml
       - infra/geo-experimental/areas.json
+      - infra/geo-experimental/measure.py
       - infra/geo-experimental/routing.sh
       - infra/geo-experimental/graphhopper-config.yml
       - infra/geo-experimental/setup.sh
