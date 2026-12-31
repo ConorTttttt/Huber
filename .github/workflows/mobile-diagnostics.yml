@@ -64,7 +64,8 @@ jobs:
           path: mobile/diagnostics/android/app/build/outputs/apk/*/*.apk
           retention-days: 1
 
-  # The oldest supported system, and a current one with 16 KB memory pages.
+  # The oldest supported system, and a recent one with 16 KB memory pages. The Android 17 image is
+  # left out because its own display service crashes on these runners, before Huber starts.
   emulator:
     needs: android
     runs-on: ubuntu-24.04
@@ -72,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["android-26;default", "android-36;google_apis_ps16k", "android-37.0;google_apis_ps16k"]
+        image: ["android-26;default", "android-36;google_apis_ps16k"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

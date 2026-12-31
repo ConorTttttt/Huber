@@ -25,6 +25,7 @@ import org.huber.mobile.verifyStatement
 object KeyProbe {
     private const val STORE = "AndroidKeyStore"
     private const val ALIAS = "huber-diagnostic-probe"
+    private var step = ""
 
     fun run(terms: String, driver: String): Map<String, String> = buildMap {
         for (strongBox in listOf(false, true)) {
@@ -35,9 +36,11 @@ object KeyProbe {
     }
 
     private fun observe(body: () -> String): String = try {
+        step = "create"
         body()
     } catch (e: Exception) {
-        "unavailable: ${e.javaClass.simpleName}"
+        // The step tells a missing feature apart from a fault in this probe.
+        "failed to $step: ${e.javaClass.simpleName}"
     } finally {
         runCatching { KeyStore.getInstance(STORE).run { load(null); deleteEntry(ALIAS) } }
     }
@@ -51,17 +54,21 @@ object KeyProbe {
             .build()
         val pair: KeyPair = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, STORE)
             .apply { initialize(spec) }.generateKeyPair()
-        val info = KeyFactory.getInstance(pair.private.algorithm, STORE)
+        step = "inspect"
+        // The key calls itself Ed25519, but Keystore only registers its factory under EC.
+        val info = KeyFactory.getInstance(KeyProperties.KEY_ALGORITHM_EC, STORE)
             .getKeySpec(pair.private, KeyInfo::class.java)
         // The raw key is the last 32 bytes of its X.509 form. Huber's verifier must accept it.
         val raw = pair.public.encoded.takeLast(32).toByteArray().hex()
         val own = terms.replace(driver, raw)
         val consent = Statement.Consent(Role.DRIVER)
+        step = "sign"
         val signature = Signature.getInstance("Ed25519").run {
             initSign(pair.private)
             update(statementText(own, consent).toByteArray())
             sign()
         }
+        step = "verify"
         verifyStatement(own, consent, signature.hex())
         return "${level(info)}, signature accepted by Huber"
     }
@@ -81,6 +88,7 @@ object KeyProbe {
             .build()
         val key: SecretKey = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE)
             .apply { init(spec) }.generateKey()
+        step = "inspect"
         val info = SecretKeyFactory.getInstance(key.algorithm, STORE)
             .getKeySpec(key, KeyInfo::class.java) as KeyInfo
         return level(info)

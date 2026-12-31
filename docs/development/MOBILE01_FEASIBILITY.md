@@ -57,7 +57,8 @@ GitHub runs use the workflow [`mobile-diagnostics.yml`](../../.github/workflows/
 | Same, NDK r29, Gradle 9.9.4, Android plugin 9.5.3, JDK 21 | arm64, armv7 and x86-64 libraries. Debug and release apps. Lint | Built |
 | Same | Kotlin bindings in a desktop JVM. **Not Android evidence** | Passed |
 | [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52958441814) Android **emulator**, 8.0 (API 26), x86-64 | Debug, then minified release | 9 of 9 in both |
-| Same, Android 17 (API 37), x86-64, 16 KB memory pages | Debug, then release | Pending |
+| [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52962817847) Android **emulator**, 16 (API 36), x86-64, 16 KB memory pages | Debug, then minified release | 9 of 9 in both |
+| Same run, Android 17 (API 37) emulator, 16 KB pages | Install only | **No result.** The system image's display service crashed repeatedly, and the app never reported |
 | [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/52958441814) macOS 26.7.3, Xcode 26.6, arm64 | Release app compiled for a physical iPhone, unsigned, minimum iOS 16.0 | Built, never installed |
 | Same run, iPhone **simulator**, iOS 26.5 | Release app | 9 of 9 |
 | Physical Android phone | | **Not run** |
