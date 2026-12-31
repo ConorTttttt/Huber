@@ -9,7 +9,7 @@ use std::{
     net::{SocketAddr, TcpListener, TcpStream},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -36,6 +36,9 @@ pub struct Mock {
     pub address: SocketAddr,
     /// Raw requests, without the health checks.
     pub requests: Arc<Mutex<Vec<String>>>,
+    pub health_checks: Arc<AtomicUsize>,
+    /// How long `/status` takes to answer, in milliseconds.
+    pub health_delay: Arc<AtomicU64>,
     stopping: Arc<AtomicBool>,
     accepting: Option<JoinHandle<()>>,
 }
@@ -56,18 +59,23 @@ impl Mock {
         let stopping = Arc::new(AtomicBool::new(false));
         let handler: Arc<Handler> = Arc::new(handler);
         let (seen, stop) = (requests.clone(), stopping.clone());
+        let health_checks = Arc::new(AtomicUsize::new(0));
+        let health_delay = Arc::new(AtomicU64::new(0));
+        let health = (health_checks.clone(), health_delay.clone());
         let accepting = thread::spawn(move || {
             for stream in listener.incoming() {
                 if stop.load(Ordering::SeqCst) {
                     return;
                 }
-                let (handler, seen) = (handler.clone(), seen.clone());
-                thread::spawn(move || serve(stream.unwrap(), &*handler, &seen));
+                let (handler, seen, health) = (handler.clone(), seen.clone(), health.clone());
+                thread::spawn(move || serve(stream.unwrap(), &*handler, &seen, &health));
             }
         });
         Self {
             address,
             requests,
+            health_checks,
+            health_delay,
             stopping,
             accepting: Some(accepting),
         }
@@ -113,9 +121,16 @@ fn read_request(stream: &mut TcpStream) -> String {
     }
 }
 
-fn serve(mut stream: TcpStream, handler: &Handler, seen: &Mutex<Vec<String>>) {
+fn serve(
+    mut stream: TcpStream,
+    handler: &Handler,
+    seen: &Mutex<Vec<String>>,
+    health: &(Arc<AtomicUsize>, Arc<AtomicU64>),
+) {
     let request = read_request(&mut stream);
     let mut answer = if request.starts_with("GET /status ") {
+        health.0.fetch_add(1, Ordering::SeqCst);
+        thread::sleep(Duration::from_millis(health.1.load(Ordering::SeqCst)));
         Answer::ok(json!({
             "version": "9.9.9-mock", "tileset_last_modified": 1, "import_date": "2026-01-01T00:00:00Z"
         }))

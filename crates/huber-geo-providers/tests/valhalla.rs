@@ -8,6 +8,7 @@ use mock::*;
 use serde_json::{Value, json};
 use std::{
     net::TcpListener,
+    sync::atomic::Ordering::SeqCst,
     time::{Duration, Instant},
 };
 
@@ -375,6 +376,38 @@ fn excess_calls_are_refused_without_reaching_the_provider() {
     assert_eq!(mock.count(), 3);
     std::thread::sleep(Duration::from_millis(1000));
     assert_eq!(router.route(from, to), Err(ErrorCode::ProviderUnavailable));
+}
+
+#[test]
+fn health_checks_have_their_own_small_allowance() {
+    let limited = Err(SetupError::Provider(ErrorCode::RateLimited));
+    let (from, to) = (point(FROM.0, FROM.1), point(TO.0, TO.1));
+    let mock = Mock::start(|_| Answer::ok(good()));
+    let mut few = config("valhalla", mock.address);
+    few.limits.max_per_second = 1;
+    let router = ValhallaRouter::connect(few).unwrap();
+    std::thread::sleep(Duration::from_millis(1000));
+
+    // Used-up lookups do not make a working provider look down.
+    assert!(router.route(from, to).is_ok());
+    assert_eq!(router.route(from, to), Err(ErrorCode::RateLimited));
+    let sent = mock.health_checks.load(SeqCst);
+    let outcomes: Vec<_> = (0..20).map(|_| router.check()).collect();
+    assert!(outcomes[..5].iter().all(Result::is_ok));
+    assert!(outcomes[5..].iter().all(|o| *o == limited));
+    assert_eq!(mock.health_checks.load(SeqCst) - sent, 5);
+
+    // A flood of checks does not use up lookups, and only one runs at a time.
+    std::thread::sleep(Duration::from_millis(1000));
+    mock.health_delay.store(400, SeqCst);
+    std::thread::scope(|s| {
+        let first = s.spawn(|| router.check());
+        std::thread::sleep(Duration::from_millis(150));
+        assert_eq!(router.check(), limited);
+        assert!(router.route(from, to).is_ok());
+        assert!(first.join().unwrap().is_ok());
+    });
+    assert_eq!(mock.health_checks.load(SeqCst) - sent, 6);
 }
 
 #[test]

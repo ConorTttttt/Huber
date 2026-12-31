@@ -13,6 +13,8 @@ use ureq::{Agent, Body, http::Response};
 const MAX_RESPONSE_BYTES: u64 = 512 * 1024;
 const MAX_HEADER_BYTES: usize = 16 * 1024;
 const MAX_DEADLINE: Duration = Duration::from_secs(30);
+const HEALTH_CHECKS_IN_FLIGHT: u32 = 1;
+const HEALTH_CHECKS_PER_SECOND: u32 = 5;
 
 /// A provider address. It is an IP address and port, so there is no name to resolve and no
 /// path, credential or scheme to smuggle in. Traffic is plain HTTP.
@@ -45,8 +47,9 @@ impl Origin {
     }
 }
 
-/// Limits on what one adapter sends. A call over either count is refused at once with
-/// [`ErrorCode::RateLimited`] and never queued.
+/// Limits on the lookups one adapter sends. A call over either count is refused at once with
+/// [`ErrorCode::RateLimited`] and never queued. Health checks have a small fixed allowance of
+/// their own: one at a time and five per second.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     /// For the whole call, from connecting to the last byte. At most 30 seconds.
@@ -60,7 +63,13 @@ pub struct Limits {
 pub(crate) struct Client {
     agent: Agent,
     origin: Origin,
-    limits: Limits,
+    lookups: Gate,
+    health_checks: Gate,
+}
+
+struct Gate {
+    max_in_flight: u32,
+    max_per_second: u32,
     usage: Mutex<Usage>,
 }
 
@@ -68,6 +77,34 @@ struct Usage {
     window: Instant,
     started: u32,
     in_flight: u32,
+}
+
+impl Gate {
+    fn new(max_in_flight: u32, max_per_second: u32) -> Self {
+        Self {
+            max_in_flight,
+            max_per_second,
+            usage: Mutex::new(Usage {
+                window: Instant::now(),
+                started: 0,
+                in_flight: 0,
+            }),
+        }
+    }
+
+    fn admit(&self) -> Result<Permit<'_>, ErrorCode> {
+        let mut usage = self.usage.lock().unwrap_or_else(PoisonError::into_inner);
+        if usage.window.elapsed() >= Duration::from_secs(1) {
+            usage.window = Instant::now();
+            usage.started = 0;
+        }
+        if usage.in_flight >= self.max_in_flight || usage.started >= self.max_per_second {
+            return Err(ErrorCode::RateLimited);
+        }
+        usage.started += 1;
+        usage.in_flight += 1;
+        Ok(Permit(&self.usage))
+    }
 }
 
 struct Permit<'a>(&'a Mutex<Usage>);
@@ -116,17 +153,13 @@ impl Client {
         Ok(Self {
             agent,
             origin,
-            limits,
-            usage: Mutex::new(Usage {
-                window: Instant::now(),
-                started: 0,
-                in_flight: 0,
-            }),
+            lookups: Gate::new(limits.max_in_flight, limits.max_per_second),
+            health_checks: Gate::new(HEALTH_CHECKS_IN_FLIGHT, HEALTH_CHECKS_PER_SECOND),
         })
     }
 
     pub fn post(&self, path: &str, body: &impl serde::Serialize) -> Result<Reply, ErrorCode> {
-        let _permit = self.admit()?;
+        let _permit = self.lookups.admit()?;
         let body = serde_json::to_vec(body).map_err(|_| ErrorCode::InvalidRequest)?;
         read(
             self.agent
@@ -137,7 +170,7 @@ impl Client {
     }
 
     pub fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Reply, ErrorCode> {
-        let _permit = self.admit()?;
+        let _permit = self.lookups.admit()?;
         read(
             self.agent
                 .get(self.url(path))
@@ -146,8 +179,10 @@ impl Client {
         )
     }
 
-    /// Health check. It carries no journey, so it does not use up the limits.
+    /// Health check. Its own allowance means busy lookups cannot make a working provider look
+    /// down, and repeated checks cannot crowd out lookups or flood the provider.
     pub fn status<T: DeserializeOwned>(&self) -> Result<T, ErrorCode> {
+        let _permit = self.health_checks.admit()?;
         let reply = read(self.agent.get(self.url("/status")).call())?;
         if reply.ok {
             reply.json()
@@ -158,22 +193,6 @@ impl Client {
 
     fn url(&self, path: &str) -> String {
         format!("http://{}{path}", self.origin.0)
-    }
-
-    fn admit(&self) -> Result<Permit<'_>, ErrorCode> {
-        let mut usage = self.usage.lock().unwrap_or_else(PoisonError::into_inner);
-        if usage.window.elapsed() >= Duration::from_secs(1) {
-            usage.window = Instant::now();
-            usage.started = 0;
-        }
-        if usage.in_flight >= self.limits.max_in_flight
-            || usage.started >= self.limits.max_per_second
-        {
-            return Err(ErrorCode::RateLimited);
-        }
-        usage.started += 1;
-        usage.in_flight += 1;
-        Ok(Permit(&self.usage))
     }
 }
 
