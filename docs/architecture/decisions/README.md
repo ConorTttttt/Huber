@@ -18,6 +18,7 @@ These are proposed decisions for maintainer review, not approved architecture or
 | [013](ADR-013-signed-authority-head.md) | Sign one linked head per authority commit | Proposed |
 | [014](ADR-014-independent-custody.md) | Human-approved recovery under one booking authority | Proposed |
 | [015](ADR-015-enrolment-rules.md) | Rules for enrolling independent participants | Accepted |
+| [013](ADR-013-mobile-ffi.md) | UniFFI over a read-only mobile library | Proposed |
 
 ## Decision lifecycle
 

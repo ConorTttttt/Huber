@@ -1,0 +1,20 @@
+{
+  "terms": "{\"domain\":\"huber.ride\",\"version\":2,\"market\":1,\"epoch\":7,\"request\":42,\"reservation\":\"1-7-42\",\"passenger\":\"8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c\",\"driver\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"quote\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"authority\":\"ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1\",\"revision\":5,\"expiry\":100,\"outcome\":\"Confirmed\"}",
+  "digest": "a9cf817a931fee4ecd29be04d82694c5e62fd921f64fc8f0b80796c2dc390f6a",
+  "consent_passenger": "[\"huber.consent\",2,\"passenger\",\"a9cf817a931fee4ecd29be04d82694c5e62fd921f64fc8f0b80796c2dc390f6a\"]",
+  "consent_driver": "[\"huber.consent\",2,\"driver\",\"a9cf817a931fee4ecd29be04d82694c5e62fd921f64fc8f0b80796c2dc390f6a\"]",
+  "receipt": "[\"huber.commit\",2,\"a9cf817a931fee4ecd29be04d82694c5e62fd921f64fc8f0b80796c2dc390f6a\",5,\"Confirmed\"]",
+  "retained_passenger": "[\"huber.retained\",2,\"passenger\",\"[\\\"huber.commit\\\",2,\\\"a9cf817a931fee4ecd29be04d82694c5e62fd921f64fc8f0b80796c2dc390f6a\\\",5,\\\"Confirmed\\\"]\"]",
+  "retained_driver": "[\"huber.retained\",2,\"driver\",\"[\\\"huber.commit\\\",2,\\\"a9cf817a931fee4ecd29be04d82694c5e62fd921f64fc8f0b80796c2dc390f6a\\\",5,\\\"Confirmed\\\"]\"]",
+  "passenger": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+  "driver": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+  "authority": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+  "signature_retained_driver": "d95058d85f7e39a07db51384f9939c943fc310e79df95bb1f48a1c6ec1ca946d7d1332442b06334852f406088baf623bb792cc65087382bece1dbfa68eb20a0b",
+  "evidence": {
+    "terms": "{\"domain\":\"huber.ride\",\"version\":2,\"market\":1,\"epoch\":7,\"request\":42,\"reservation\":\"1-7-42\",\"passenger\":\"8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c\",\"driver\":\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\",\"quote\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"authority\":\"ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1\",\"revision\":5,\"expiry\":100,\"outcome\":\"Confirmed\"}",
+    "passenger": "63090266ff6361f2702691ff2a00ac737c28ee540f672da6dcdee0b870d7defb45237c9909107f79cb9b88b18da8513e311207bc4561511e7cb701f3b655670c",
+    "driver": "ac1377efeb0c4273337fed72719dd5988892e7cb5ea5b1996cd58bddd8569171a9801934de45f7b5eaacac03fb65fdc8f5c47e9524e0b97495d659b661c47a08",
+    "seal": "89b9614275d5f64f8a245b87b69e279c6bb0822189c1fa676c462b7f35309de7318ec133597f5fafa5f353209233978cb70579c97eba4d62725aa82b751ac70d"
+  },
+  "evidence_json": "{\"terms\":\"{\\\"domain\\\":\\\"huber.ride\\\",\\\"version\\\":2,\\\"market\\\":1,\\\"epoch\\\":7,\\\"request\\\":42,\\\"reservation\\\":\\\"1-7-42\\\",\\\"passenger\\\":\\\"8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c\\\",\\\"driver\\\":\\\"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394\\\",\\\"quote\\\":\\\"3333333333333333333333333333333333333333333333333333333333333333\\\",\\\"authority\\\":\\\"ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1\\\",\\\"revision\\\":5,\\\"expiry\\\":100,\\\"outcome\\\":\\\"Confirmed\\\"}\",\"passenger\":\"63090266ff6361f2702691ff2a00ac737c28ee540f672da6dcdee0b870d7defb45237c9909107f79cb9b88b18da8513e311207bc4561511e7cb701f3b655670c\",\"driver\":\"ac1377efeb0c4273337fed72719dd5988892e7cb5ea5b1996cd58bddd8569171a9801934de45f7b5eaacac03fb65fdc8f5c47e9524e0b97495d659b661c47a08\",\"seal\":\"89b9614275d5f64f8a245b87b69e279c6bb0822189c1fa676c462b7f35309de7318ec133597f5fafa5f353209233978cb70579c97eba4d62725aa82b751ac70d\"}"
+}
