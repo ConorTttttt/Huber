@@ -60,6 +60,25 @@ jobs:
           curl -sS -m 30 -o /dev/null -w 'CartoCiudad HTTP %{http_code}\n' 'https://www.cartociudad.es/services/api/route?orig=39.487681,-0.373106&dest=39.484336,-0.358171&locale=es&vehicle=CAR' || true
           python3 "$tools/cartociudad-ledger.py" valhalla-serial.json --out ledger.json && ledger=(--ledger ledger.json) || ledger=()
           python3 "$tools/compare-runs.py" {valhalla,osrm,graphhopper}-serial.json --fixtures "$cases" "${ledger[@]}" | tee comparison.json
+      - name: List each trip's distance and predicted time
+        if: always()
+        run: |
+          cd infra/geo-experimental/results
+          python3 - <<'PY'
+          import json, os
+          ledger = json.load(open("ledger.json"))["references"] if os.path.exists("ledger.json") else []
+          reference = {e["id"]: e["distance"]["value"] for e in ledger}
+          engines = {}
+          for name in ("valhalla", "osrm", "graphhopper"):
+              engines[name] = {r["id"]: r["route"] for r in json.load(open(f"{name}-serial.json"))["rows"]
+                               if r["phase"] == "measured" and r["route"]}
+          print("trip,cartociudad_m,valhalla_m,osrm_m,graphhopper_m,valhalla_s,osrm_s,graphhopper_s")
+          for trip in sorted(engines["valhalla"]):
+              cells = [round(reference[trip]) if trip in reference else ""]
+              for key in ("native_metres", "native_seconds"):
+                  cells += [round(e[trip][key]) if trip in e else "" for e in engines.values()]
+              print(trip, *cells, sep=",")
+          PY
       - name: Show the raw map objects behind each finding
         if: always()
         run: |

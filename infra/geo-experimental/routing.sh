@@ -10,15 +10,21 @@ cd /state
 # Graph formats and costs change between releases, so each cache name carries the engine version.
 case "$1" in
   valhalla)
-    graph="tiles-3.9.3-$hash-v1"
+    graph="tiles-3.9.3-$hash-v2"
     if [ ! -d "$graph" ]; then
       stage=$(mktemp -d .build.XXXXXX)
       trap 'rm -rf "$stage"' EXIT
       (
         cd "$stage"
+        # Upstream opens permit-only streets to every car and lets trips start on a ferry line.
+        sed -e '/^access = {/,/^}/ s/\["permit"\] = "true"/["permit"] = "false"/' \
+          -e '/^motor_vehicle = {/,/^}/ s/\["permit"\] = "true"/["permit"] = "false"/' \
+          -e 's/local ferry = kv\["route"\] == "ferry"/local ferry = false/' \
+          /jars/valhalla-graph-3.9.3.lua > graph.lua
+        test "$(diff /jars/valhalla-graph-3.9.3.lua graph.lua | grep -c '^>')" = 3
         # The admin path needs a parent directory. The builder aborts on a bare file name.
         valhalla_build_config --mjolnir-tile-dir tiles --mjolnir-tile-extract "" \
-          --mjolnir-admin ./admins.sqlite --mjolnir-concurrency 2 > valhalla.json
+          --mjolnir-graph-lua-name "$PWD/graph.lua" --mjolnir-admin ./admins.sqlite --mjolnir-concurrency 2 > valhalla.json
         valhalla_build_admins -c valhalla.json "$pbf"
         valhalla_build_tiles -c valhalla.json "$pbf"
       )

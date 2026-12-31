@@ -2,7 +2,7 @@ graphhopper:
   # The routing entrypoint supplies the shared read-only PBF and cache path.
   datareader.file: /input/map.osm.pbf
   graph.location: /state/graph-cache
-  graph.encoded_values: car_access, car_average_speed, road_access
+  graph.encoded_values: car_access, car_average_speed, road_access, road_environment
   import.osm.ignored_highways: footway,construction,cycleway,path,steps
   profiles:
     - name: car
@@ -10,7 +10,16 @@ graphhopper:
       turn_costs:
         vehicle_types: [motorcar, motor_vehicle]
         u_turn_costs: 60
-      custom_model_files: [car.json]
+      # The bundled car.json, plus a rule that keeps cars off ferries. Without it a pin in the
+      # harbour starts its trip on a shipping line.
+      custom_model:
+        distance_influence: 90
+        priority:
+          - if: "!car_access || road_environment == FERRY"
+            multiply_by: "0"
+        speed:
+          - if: "true"
+            limit_to: car_average_speed
   profiles_ch:
     - profile: car
   profiles_lm: []

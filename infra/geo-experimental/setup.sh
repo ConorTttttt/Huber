@@ -73,6 +73,8 @@ case "${1:-}" in
         pbf="$state/input/$area.osm.pbf"
         sha=$(pin .map.sha256)
         download "$url" "$pbf" "$sha"
+        download https://raw.githubusercontent.com/valhalla/valhalla/3.9.3/lua/graph.lua \
+            "$state/jars/valhalla-graph-3.9.3.lua" e594750d6dd407a55d627a5165da0901b7c1900411de96326bf2d4c1e7b2fe6e
         jq -n --arg url "$url" --arg sha "$sha" --arg verified "$(date -u +%FT%TZ)" \
             --arg published "$(pin .map.published)" --argjson bytes "$(wc -c < "$pbf")" \
             '{source_url: $url, verified_locally_at: $verified, sha256: $sha,
