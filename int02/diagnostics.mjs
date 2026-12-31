@@ -38,10 +38,16 @@ const rules = [
     handling: "Peer closed intentionally",
   },
   {
+    class: "connection-dropped",
+    group: "connection",
+    text: /Connection closed by remote.*error_code: 0, reason: b"" /,
+    handling: "Peer endpoint closed or dropped the connection without a reason",
+  },
+  {
     class: "connection-unspecified",
     group: "connection",
     text: closeCode(0),
-    handling: "Peer endpoint went away. Peer is marked unresponsive",
+    handling: "Peer closed after its own failure, with a reason in the raw log",
   },
   {
     class: "connection-preflight-timeout",
@@ -129,7 +135,12 @@ export function classifyCallError(error) {
     ["zome_call_unauthorized", "zome_call_authentication_failed"].includes(name)
   )
     return "unauthorized";
-  if (name === "ribosome_error") return "zome-error";
+  // Holochain wraps a zome's own rejection in internal_error.
+  if (
+    name === "ribosome_error" ||
+    message.includes("Wasm runtime error while working with Ribosome")
+  )
+    return "zome-error";
   if (name === "internal_error" || name === "deserialization")
     return "conductor-error";
   return "client-error";
@@ -249,6 +260,9 @@ export function summarize(events) {
   const ends = new Map(
     events.filter((e) => e.event === "call-end").map((e) => [e.id, e]),
   );
+  const lifecycle = events.filter((e) =>
+    ["launch", "ready", "stop", "exit", "peer-exchange"].includes(e.event),
+  );
   const stops = events.filter((e) => e.event === "stop");
   const calls = {
     total: starts.length,
@@ -270,8 +284,12 @@ export function summarize(events) {
       duringCall: 0,
       duringFailedCall: 0,
       nearStop: 0,
+      after: {},
     });
     entry.count++;
+    // Latest lifecycle event of any process before this message.
+    const phase = lifecycle.findLast((e) => e.at <= log.at)?.event ?? "nothing";
+    entry.after[phase] = (entry.after[phase] ?? 0) + 1;
     const overlapping = starts.filter(
       (s) =>
         s.process === log.process &&

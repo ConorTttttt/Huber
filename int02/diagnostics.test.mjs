@@ -70,7 +70,13 @@ test("separates lock and connection messages by cause", () => {
       "sqlite-lock-unknown",
     ],
     ["Context: database is locked", "sqlite-lock-unknown"],
-    [application(0), "connection-unspecified"],
+    [application(0), "connection-dropped"],
+    [
+      closing(
+        'ApplicationClosed(ApplicationClose { error_code: 0, reason: b"timed out" })',
+      ),
+      "connection-unspecified",
+    ],
     [application(1), "connection-graceful"],
     [application(2), "connection-superseded"],
     [application(20), "connection-unknown"],
@@ -115,6 +121,13 @@ test("classifies call failures by layer", () => {
     [error("Error", "Response canceled by responder"), "disconnected"],
     [error("internal_error", "database is locked"), "sqlite-lock"],
     [error("internal_error"), "conductor-error"],
+    [
+      error(
+        "internal_error",
+        "Wasm runtime error while working with Ribosome: x",
+      ),
+      "zome-error",
+    ],
     [error("ribosome_error"), "zome-error"],
     [error("zome_call_unauthorized"), "unauthorized"],
     [TypeError("x"), "client-error"],
@@ -236,10 +249,15 @@ test("summary relates messages to calls and deliberate stops", () => {
     duringCall: 1,
     duringFailedCall: 0,
     nearStop: 0,
+    after: { nothing: 2 },
   });
   assert.equal(result.logs["sqlite-lock-unknown"].duringFailedCall, 1);
   assert.equal(result.logs["connection-unspecified"].count, 2);
   assert.equal(result.logs["connection-unspecified"].nearStop, 1);
+  assert.deepEqual(result.logs["connection-unspecified"].after, {
+    nothing: 1,
+    exit: 1,
+  });
   assert.deepEqual(result.named, { known: 4, relevant: 5 });
   assert.deepEqual(result.untraced, {
     "sqlite-lock-unknown a.rs:1": 1,
