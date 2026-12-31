@@ -1,3 +1,11 @@
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no process opens a retained store before AUTH-01 WP4"
+    )
+)]
+pub(crate) mod retained;
 pub(crate) mod storage;
 use crate::agreement::{Agreement, Registry};
 use huber_core::{

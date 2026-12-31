@@ -4,7 +4,7 @@ mod authority;
 mod city;
 use agreement::Registry;
 use authority::{Command, State, storage};
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
@@ -42,15 +42,60 @@ fn open_mode(path: &str, registry: Option<Arc<Registry>>) -> Result<Service> {
     })
 }
 
+/// Add what a store never holds: caller policy, keys and live presence.
+fn attach(
+    original: &State,
+    suspended: &[u64],
+    registry: &Option<Arc<Registry>>,
+    spatial: &int01::Spatial,
+) -> State {
+    let mut state = original.clone();
+    state.suspended = suspended.to_vec();
+    state.registry.clone_from(registry);
+    state.spatial = spatial.clone();
+    state
+}
+
+fn outcome(c: &Command, error: Option<String>, s: &State) -> Value {
+    json!({"version":1,"event":"Outcome","id":c.id,"error":error,"snapshot":s.snapshot(c.actor)})
+}
+
+/// Apply one new command. Returns its result and whether that result must be journalled.
+fn stage(state: &mut State, c: &Command) -> (Value, bool) {
+    // Discard *all* staged mutations on failure, including acceptance before Busy.
+    let mut staged = state.clone();
+    let error = match staged.apply(c) {
+        Ok(()) => {
+            *state = staged;
+            None
+        }
+        Err(e) => Some(format!("{e:?}")),
+    };
+    // Participants retry retention under one deterministic ID. Journaling a
+    // transient rejection (such as a racing suspension) would strand both holds.
+    let durable = error.is_none() || c.action != "Retain";
+    (outcome(c, error, state), durable)
+}
+
+fn journal(tx: &Transaction, c: &Command, payload: &str, result: &str) -> Result<()> {
+    tx.execute(
+        "INSERT INTO outcomes VALUES(?,?,?,?)",
+        params![c.id, &Sha256::digest(payload)[..], payload, result],
+    )?;
+    Ok(())
+}
+
 fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Value> {
     let tx = service
         .db
         .transaction_with_behavior(TransactionBehavior::Immediate)?;
     let original = storage::load(&tx, service.registry.as_deref())?;
-    let mut state = original.clone();
-    state.suspended.clone_from(&service.suspended);
-    state.registry = service.registry.clone();
-    state.spatial = service.spatial.clone();
+    let mut state = attach(
+        &original,
+        &service.suspended,
+        &service.registry,
+        &service.spatial,
+    );
     let status = path
         .strip_prefix("/v1/status/")
         .map(|tail| tail.split_once('/').unwrap_or((tail, "")));
@@ -86,29 +131,13 @@ fn handle(service: &mut Service, path: &str, body: &str, now: u64) -> Result<Val
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        let outcome = |error: Option<String>, s: &State| json!({"version":1,"event":"Outcome","id":c.id,"error":error,"snapshot":s.snapshot(c.actor)});
         match prior {
             Some((old, result)) if old == payload => serde_json::from_str(&result)?,
-            Some(_) => outcome(Some("Conflict".into()), &state),
+            Some(_) => outcome(&c, Some("Conflict".into()), &state),
             None => {
-                // Discard *all* staged mutations on failure, including acceptance before Busy.
-                let mut staged = state.clone();
-                let error = match staged.apply(&c) {
-                    Ok(()) => {
-                        state = staged;
-                        None
-                    }
-                    Err(e) => Some(format!("{e:?}")),
-                };
-                // Participants retry retention under one deterministic ID. Journaling a
-                // transient rejection (such as a racing suspension) would strand both holds.
-                let durable = error.is_none() || c.action != "Retain";
-                let result = outcome(error, &state);
+                let (result, durable) = stage(&mut state, &c);
                 if durable {
-                    tx.execute(
-                        "INSERT INTO outcomes VALUES(?,?,?,?)",
-                        params![c.id, &digest[..], payload, result.to_string()],
-                    )?;
+                    journal(&tx, &c, &payload, &result.to_string())?;
                 }
                 result
             }

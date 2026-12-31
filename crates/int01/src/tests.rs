@@ -534,3 +534,4 @@ fn simultaneous_requests_for_different_drivers_and_delayed_retry() {
 }
 
 pub(super) mod persistence;
+mod retained;

@@ -6,13 +6,24 @@ use rusqlite::{Transaction, params};
 
 const SCHEMA: &str = include_str!("schema.sql");
 const VERSION: i64 = 2;
-const INCOMPATIBLE: &str = "incompatible Market schema (expected AUTH-01 v2). Preserve the old database and select a fresh synthetic path";
 
 pub(crate) fn initialize(
     tx: &Transaction,
     registry: Option<&Registry>,
     epoch: u64,
     fresh: bool,
+) -> Result<()> {
+    initialize_format(tx, registry, epoch, fresh, ("", VERSION))
+}
+
+/// Formats share the booking tables. A format may add its own after them, and never opens
+/// or converts another format's store.
+pub(crate) fn initialize_format(
+    tx: &Transaction,
+    registry: Option<&Registry>,
+    epoch: u64,
+    fresh: bool,
+    (extra, expected): (&str, i64),
 ) -> Result<()> {
     let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     let mut definitions =
@@ -22,7 +33,8 @@ pub(crate) fn initialize(
         .collect::<rusqlite::Result<Vec<_>>>()?;
     if version == 0 && actual.is_empty() && fresh {
         tx.execute_batch(SCHEMA)?;
-        tx.pragma_update(None, "user_version", VERSION)?;
+        tx.execute_batch(extra)?;
+        tx.pragma_update(None, "user_version", expected)?;
         tx.execute(
             "INSERT INTO authority VALUES(1,?,0,0,?,?)",
             params![
@@ -37,13 +49,14 @@ pub(crate) fn initialize(
                 params![actor, registry.map(|r| &r.keys[actor - 1])],
             )?;
         }
-    } else if version != VERSION
+    } else if version != expected
         || !actual.iter().map(|s| s.trim()).eq(SCHEMA
             .split_terminator(';')
+            .chain(extra.split_terminator(';'))
             .map(str::trim)
             .filter(|s| !s.is_empty()))
     {
-        return Err(INCOMPATIBLE.into());
+        return Err(format!("incompatible Market schema (expected AUTH-01 v{expected}). Preserve the old database and select a fresh synthetic path").into());
     }
     load(tx, registry)?;
     Ok(())
@@ -154,7 +167,9 @@ fn hold(ride: &Ride) -> Option<(u64, Option<u64>)> {
     }
 }
 
-pub(crate) fn save(tx: &Transaction, old: &State, state: &State) -> Result<()> {
+/// Returns whether anything other than the clock changed.
+pub(crate) fn save(tx: &Transaction, old: &State, state: &State) -> Result<bool> {
+    let mut changed = state.seq != old.seq;
     if (state.now, state.seq) != (old.now, old.seq) {
         tx.execute(
             "UPDATE authority SET now=?,seq=? WHERE singleton=1",
@@ -166,6 +181,7 @@ pub(crate) fn save(tx: &Transaction, old: &State, state: &State) -> Result<()> {
         if old.shifts.get(&driver) != state.shifts.get(&driver)
             || old.market.high_water(driver) != watermark
         {
+            changed = true;
             tx.execute(
                 "UPDATE participant SET shift_until=?,high_water=? WHERE actor=?",
                 params![state.shifts.get(&driver), watermark, driver],
@@ -181,6 +197,7 @@ pub(crate) fn save(tx: &Transaction, old: &State, state: &State) -> Result<()> {
         if previous == Some(r) && old.trips.get(&id) == Some(d) {
             continue;
         }
+        changed = true;
         let t = r.terms;
         let phase = serde_json::to_value(r.phase)?;
         tx.execute(
@@ -207,5 +224,5 @@ pub(crate) fn save(tx: &Transaction, old: &State, state: &State) -> Result<()> {
     for row in acquire {
         tx.execute("INSERT INTO hold VALUES(?,?,?)", row)?;
     }
-    Ok(())
+    Ok(changed)
 }
