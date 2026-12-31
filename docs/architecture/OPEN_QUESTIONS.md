@@ -52,7 +52,7 @@ Partly answered by local evidence. None is closed for real use.
 New questions:
 
 - Q23 (P0) — Which license applies? Nothing can be released or reused safely without one. Extends Q06.
-- Q24 (P1) — Who may adjudicate a ride when a participant never returns, and what evidence is enough to release holds?
+- Q24 (P1) — Who may adjudicate a ride when a participant never returns, and what evidence is enough to release holds? Options are in [SEC-02 open decisions](SEC02_OPEN_DECISIONS.md).
 - Q25 (P1) — Should the next agreement version bind the route, and how can it do so without exposing it? Decide with GEO-02.
 - Q26 (P1) — How long may a Market keep routes, signatures and command outcomes?
 - Q27 (P1) — How precisely may a passenger see drivers before booking?
