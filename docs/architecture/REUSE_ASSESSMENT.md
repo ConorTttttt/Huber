@@ -18,6 +18,8 @@ Independent run on Linux, Rust 1.100.1, `cargo test --locked -p geo_utils` passe
 
 ## [holochain-moq](https://github.com/ConorTttttt/holochain-moq/tree/fba4ccf0e11b9840d1f0fa6636d5450fe56fb1e5)
 
+**Newer revision read on 2026-12-31:** [`15d9fd3`](https://github.com/ConorTttttt/holochain-moq/tree/15d9fd39838fb8bc427a2483577719189d71fac6) locks Holochain and HDK 0.7.3 and HDI 0.8.3, and adds admission with live revocation. It has no relay server, and declares a licence without a licence file. See the [R05B review](../research/summaries/R05B-Realtime-Networking.md#holochain-moq). The figures below are for the older commit.
+
 fba4ccf0e11b9840d1f0fa6636d5450fe56fb1e5. Workspace declares MIT OR Apache-2.0. Confirm per-crate inheritance and copyright before importing, retain MIT copyright and permission or comply with Apache terms above. Native workspace separates DNA builds. Lock includes Holochain/HDK 0.7.0, HDI 0.8.0, Rust client 0.9.0. Transport uses moq-transport 0.16.2, moq-native-ietf 0.10 and Quinn 0.11. Verify draft interoperability before selection.
 
 | Component | Decision and engineering changes |
@@ -60,7 +62,7 @@ Based on the pinned reviews above. The other repositories were not re-inspected 
 
 | Capability | Huber has | Possible partner | Next step |
 |---|---|---|---|
-| Conductor lifecycle | `int02/runtime.mjs` | HoloHomes, holochain-moq test harnesses | Extract after REL-01. Huber uses 0.7.2, both use 0.7.0 |
+| Conductor lifecycle | `int02/runtime.mjs` | HoloHomes, holochain-moq test harnesses | Extract after REL-01. Huber uses 0.7.2, HoloHomes 0.7.0, holochain-moq 0.7.3 at `15d9fd3` |
 | Identity and credentials | Pairing, pinned TLS, enrolment | HoloHomes identity_attestation (Apache-2.0) | Assess in SEC-02 |
 | Private evidence vault | `vault.py`, `recovery.py` | None reviewed | Strong candidate for a shared package |
 | Agreement verification | `int02/protocol` and vector | None reviewed | Generalise terms first. Keep v2 frozen |

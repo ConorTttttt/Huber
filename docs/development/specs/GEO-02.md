@@ -2,7 +2,7 @@
 
 Status: **Proposed**. Depends on: MAIN-01. Addresses finding M9.
 
-**Blocked input:** the R05 geospatial report has not been supplied. Its conclusions are unknown. Provider selection waits for R05, or for the maintainer to decide to proceed without it. Work packages 1 and 2 do not depend on it.
+**Status, 2026-12-31:** packages 1 and 2 are merged. R05 has arrived and is being reviewed in [#31](https://github.com/ConorTttttt/Huber/pull/31). Provider selection now waits for a real road routing run, because no router has been measured on real roads in any city.
 
 ## Problem
 
@@ -33,8 +33,7 @@ Live traffic, turn-by-turn guidance (NAV-01), real driver positions (GEO-03), ra
 
 | Question | Recommendation |
 |---|---|
-| Proceed without R05? | Maintainer decides. Record it in ADR-005 either way |
-| Test area | Lancaster, because the existing synthetic places are there |
+| Test area | **Decided 2026-12-31:** Valencia and its immediate metropolitan area for new work. The exact boundary is [open](../VALENCIA_GEOGRAPHY.md#candidate-boundaries). Lancaster cases stay as regression tests |
 | v3 now or later | In this milestone. A route-based price is only provable once the route is signed |
 
 ## Work packages
@@ -43,7 +42,7 @@ Live traffic, turn-by-turn guidance (NAV-01), real driver positions (GEO-03), ra
 2. Comparison harness and a stated test set of synthetic trips.
 3. Provider comparison and ADR.
 4. Live adapter and address search in the existing request screen, without a redesign.
-5. v3 terms, vector and zome change. This changes the DNA hash.
+5. v3 terms, vector and coordinator zome change. The DNA hash changes only if the integrity zome does, so check signed bytes with the vector, not the hash.
 
 ## Acceptance tests
 
