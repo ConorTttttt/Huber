@@ -121,7 +121,7 @@ GitHub machines are shared, so use the times as a guide, not a benchmark. Public
 
 [Run 52956419181](https://github.com/ConorTttttt/Huber/actions/runs/52956419181) at `8535f72` also passed 120 of 120. An external review then found two gaps, both confirmed:
 
-- The audit opened only the two riders' vaults, so a stray record held by anyone else went unseen. It now opens all five, and a run fails if one cannot be read.
+- The audit opened only the passenger's and driver's vaults, so a stray record held by anyone else went unseen. It now opens all five, and a run fails if one cannot be read.
 - Node's hexadecimal decoder ignores trailing characters and accepts capitals, so altered signature text could pass. The exact lowercase length is now required before decoding, and extra evidence fields are refused.
 
 That [first report](evidence/rel01-wp2/report-first-audit.md) stays as evidence for what it measured. The figures above come only from the rerun, and the two are not pooled.
