@@ -38,6 +38,13 @@ jobs:
           persist-credentials: false
       - name: Install the pinned toolchain
         run: rustup toolchain install
+      - name: No provider adapter, HTTP client or logging override beside booking
+        run: |
+          cargo metadata --locked --format-version 1 | jq -e '
+            [.packages[].name] as $names
+            | ($names | index("int01")) != null
+            and ($names - ["ureq", "huber-geo-providers"]) == $names
+            and ([.resolve.nodes[] | select(.id | contains("#log@")) | .features[] | select(contains("max_level"))] == [])'
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
