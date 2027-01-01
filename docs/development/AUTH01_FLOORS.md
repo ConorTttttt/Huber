@@ -111,10 +111,12 @@ The file is written beside the old one, flushed, and renamed under a lock on its
 | Rust format, Clippy with warnings denied, locked workspace tests | Local, `680cf22` | Passed, 128 tests (114 before) |
 | `tests/sec02_unsigned.mjs`, `tests/auth01_floors.mjs` | Local, `680cf22` | Passed |
 | Session, fare, migration, diagnostics and workload tests | Local, `680cf22` | Passed, 53 tests (52 before) |
-| INT-02 normal and delayed, SEC-01 two rides, real conductors | [GitHub run](https://github.com/ConorTttttt/Huber/actions/runs/53062787094), `680cf22` | Running |
-| Repeated workload, physical phones, two separately administered hosts | | Not run |
+| INT-02 normal and delayed, SEC-01 two rides, real conductors | [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/53062787094), `680cf22` | Passed |
+| CI, including the web build and the INT-01 and GEO-01 browser journeys | [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/53063005012), `fa28bba` | Passed |
+| Repeated Holochain workload, four runs of each of six configurations | [GitHub](https://github.com/ConorTttttt/Huber/actions/runs/53064379893), `fa28bba` | Passed, 24 of 24 |
+| Physical phones, two separately administered hosts | | Not run |
 
-The INT-02 journey now also restores an older witness store after the ride completes, and expects both participants to refuse it.
+The INT-02 journey now also restores an older witness store after the ride completes, and expects both participants to refuse it. SEC-01 uses floors in its separate containers, but its journey does not restore an old store.
 
 ## What this does not do
 
