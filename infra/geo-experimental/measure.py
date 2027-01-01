@@ -100,8 +100,11 @@ def benchmark(service, meta, out, name, *extra, fixtures=FIXTURES):
 
 
 def without_times(log):
-    """Drop fractional clock times. The seconds of 23:20:39.512 look like the latitude 39.5."""
-    return re.sub(r"\d{2}:\d{2}:\d{2}[.,]\d+", "", log)
+    """Drop fractional clock times. The seconds of 23:20:39.512 look like the latitude 39.5.
+
+    A number with its own decimal point after the comma, as in 23:20:39,39.5, is not a fraction.
+    """
+    return re.sub(r"\d{2}:\d{2}:\d{2}[.,]\d+(?![\d]|\.\d)", "", log)
 
 
 def coordinates_in_logs(identifier):
