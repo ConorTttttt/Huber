@@ -1,0 +1,10 @@
+{
+ "map_sha256": "8522f893d9c9c201d19d8fc0e39a038ad25fb21f6832370d4d257b4b495b9fa7",
+ "seed": 20270101,
+ "trips_asked": 300,
+ "trips_failed": 0,
+ "routes": 2602,
+ "routes_dropped": {
+  "snap": 160
+ }
+}

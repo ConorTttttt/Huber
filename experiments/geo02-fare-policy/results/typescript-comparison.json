@@ -1,0 +1,14 @@
+{
+ "routes": 2391,
+ "demo_minus_rust_minor_units": {
+  "0": 889,
+  "1": 799,
+  "2": 163,
+  "3": 4,
+  "-3": 1,
+  "-2": 85,
+  "-1": 450
+ },
+ "trips": 272,
+ "trips_where_policy_d_picks_another_route": 1
+}
