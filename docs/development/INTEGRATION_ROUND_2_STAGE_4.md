@@ -11,7 +11,7 @@
 | `main` at the start | `598b9d9e970d758fe56968e4fd3a158dcaf6e460` |
 | #43 as reviewed and merged | `303dc8ada9c6a059d9a305017590ccb1e0fa2e3a` |
 | **`main` at the end, after #43** | `b0909f4aecef06cece8e92fb3e84a8ed27a31c73` |
-| Code checked for the stage 4 pull request | CANDIDATE |
+| Code checked for the stage 4 pull request | `5e5dc66c041ccaaa0a08adb1c32ecc86379036de` |
 
 The stage 4 pull request waits for the maintainer. **The baseline becomes final when it merges.** Later commits on it change only documents.
 
@@ -27,6 +27,8 @@ Merged after review, [CI](https://github.com/ConorTttttt/Huber/actions/runs/5306
 
 **Planted coordinate:** 300 normal requests to a real Valhalla 3.9.3 container gave no finding. One GET request with a benchmark position, which Valhalla logs, was found.
 
+**The merged check still had one false alarm.** A [later real-road run](https://github.com/ConorTttttt/Huber/actions/runs/53061160508) stopped because of GraphHopper's log. That log was not kept, so the cause is inferred: GraphHopper prints elapsed seconds such as `39.47`, which look like a Valencia latitude. The same version run here on another map printed such times and no coordinate. The stage 4 pull request fixes this. One number alone now counts only with four or more decimals, and a latitude and longitude on one line always count. The check also prints what it found, with the digits hidden.
+
 ## 3. Road-rule gate
 
 [`legality-gate.py`](../../tools/geo-benchmark/README.md#road-rule-gate) now decides whether the real-road workflow passes.
@@ -38,7 +40,7 @@ Merged after review, [CI](https://github.com/ConorTttttt/Huber/actions/runs/5306
 | OSRM and GraphHopper | Recorded and printed. GraphHopper's three banned turns stay in the results and do not fail the run |
 | A hole closed on the way | One missing comparison report used to empty the audit for all three routers, and `\|\| true` hid it |
 | Broken on purpose | Unit tests break each rule and remove or damage each piece of proof. In the workflow, the same Valhalla routes driven backwards must fail |
-| Real result | GATERESULT |
+| Real result | [Passed on the real map](https://github.com/ConorTttttt/Huber/actions/runs/53062835971). Valhalla: 443 routes, no broken rule. OSRM: none. GraphHopper: three banned turns, recorded only. Driven backwards, the same Valhalla routes were rejected with 18,985 findings, almost all wrong way |
 
 **Scope.** The audit and the routers read the same OpenStreetMap file. Passing shows that Valhalla followed the audited rules in that map. It does not show that the map is right, or that a route is legal. [What is not checked](../../tools/geo-benchmark/README.md#road-rule-gate).
 
@@ -52,7 +54,7 @@ The route-choice workflow had a similar `|| true`, which hid a crash. It is remo
 | First source | The publisher's dated file. Both could still be downloaded today |
 | Second source | A verified copy, kept by a [new workflow](../../.github/workflows/geo-datasets.yml) as a GitHub artifact for 90 days |
 | If neither has it | Setup stops with exit status 3. It never takes a newer map |
-| Checked | DATARESULT |
+| Checked | [Run](https://github.com/ConorTttttt/Huber/actions/runs/53061160604): both files were downloaded from their publishers, matched their SHA-256 and were kept. A second machine then restored both from the copies only, and both matched again |
 | **Still missing** | Lasting storage. The [proposal](../../infra/geo-experimental/provenance.md#keeping-the-files) is a data-only GitHub pre-release, which needs the maintainer |
 
 Until that is decided, **the benchmark can be repeated for about 90 days, or as long as the publishers keep the files.** Commands, versions and licences are in the same record.
@@ -76,13 +78,15 @@ Kinds: **unit** includes local processes and mocks. **Conductors** means real Ho
 | INT-01, GEO-01 and Paris journeys | Chromium and Rust Market | Passed |
 | Vault, recovery and audit tests, and 52 Node tests, with the REL-01 workload's own | Unit | Passed |
 | Benchmark tools 73, GEO-02 contract 11, two OpenAPI files, Compose file | Unit | Passed |
-| CI on the candidate | GitHub | CIRESULT |
-| INT-02, normal and delayed discovery | Conductors | INT02RESULT |
-| SEC-01, separate containers, two rides with a restart between | Conductors | SEC01RESULT |
-| REL-01 workload, WORKLOADSCOPE | Conductors | WORKLOADRESULT |
-| Three routers, 241 trips and 202 road-rule trips | Real Valencia map | ROUTINGRESULT |
-| Route choice, 272 trips | Real Valencia map | CHOICERESULT |
-| Valhalla and Photon through the adapters | Real providers | SMOKERESULT |
+| CI on the candidate | GitHub | [Passed](https://github.com/ConorTttttt/Huber/actions/runs/53062840550), all five jobs |
+| INT-02, normal and delayed discovery | Conductors | [Passed](https://github.com/ConorTttttt/Huber/actions/runs/53061872013) at `251c718` |
+| SEC-01, separate containers, two rides with a restart between | Conductors | [Passed](https://github.com/ConorTttttt/Huber/actions/runs/53061872013) at `251c718` |
+| REL-01 workload, six configurations with four runs each | Conductors | [24 of 24 passed](https://github.com/ConorTttttt/Huber/actions/runs/53061873867) at `251c718` |
+| Three routers, 241 trips and 202 road-rule trips | Real Valencia map | [Passed](https://github.com/ConorTttttt/Huber/actions/runs/53062835971). No coordinate in any of the three logs |
+| Route choice, 272 trips | Real Valencia map | [Passed](https://github.com/ConorTttttt/Huber/actions/runs/53061160511) at `c692b70`. All 272 trips were usable |
+| Valhalla and Photon through the adapters | Real providers | [Passed](https://github.com/ConorTttttt/Huber/actions/runs/53062840537), with a stop and restart and no journey text in the logs. In each language Photon answered all 22 searches and put the right place first in 15. It still misses one English landmark name |
+
+Some runs used an earlier commit. `251c718` differs from the candidate only in the log check, its tests and one workflow line. `c692b70` has the same route-choice code.
 
 The cloud machine has no IPv6, which Holochain 0.7.2 needs, and cannot reach the map's publisher. Conductor and real-map runs therefore used GitHub runners.
 

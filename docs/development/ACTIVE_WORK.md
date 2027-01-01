@@ -10,7 +10,7 @@
 
 | PR | Work package | Branch | State |
 |---|---|---|---|
-| None yet | AUTH-01 package 5, history floors | `claude/auth01-wp05-history-floors` | Started 2027-01-01. Stays a draft until stage 4 is finished |
+| [#45](https://github.com/ConorTttttt/Huber/pull/45) | AUTH-01 package 5, history floors | `claude/auth01-wp05-history-floors` | In review as a draft. Waits for stage 4, and for the maintainer to approve its two new formats. Reserves ADR-019 |
 | [#36](https://github.com/ConorTttttt/Huber/pull/36) | RT-01 transport comparison lab, in `experiments/rt01-transport` | See the pull request | **Not for merge.** MoQ is deferred, and RT-01 starts with a WebSocket relay |
 
 - These branches have no open pull request and nothing that `main` needs: `claude/project-thread-5ijyqg` (trial merges), `codex/integration-int01` and `claude/blissful-sagan-xkxcvw` (replaced by later merges). `claude/project-thread-1x4e5r` (fare-rule candidate routes) and `research/gemini-valencia-geo02-source-bundle-20261231` (source bundle) hold work that is **only** there. Nothing was deleted.
@@ -31,7 +31,7 @@ The [work ownership table](WORK_OWNERSHIP.md) lists files, owners and how to cha
 - GEO-02 has separate benchmark and provider-adapter owners. Neither edits the Market.
 - Nobody changes `int02/protocol`.
 
-**ADR numbers:** 001 to 018 are taken. **Start at ADR-019.** Do not edit the ADR index in a feature branch. Add the row in a separate documentation change after the ADR merges.
+**ADR numbers:** 001 to 018 are taken and #45 reserves 019. **Start at ADR-020.** Do not edit the ADR index in a feature branch. Add the row in a separate documentation change after the ADR merges.
 
 ## Evidence still missing
 
@@ -60,7 +60,7 @@ The [work ownership table](WORK_OWNERSHIP.md) lists files, owners and how to cha
 
 | Package | Waits for |
 |---|---|
-| AUTH-01 package 5: detect a restored database | In progress |
+| AUTH-01 package 5: detect a restored database | In review in #45 |
 | GEO-02 package 4b: [quotes and endpoints](GEO02_WP04B_PLAN.md) | Package 5, approval to start, and the fare rule. [Order and store formats](NEXT_PACKAGES.md). The Valencia default also needs both booking stores to record their city |
 | RT-01 package 2: encryption | A reviewed design |
 | REL-01 package 3: faults | Nothing. Ready to start |

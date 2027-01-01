@@ -45,4 +45,4 @@ The second pull request to merge resolves a conflict, by merging `main`. Do not 
 
 ## ADR numbers
 
-001 to 018 are taken. The next free number is **019**. Claim it by naming it in a draft pull request.
+001 to 018 are taken and [#45](https://github.com/ConorTttttt/Huber/pull/45) reserves 019. The next free number is **020**. Claim it by naming it in a draft pull request.

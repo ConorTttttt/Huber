@@ -8,7 +8,7 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-**AUTH-01 WP1 to WP4 are merged.** [WP4](AUTH01_WITNESS.md), with SEC-02 2c, moves booking decisions to a separate witness that refuses any ride command its participant did not sign. **REL-01 WP1 and [WP2](REL01_WORKLOAD.md) are merged.** Next is AUTH-01 WP5: a rolled-back witness store can silently break booking exclusivity, and every later milestone relies on that guarantee. The [next packages plan](NEXT_PACKAGES.md) orders WP5 and GEO-02 WP4b, and assigns store format numbers. REL-01 can run alongside it.
+**AUTH-01 WP1 to WP4 are merged.** [WP4](AUTH01_WITNESS.md), with SEC-02 2c, moves booking decisions to a separate witness that refuses any ride command its participant did not sign. **REL-01 WP1 and [WP2](REL01_WORKLOAD.md) are merged.** Next is AUTH-01 WP5, in review in [#45](https://github.com/ConorTttttt/Huber/pull/45): a rolled-back witness store can silently break booking exclusivity, and every later milestone relies on that guarantee. The [next packages plan](NEXT_PACKAGES.md) orders WP5 and GEO-02 WP4b, and assigns store format numbers. REL-01 can run alongside it.
 
 ## Next milestones
 
