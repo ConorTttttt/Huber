@@ -13,6 +13,10 @@
     },
     "bounds": [-0.56, 39.38, -0.27, 39.56],
     "fixtures": "fixtures/geo-02/valencia",
+    "audited_cases": {
+      "serial": { "valid_road_routing": 240, "inaccessible_point": 1 },
+      "legality": { "one_way_street": 100, "banned_turn": 100, "unreachable_point": 2 }
+    },
     "probe": {
       "from": [-0.3772, 39.4669],
       "to": [-0.3583, 39.4747],

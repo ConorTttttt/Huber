@@ -1,0 +1,72 @@
+# Keeps the exact Valencia map and address files that the GEO-02 results came from, in case their
+# publishers delete them. Artifacts last 90 days at most, so this is a spare copy, not an archive.
+# Run it again before they expire. It uses the previous copy if the publisher's file is gone.
+name: GEO-02 dataset copies (manual)
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/geo-datasets.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: geo-datasets-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GEO_AREA: valencia
+
+jobs:
+  keep:
+    strategy:
+      matrix:
+        data: [map, photon]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned file and check its SHA-256
+        id: file
+        env:
+          DATA: ${{ matrix.data }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GEO_STATE_DIR="$RUNNER_TEMP/geo"
+          infra/geo-experimental/setup.sh fetch "$DATA"
+          pin() { jq -er --arg d "$DATA" ".[env.GEO_AREA][\$d]$1" infra/geo-experimental/areas.json; }
+          url=$(pin .url); sha=$(pin .sha256)
+          mkdir "$RUNNER_TEMP/keep"; cd "$RUNNER_TEMP/keep"
+          case "$DATA" in map) from="$GEO_STATE_DIR/input/$GEO_AREA.osm.pbf" ;; photon) from="$GEO_STATE_DIR/downloads/${url##*/}" ;; esac
+          mv "$from" "${url##*/}"
+          printf '%s\n' "Unmodified copy of $url" "SHA-256 $sha" \
+            "© OpenStreetMap contributors. Open Database License 1.0: https://opendatacommons.org/licenses/odbl/1-0/" \
+            "https://www.openstreetmap.org/copyright" > NOTICE.txt
+          cat NOTICE.txt; ls -l
+          echo "name=geo02-$GEO_AREA-$DATA-$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ${{ steps.file.outputs.name }}
+          path: ${{ runner.temp }}/keep
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+
+  restore:
+    needs: keep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore both files from the copies alone
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEO_SOURCE: retained
+        run: |
+          export GEO_STATE_DIR="$RUNNER_TEMP/geo"
+          infra/geo-experimental/setup.sh fetch map
+          infra/geo-experimental/setup.sh fetch photon

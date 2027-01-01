@@ -1,6 +1,5 @@
 # Real Valhalla and Photon on real Valencia data, called through the Rust adapters. Downloads a
-# 142 MB map and a 516 MB address file that their publishers later delete, so it is never a
-# required check.
+# 142 MB map and a 516 MB address file, so it is never a required check.
 name: GEO-02 adapter smoke test (manual)
 on:
   workflow_dispatch:
@@ -15,6 +14,7 @@ on:
       - infra/geo-experimental/setup.sh
 permissions:
   contents: read
+  actions: read # The kept copies of the data, if a publisher's file is gone.
 concurrency:
   group: geo-adapters-smoke-${{ github.ref }}
   cancel-in-progress: true
@@ -45,6 +45,8 @@ jobs:
           cargo build --locked --example smoke
           echo "SMOKE=$PWD/target/debug/examples/smoke" >> "$GITHUB_ENV"
       - name: Start Valhalla on the pinned map
+        env:
+          GH_TOKEN: ${{ github.token }}
         working-directory: infra/geo-experimental
         run: |
           ./setup.sh routing
@@ -103,6 +105,8 @@ jobs:
           cargo build --locked --example smoke
           echo "SMOKE=$PWD/target/debug/examples/smoke" >> "$GITHUB_ENV"
       - name: Import the pinned addresses and start Photon
+        env:
+          GH_TOKEN: ${{ github.token }}
         working-directory: infra/geo-experimental
         run: |
           ./setup.sh photon > "$RUNNER_TEMP/import.log" 2>&1 || { tail -30 "$RUNNER_TEMP/import.log"; exit 1; }

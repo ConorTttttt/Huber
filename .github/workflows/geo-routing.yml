@@ -1,5 +1,7 @@
 # Real road-routing measurements for GEO-02. Downloads a public OpenStreetMap extract and builds
 # three road graphs, so it is never a required check. Runs by hand, or when its inputs change.
+# Fails if Valhalla, the chosen experimental router, breaks an audited road rule, or if that cannot be
+# shown. OSRM and GraphHopper are compared only, so their violations are recorded and do not fail it.
 name: GEO-02 real routing (manual)
 on:
   workflow_dispatch:
@@ -15,8 +17,14 @@ on:
       - infra/geo-experimental/graphhopper-config.yml
       - infra/geo-experimental/setup.sh
       - fixtures/geo-02/valencia/route-cases.jsonl
+      - tools/geo-benchmark/audit-routes.py
+      - tools/geo-benchmark/benchmark-routing.py
+      - tools/geo-benchmark/legality-gate.py
+      - tools/geo-benchmark/osm_roads.py
+      - tools/geo-benchmark/road-cases.py
 permissions:
   contents: read
+  actions: read # The kept copy of the map, if the publisher's file is gone.
 concurrency:
   group: geo-routing-${{ github.ref }}
   cancel-in-progress: true
@@ -32,6 +40,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch the pinned map and check its SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "GEO_STATE_DIR=$RUNNER_TEMP/geo" >> "$GITHUB_ENV"
           export GEO_STATE_DIR="$RUNNER_TEMP/geo"
@@ -56,7 +66,10 @@ jobs:
           cd infra/geo-experimental/results
           tools="$GITHUB_WORKSPACE/tools/geo-benchmark"; cases="$GITHUB_WORKSPACE/fixtures/geo-02/valencia"
           for suite in serial legality; do
-            python3 "$tools/audit-routes.py" roads.json {valhalla,osrm,graphhopper}-$suite.json > "audit-$suite.json" || true
+            # One at a time, so that a missing comparison report cannot remove Valhalla's audit.
+            for p in valhalla osrm graphhopper; do
+              python3 "$tools/audit-routes.py" roads.json "$p-$suite.json" || echo "no audit for $p $suite" >&2
+            done | jq -s 'add // []' > "audit-$suite.json"
             jq -c --arg s "$suite" '.[] | {$s} + del(.rows, .pbf_sha256)' "audit-$suite.json"
             jq -c '.[] | .provider as $p | [.rows[] | .id as $id | .violations[] | {id: $id} + .] | group_by([.kind, .way, .restriction])[]
               | {p: $p} + (.[0] | del(.id, .metres)) + {routes: length, metres: (map(.metres) | max), example: .[0].id}' "audit-$suite.json"
@@ -65,6 +78,26 @@ jobs:
           curl -sS -m 30 -o /dev/null -w 'CartoCiudad HTTP %{http_code}\n' 'https://www.cartociudad.es/services/api/route?orig=39.487681,-0.373106&dest=39.484336,-0.358171&locale=es&vehicle=CAR' || true
           python3 "$tools/cartociudad-ledger.py" valhalla-serial.json --out ledger.json && ledger=(--ledger ledger.json) || ledger=()
           python3 "$tools/compare-runs.py" {valhalla,osrm,graphhopper}-serial.json --fixtures "$cases" "${ledger[@]}" | tee comparison.json
+      - name: Fail if Valhalla broke an audited road rule or the proof is incomplete
+        if: always()
+        run: |
+          python3 tools/geo-benchmark/legality-gate.py infra/geo-experimental/results --area "$GEO_AREA" \
+            --provider valhalla --compare osrm graphhopper \
+            --suite serial=fixtures/geo-02/valencia --suite legality=infra/geo-experimental/results/legality
+      - name: Show that the gate catches the same routes driven backwards
+        run: |
+          results=infra/geo-experimental/results; planted="$RUNNER_TEMP/planted"; mkdir "$planted"
+          for suite in serial legality; do
+            jq '.rows[] |= (if .route then .route.geometry.coordinates |= reverse else . end)' \
+              "$results/valhalla-$suite.json" > "$planted/valhalla-$suite.json"
+            python3 tools/geo-benchmark/audit-routes.py "$results/roads.json" "$planted/valhalla-$suite.json" > "$planted/audit-$suite.json"
+          done
+          status=0
+          python3 tools/geo-benchmark/legality-gate.py "$planted" --area "$GEO_AREA" --provider valhalla \
+            --suite serial=fixtures/geo-02/valencia --suite "legality=$results/legality" > "$planted/gate.log" || status=$?
+          grep -v '^BROKEN' "$planted/gate.log"
+          sed -n 's/^BROKEN.*"kind": "\([a-z_]*\)".*/\1/p' "$planted/gate.log" | sort | uniq -c
+          test "$status" = 1
       - name: List each trip's distance and predicted time
         if: always()
         run: |

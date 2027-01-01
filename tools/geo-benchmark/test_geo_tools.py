@@ -1,13 +1,18 @@
 """Tests for the road extract, route audit, comparison, geocoding and contract export tools."""
 import copy
+import hashlib
 import importlib.util
 import io
 import json
+import os
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 import zlib
 from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,9 +32,9 @@ def load(name):
     return module
 
 
-(roads, auditor, compare, geocoding, export, road_cases, cartociudad, choice, kerb, names) = map(load, (
+(roads, auditor, compare, geocoding, export, road_cases, cartociudad, choice, kerb, names, gate) = map(load, (
     "osm_roads", "audit-routes", "compare-runs", "benchmark-geocoding", "export-contract",
-    "road-cases", "cartociudad-ledger", "route-choice", "kerb-points", "landmark-names"))
+    "road-cases", "cartociudad-ledger", "route-choice", "kerb-points", "landmark-names", "legality-gate"))
 bench = export.bench
 
 # A fictional grid far from any real road. A left turn at node 2 is banned, 6 to 5 is one way.
@@ -541,6 +546,183 @@ class LogCheckTests(unittest.TestCase):
                     patch.object(sys, "argv", ["measure.py", "valhalla", "--out", out]), \
                     redirect_stdout(io.StringIO()):
                 self.assertEqual(self.measure.main(), int(leaked))
+
+
+class LegalityGateTests(unittest.TestCase):
+    """Deliberately broken routes and evidence, through the real audit and the real gate."""
+    SHA = "0" * 64
+    LEGAL = {"one-way-street-001": line(2, 5), "banned-turn-001": line(1, 2, 3), "unreachable-point-001": None}
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name)
+        cases = [road_cases.case(kind, 1, [10.0, 10.0], [10.01, 10.0], "test", "test", **extra) for kind, extra in (
+            ("one_way_street", {}), ("banned_turn", {}), ("unreachable_point", {"expected": {
+                "status": "rejected", "errors": [{"scope": "provider", "code": "442"}]}}))]
+        (self.home / "cases").mkdir()
+        self.write("cases/legality-cases.jsonl", "".join(json.dumps(c) + "\n" for c in cases))
+        self.areas = {"valencia": {"map": {"sha256": self.SHA}, "audited_cases": {
+            "legality": {"one_way_street": 1, "banned_turn": 1, "unreachable_point": 1}}}}
+        ways = {str(w): {"nodes": n, "tags": {"highway": "residential", **t}} for w, (n, t) in WAYS.items()}
+        ways["16"] = {"nodes": [3, 8], "tags": {"route": "ferry"}}
+        self.network = auditor.Network({
+            "pbf_sha256": self.SHA, "nodes": {str(n): p for n, p in NODES.items()}, "ways": ways,
+            "restrictions": [{"id": 20, "kind": "no_left_turn", "via": 2, "from": [10], "to": [12]}]})
+
+    def write(self, name, content):
+        (self.home / name).write_text(content if isinstance(content, str) else json.dumps(content))
+
+    def report(self, provider, routes, runs=2):
+        rows = [{"id": name, "phase": "measured", "layer": "routing_engine",
+                 "route": coords and {"geometry": {"coordinates": coords}}}
+                for _ in range(runs) for name, coords in routes.items()]
+        return {"configuration": {"provider": provider, "metadata": {"pbf_sha256": self.SHA}}, "rows": rows}
+
+    def run_gate(self, routes=None, report=None, audits=None, others=(), suites=("legality",)):
+        report = report or self.report("valhalla", {**self.LEGAL, **(routes or {})})
+        if audits is None:
+            audits = [auditor.audit_report(self.network, r) for r in (report, *others)]
+        self.write("areas.json", self.areas)
+        self.write("valhalla-legality.json", report)
+        self.write("audit-legality.json", audits)
+        return self.rerun(suites)
+
+    def rerun(self, suites=("legality",)):
+        with redirect_stdout(io.StringIO()) as output:
+            code = gate.main([str(self.home), "--areas", str(self.home / "areas.json"), "--compare", "graphhopper",
+                              *(x for s in suites for x in ("--suite", f"{s}={self.home / 'cases'}"))])
+        return code, output.getvalue()
+
+    def test_legal_routes_pass_without_claiming_more(self):
+        code, output = self.run_gate()
+        self.assertEqual(code, 0, output)
+        self.assertIn("not proof", output)
+
+    def test_each_broken_rule_fails(self):
+        for kind, path in {"forbidden_turn": line(1, 2, 5), "against_oneway": line(5, 6),
+                           "closed_to_cars": line(8, 2), "ferry": line(3, 8)}.items():
+            with self.subTest(kind):
+                code, output = self.run_gate({"banned-turn-001": path})
+                self.assertEqual(code, 1, output)
+                self.assertIn(f'"kind": "{kind}"', output)
+
+    def test_another_router_is_listed_and_does_not_decide(self):
+        other = self.report("graphhopper", {**self.LEGAL, "banned-turn-001": line(1, 2, 5)})
+        code, output = self.run_gate(others=[other])
+        self.assertEqual(code, 0, output)
+        self.assertIn("graphhopper legality (comparison only): 2 routes audited, routes with a violation "
+                      "{'forbidden_turn': 1}", output)
+        # Without an audit of the chosen router, a clean comparison proves nothing.
+        self.assertEqual(self.run_gate(audits=[auditor.audit_report(self.network, other)])[0], 2)
+
+    def test_incomplete_evidence_never_passes(self):
+        good = self.report("valhalla", self.LEGAL)
+        audit = auditor.audit_report(self.network, good)
+        fewer = {k: v for k, v in self.LEGAL.items() if k != "banned-turn-001"}
+        repeat = copy.deepcopy(good)
+        repeat["rows"][-2]["route"]["geometry"]["coordinates"] = line(1, 2, 5)
+        other_map = copy.deepcopy(good)
+        other_map["configuration"]["metadata"]["pbf_sha256"] = "1" * 64
+        lost = {**audit, "rows": audit["rows"][1:], "routes": 1}
+        no_list = {**audit, "rows": [{k: v for k, v in r.items() if k != "violations"} for r in audit["rows"]]}
+        for name, options in {
+            "a case never ran": {"report": self.report("valhalla", fewer)},
+            "a case has no route": {"routes": {"banned-turn-001": None}},
+            "a repeat took an unaudited route": {"report": repeat},
+            "the route leaves the map": {"routes": {"banned-turn-001": [[10.1, 10.1], [10.2, 10.2], [10.3, 10.3]]}},
+            "the report is for another map": {"report": other_map, "audits": [audit]},
+            "the audit is for another map": {"audits": [{**audit, "pbf_sha256": "1" * 64}]},
+            "the audit is missing": {"audits": []}, "the audit is repeated": {"audits": [audit, audit]},
+            "the audit is not a list": {"audits": {"rows": []}}, "the audit is cut short": {"audits": "[{"},
+            "a route was not audited": {"audits": [lost]}, "a row has no result": {"audits": [no_list]},
+            "totals hide a violation": {"audits": [{**audit, "routes_with": {"ferry": 1}}]},
+            "an expected suite was skipped": {"suites": ("other",)},
+        }.items():
+            with self.subTest(name):
+                code, output = self.run_gate(**options)
+                self.assertEqual(code, 2, output)
+        for missing in ("audit-legality.json", "valhalla-legality.json", "cases/legality-cases.jsonl", "areas.json"):
+            with self.subTest(missing):
+                self.assertEqual(self.run_gate()[0], 0)
+                (self.home / missing).unlink()
+                self.assertEqual(self.rerun()[0], 2)
+                self.setUp()
+
+    def test_a_smaller_case_list_fails(self):
+        self.areas["valencia"]["audited_cases"]["legality"]["banned_turn"] = 2
+        self.assertEqual(self.run_gate()[0], 2)
+
+    def test_tracked_counts_match_the_tracked_cases(self):
+        area = json.loads(gate.AREAS.read_text())["valencia"]
+        gate.corpus(HERE.parents[1] / area["fixtures"], area["audited_cases"]["serial"])
+
+
+class DatasetDownloadTests(unittest.TestCase):
+    """setup.sh against stand-ins for curl, gh and docker. Nothing is downloaded."""
+    GOOD = b"the pinned map"
+
+    def fetch(self, publisher, retained=None, existing=None, **environment):
+        """Exit status, output and installed bytes. None means that a source has nothing."""
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            for name in ("bin", "state/input"):
+                (home / name).mkdir(parents=True)
+            shutil.copy(HERE.parents[1] / "infra/geo-experimental/setup.sh", home)
+            (home / "areas.json").write_text(json.dumps({"valencia": {"map": {
+                "url": "https://example.invalid/valencia-261201.osm.pbf",
+                "sha256": hashlib.sha256(self.GOOD).hexdigest()}}}))
+            if publisher is not None:
+                (home / "publisher").write_bytes(publisher)
+            if retained is not None:
+                with zipfile.ZipFile(home / "retained.zip", "w") as archive:
+                    archive.writestr("valencia-261201.osm.pbf", retained)
+            target = home / "state/input/valencia.osm.pbf"
+            if existing is not None:
+                target.write_bytes(existing)
+            config = {"services": {"photon": {"volumes": [{"target": "/jars", "source": f"{home}/state/jars"}]}}}
+            for name, body in {
+                "docker": f"cat <<'J'\n{json.dumps(config)}\nJ",
+                "curl": f'while [ "$1" != -o ]; do shift; done; cat "{home}/publisher" > "$2"',
+                "gh": f'case "$2" in */zip) cat "{home}/retained.zip" ;; *name=geo02-valencia-map-'
+                      f'{hashlib.sha256(self.GOOD).hexdigest()}*) [ ! -f "{home}/retained.zip" ] || echo 7 ;; *) exit 1 ;; esac',
+            }.items():
+                (home / "bin" / name).write_text(f"#!/bin/sh\n{body}\n")
+                (home / "bin" / name).chmod(0o755)
+            done = subprocess.run(
+                ["bash", str(home / "setup.sh"), "fetch", "map"], capture_output=True, text=True, env={
+                    "PATH": f"{home}/bin:{os.environ['PATH']}", "GITHUB_REPOSITORY": "example/example", **environment})
+            self.assertEqual([p.name for p in target.parent.iterdir()], [target.name] if target.exists() else [])
+            return done.returncode, done.stdout + done.stderr, target.read_bytes() if target.exists() else None
+
+    def test_only_the_pinned_bytes_are_installed(self):
+        newer = b"the January map"
+        for name, options, source in (
+            ("publisher", {"publisher": self.GOOD}, "from its publisher"),
+            ("publisher deleted it", {"publisher": None, "retained": self.GOOD}, "retained artifact"),
+            ("publisher replaced it", {"publisher": newer, "retained": self.GOOD}, "retained artifact"),
+            ("copy only", {"publisher": self.GOOD, "retained": self.GOOD, "GEO_SOURCE": "retained"}, "retained artifact"),
+            ("already here", {"publisher": None, "existing": self.GOOD}, "OK"),
+        ):
+            with self.subTest(name):
+                code, output, installed = self.fetch(**options)
+                self.assertEqual((code, installed), (0, self.GOOD), output)
+                self.assertIn(source, output)
+
+    def test_it_stops_without_the_pinned_bytes(self):
+        newer = b"the January map"
+        for name, options in (
+            ("gone everywhere", {"publisher": None}), ("replaced", {"publisher": newer}),
+            ("both wrong", {"publisher": newer, "retained": newer}),
+            ("no copy", {"publisher": self.GOOD, "GEO_SOURCE": "retained"}),
+        ):
+            with self.subTest(name):
+                code, output, installed = self.fetch(**options)
+                self.assertEqual((code, installed), (3, None), output)
+                self.assertIn("another\ndataset", output.lower())
+        code, _, installed = self.fetch(publisher=self.GOOD, existing=newer)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(installed, newer)
 
 
 if __name__ == "__main__":

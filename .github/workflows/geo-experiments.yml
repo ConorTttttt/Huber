@@ -12,6 +12,7 @@ on:
       - fixtures/geo-02/valencia/pickup-points.json
 permissions:
   contents: read
+  actions: read # The kept copy of the map, if the publisher's file is gone.
 concurrency:
   group: geo-experiments-${{ github.ref }}
   cancel-in-progress: true
@@ -27,6 +28,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch the pinned map and check its SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "GEO_STATE_DIR=$RUNNER_TEMP/geo" >> "$GITHUB_ENV"
           export GEO_STATE_DIR="$RUNNER_TEMP/geo"
@@ -59,7 +62,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/out"
           python3 "$GITHUB_WORKSPACE/tools/geo-benchmark/route-choice.py" ../roads.json --points points.json \
-            --sheet "$GITHUB_WORKSPACE/fixtures/lancaster.json" --bbox -0.51 39.42 -0.29 39.53 --rows trips.csv > report.json || true
+            --sheet "$GITHUB_WORKSPACE/fixtures/lancaster.json" --bbox -0.51 39.42 -0.29 39.53 --rows trips.csv > report.json
           jq -c '.pbf_sha256, (.balanced | del(.policies)), (.balanced.policies | to_entries[]), .matrix' report.json
           cat trips.csv
       - name: Look for trip positions in Valhalla's log
