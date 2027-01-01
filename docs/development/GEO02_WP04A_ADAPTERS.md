@@ -59,7 +59,7 @@ Run on 2026-12-31 through the adapters and `huber-geo`'s rules, with `examples/s
 
 **The 50 m limit stays**, even though 250 m accepts more trips. Most trip ends are published landmark positions, not places where a car can stop. #31's closed-street fix moves the cathedral pin 112 m and the harbour pin 214 m to a street cars may use. Kerbside test points and designated pickup points are still to be made.
 
-To repeat both runs, start the "GEO-02 adapter smoke test" workflow, or follow its steps on a machine with Docker. It uses the provider stack, trips and lookups of the commit it runs on, with images pinned by digest and data by SHA-256. The workflow works until the publishers delete the dated map and address files. The Valencia map cannot be downloaded from this project's cloud host, so its roads were only run on GitHub.
+To repeat both runs, start the "GEO-02 adapter smoke test" workflow, or follow its steps on a machine with Docker. It uses the provider stack, trips and lookups of the commit it runs on, with images pinned by digest and data by SHA-256. If a publisher deletes a dated file, the workflow uses a [kept copy](../../infra/geo-experimental/provenance.md#keeping-the-files) while one exists. The Valencia map cannot be downloaded from this project's cloud host, so its roads were only run on GitHub.
 
 **Not shown:** that a route is legal, that a distance matches the real road, or that an arrival time is right. Those belong to the benchmark in [#31](https://github.com/ConorTttttt/Huber/pull/31).
 
@@ -112,7 +112,7 @@ The [WP4b plan](GEO02_WP04B_PLAN.md) has the design. These are the points it nee
 8. Configure 50 m and the approved box as Market values, not in the adapter. A new pickup point goes through `checked_route` again.
 9. Suggested starting limits, not measured under load and not the 200 ms target: 2 s deadline for routes, 1 s for search, 2 calls at once to match Valhalla's two workers.
 
-**Root workspace.** The crate keeps its own `[workspace]` and lock. #27 no longer holds the root files, but joining would compile trace logging out of the witness and Market too, and add an HTTP client to their lock. Decide it together with `huber-presence` and `huber-rt`. To join: add the member line and lock entries, remove the `[workspace]` table and `.github/workflows/geo-adapters.yml`. The trace setting above then applies to every program that includes the adapter.
+**Root workspace.** The crate keeps its own `[workspace]` and lock for good. [ADR-018](../architecture/decisions/ADR-018-separate-cargo-workspaces.md) has the measurements. The quote service will include it, and booking must not. CI checks that.
 
 **Dependencies.** One direct addition, `ureq` 3.6.1 (MIT or Apache-2.0) without TLS, plus the `log` setting.
 

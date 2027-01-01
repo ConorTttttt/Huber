@@ -5,7 +5,7 @@ digests queried with `docker buildx imagetools inspect`. Docker pulled their
 Linux x86-64 images. The GitHub release API published both executable JAR
 SHA-256 values and the locally downloaded files matched. These pins are for
 this experiment. [ADR-005](../../docs/architecture/decisions/ADR-005-geospatial-stack.md)
-is pending.
+accepts Valhalla and Photon for experiments and synthetic demonstrations only.
 
 | Component | Upstream release and publication (UTC) | Verified artifact and SHA-256 | Runtime, licence and notices |
 | --- | --- | --- | --- |
@@ -51,11 +51,36 @@ release from July 2026. GHCR lists no Valhalla release tag above 3.9.3.
 | Licence | ODbL 1.0, © OpenStreetMap contributors | Same |
 | Clipping | None. The whole Valencian Community is routed | Place centres within -0.56, 39.38, -0.27, 39.56. 98,678 places kept |
 
-The 1 December file was chosen because Geofabrik's listing shows first-of-month files outliving daily ones. Its age at deletion is not documented. Move the pin to the 1 January 2027 file, since the listing keeps January files for years.
+The 1 December file was chosen because Geofabrik's listing shows first-of-month files outliving daily ones. Its age at deletion is not documented. See [keeping the files](#keeping-the-files).
 
 Valhalla also reads [graph.lua at tag 3.9.3](https://raw.githubusercontent.com/valhalla/valhalla/3.9.3/lua/graph.lua) (MIT), SHA-256 `e594750d6dd407a55d627a5165da0901b7c1900411de96326bf2d4c1e7b2fe6e`. `routing.sh` changes three lines and stops if it changes any other number.
 
 Independent distances come from the [CartoCiudad route service](https://www.idee.es/resources/documentos/Cartociudad/CartoCiudad_ServiciosWeb.pdf), CC BY 4.0 scne.es.
+
+### Keeping the files
+
+[`areas.json`](areas.json) identifies each file by its dated URL and SHA-256. `setup.sh` tries these in order and installs nothing that has another hash:
+
+1. A file already in `GEO_STATE_DIR`, for example one copied in by hand.
+2. The publisher's dated URL in the table above.
+3. A copy kept as a GitHub artifact by the [dataset workflow](../../.github/workflows/geo-datasets.yml), named `geo02-valencia-map-<sha256>` or `geo02-valencia-photon-<sha256>`. Each holds the unmodified file and a notice with its source, hash and licence.
+
+With none of them it stops with exit status 3.
+
+**An artifact is a spare, not an archive.** It lasts 90 days at most and disappears with the repository. Run the workflow again before it expires. It renews from the old copy if the publisher's file is gone. Copies exist for Valencia only, not for Lancaster.
+
+To restore outside GitHub, with `gh` signed in:
+
+```sh
+export GEO_AREA=valencia GEO_STATE_DIR=/absolute/path/outside/the/checkout
+export GEO_RETAINED_REPO=ConorTttttt/Huber
+export GEO_SOURCE=retained   # Leave this out to try the publisher first.
+./setup.sh fetch map && ./setup.sh fetch photon
+```
+
+**Proposal for lasting storage, which needs the maintainer.** Attach both files and the notice to one GitHub pre-release used only for data, such as `data-valencia-2026-12`, and add its URLs as a source in `setup.sh`. Both files are under GitHub's 2 GiB limit for one release file, and a public release has no expiry date or storage charge. ODbL 1.0 allows sharing unmodified copies with the attribution and licence notice. It is not done, because nothing here is released without approval. A storage bucket would also work, but needs an account, credentials and a monthly cost.
+
+**A newer map is another dataset.** The 1 January 2027 file, which Geofabrik's listing suggests it keeps for years, needs its own block in `areas.json`, its own road-rule counts and its own results beside these. Never put its numbers in the December tables.
 
 ## Lancashire router input
 

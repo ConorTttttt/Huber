@@ -1,5 +1,5 @@
-# huber-geo-providers has its own workspace, so ci.yml does not cover it. Delete this file once
-# the crate is a member of the root workspace. Uses local mock servers only, no provider.
+# huber-geo-providers has its own workspace, so ci.yml does not cover it. This is deliberate:
+# see docs/architecture/decisions/ADR-018-separate-cargo-workspaces.md. Uses local mock servers only, no provider.
 name: GEO-02 adapters
 on:
   pull_request:
@@ -10,6 +10,8 @@ on:
       - fixtures/lancaster.json
       - fixtures/geo-02/fault-cases.jsonl
       - .github/workflows/geo-adapters.yml
+      - Cargo.toml
+      - rust-toolchain.toml
   push:
     branches: [main]
     paths: *paths

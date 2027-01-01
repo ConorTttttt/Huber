@@ -34,5 +34,5 @@ required-features = ["synthetic"]
 name = "bench"
 required-features = ["synthetic"]
 
-# Its own workspace and lock until the integration owner adds it to the root members.
+# Its own workspace and lock on purpose. See ADR-018.
 [workspace]

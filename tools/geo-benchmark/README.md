@@ -67,6 +67,7 @@ Use repeated runs to verify equality of metrics, geometry, snap evidence and cod
 | `osm_roads.py PBF --bbox W S E N --out roads.json` | Extracts roads and turn restrictions from the pinned PBF | |
 | `audit-routes.py roads.json REPORT...` | Did a route go against a one-way street, onto a way closed to cars or through a banned turn, by ferry, or over a river without a bridge? | Whether OSM itself is right. Both the audit and the engines read it. Via-way and conditional restrictions are not checked |
 | `road-cases.py roads.json --bbox W S E N --out DIR` | Builds trips that tempt an engine to break a rule: one-way streets, banned turns, unconnected roads | Cases follow one map, so rebuild them for each |
+| `legality-gate.py RESULTS --suite NAME=CASES` | Did one chosen router break an audited rule, and is the proof complete? [Details](#road-rule-gate) | That a route is legal |
 | `cartociudad-ledger.py REPORT --out ledger.json` | Builds a distance ledger from Spain's official road network. Sends public pins to `www.cartociudad.es` | True distance. It is a router too, and ignores one-way streets |
 | `export-contract.py REPORT` piped to `cargo run -p huber-geo --example check_routes W S E N SNAP` | Do real provider answers pass the Rust port's own checks and produce a quote? | A live adapter |
 | `compare-runs.py REPORT... [--ledger FILE]` | Latency, snaps, agreement between engines, and error against a ledger | Accuracy without a ledger. It prints `pending` |
@@ -75,6 +76,20 @@ Use repeated runs to verify equality of metrics, geometry, snap evidence and cod
 A ledger is JSON with a `references` list. Each entry has a fixture `id` and a `distance` in metres, a `duration` in seconds, or both. Every value needs `method`, `date`, `source` and `uncertainty`. Accepted distance methods are `odometer`, `gps_track`, `surveyed_path` and `independent_road_network`. The only accepted duration method is `timed_drive`. An engine's own output is refused.
 
 A fixture can carry a `network_reference`: points on named OSM ways that the route must pass or avoid. It is tied to one PBF digest and does not run against any other map.
+
+## Road-rule gate
+
+`legality-gate.py` decides whether the [real-road workflow](../../.github/workflows/geo-routing.yml) passes. It judges Valhalla only. OSRM and GraphHopper are printed beside it and never change the result.
+
+| Exit | Meaning |
+| --- | --- |
+| 1 | An audited Valhalla route used a banned turn, went against a one-way street, used a way closed to cars, took a ferry, or crossed a river with no bridge or tunnel |
+| 2 | The proof is missing, malformed or incomplete: a file is absent, a case never ran or has no route, repeats differ, a route was not audited or does not follow the map, or the map hash or [case counts](../../infra/geo-experimental/areas.json) differ |
+| 0 | Every expected case ran and no audited rule was broken |
+
+The workflow then reverses the same routes and requires exit 1, so a gate that stopped working also fails the run.
+
+**Passing does not make a route legal.** The audit reads the same OpenStreetMap file as the router, so an error in the map is invisible to it. It does not check restrictions through a middle road, timed or conditional rules, private roads, `permit` tags on ordinary streets, vehicle size, or anything that OpenStreetMap lacks.
 
 ## Results and reproducibility
 

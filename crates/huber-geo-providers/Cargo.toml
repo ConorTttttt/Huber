@@ -15,5 +15,5 @@ ureq = { version = "3.6.1", default-features = false }
 # compile trace logging out of the whole program, so no logger can turn it on.
 log = { version = "0.4", features = ["max_level_debug", "release_max_level_debug"] }
 
-# Its own workspace and lock until the integration owner adds it to the root members.
+# Its own workspace and lock on purpose. See ADR-018.
 [workspace]

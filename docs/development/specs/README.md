@@ -6,7 +6,7 @@ Branch from `main`, the authoritative application baseline. The [roadmap](../ROA
 
 | Specification | Goal | Progress and next step |
 |---|---|---|
-| [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Packages 1 to 4 merged. INT-02 and SEC-01 use the separate witness. Detection arrives with package 5 |
+| [AUTH-01](AUTH-01.md) | Detect a rolled-back booking store and stop | Packages 1 to 4 merged. INT-02 and SEC-01 use the separate witness. Detection arrives with package 5, [planned before WP4b](../NEXT_PACKAGES.md) |
 | [REL-01](REL-01.md) | Explain and reduce Holochain runtime errors | Package 1 merged. Package 2 merged. Faults, long run and release comparison not started |
 | [GEO-02](GEO-02.md) | Real roads, addresses and arrival estimates | Packages 1 to 4a merged. The adapters are not connected to the application. Valhalla and Photon chosen for experiments. [WP4b planned](../GEO02_WP04B_PLAN.md) |
 | [SEC-02](SEC-02.md) | Participants the Market operator cannot impersonate | Design, statement library and package 2c, signed ride commands, merged. Independent custody and recovery not started. **Blocks any independent participant**, see the [blocker register](../SECURITY_BLOCKERS.md) |

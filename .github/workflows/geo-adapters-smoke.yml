@@ -1,6 +1,5 @@
 # Real Valhalla and Photon on real Valencia data, called through the Rust adapters. Downloads a
-# 142 MB map and a 516 MB address file that their publishers later delete, so it is never a
-# required check.
+# 142 MB map and a 516 MB address file, so it is never a required check.
 name: GEO-02 adapter smoke test (manual)
 on:
   workflow_dispatch:
@@ -15,6 +14,7 @@ on:
       - infra/geo-experimental/setup.sh
 permissions:
   contents: read
+  actions: read # The kept copies of the data, if a publisher's file is gone.
 concurrency:
   group: geo-adapters-smoke-${{ github.ref }}
   cancel-in-progress: true
@@ -45,6 +45,8 @@ jobs:
           cargo build --locked --example smoke
           echo "SMOKE=$PWD/target/debug/examples/smoke" >> "$GITHUB_ENV"
       - name: Start Valhalla on the pinned map
+        env:
+          GH_TOKEN: ${{ github.token }}
         working-directory: infra/geo-experimental
         run: |
           ./setup.sh routing
@@ -78,7 +80,7 @@ jobs:
         run: |
           docker compose -f compose.experimental.yaml logs --no-color valhalla |
             sed -E 's/[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+//g' > "$RUNNER_TEMP/valhalla.log"  # Seconds look like latitudes.
-          jq -r '.from, .to | "\(.lat)", "\(.lon)"' "$RUNNER_TEMP/routes.jsonl" | sort -u > "$RUNNER_TEMP/points"
+          jq -r '.from, .to | "\(.lat)", "\(.lon)"' "$RUNNER_TEMP/routes.jsonl" | grep -E '\.[0-9]{4,}$' | sort -u > "$RUNNER_TEMP/points"  # 39.5 alone could be a duration.
           wc -l < "$RUNNER_TEMP/valhalla.log"
           if grep -q -F -f "$RUNNER_TEMP/points" "$RUNNER_TEMP/valhalla.log"; then echo "coordinates found"; exit 1; fi
 
@@ -103,6 +105,8 @@ jobs:
           cargo build --locked --example smoke
           echo "SMOKE=$PWD/target/debug/examples/smoke" >> "$GITHUB_ENV"
       - name: Import the pinned addresses and start Photon
+        env:
+          GH_TOKEN: ${{ github.token }}
         working-directory: infra/geo-experimental
         run: |
           ./setup.sh photon > "$RUNNER_TEMP/import.log" 2>&1 || { tail -30 "$RUNNER_TEMP/import.log"; exit 1; }

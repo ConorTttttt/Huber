@@ -1,11 +1,12 @@
-# huber-rt has its own workspace, so ci.yml does not cover it. Delete this file once
-# the crate is a member of the root workspace.
+# huber-rt has its own workspace, so ci.yml does not cover it. This is deliberate:
+# see docs/architecture/decisions/ADR-018-separate-cargo-workspaces.md.
 name: Realtime
 on:
   pull_request:
     paths: &paths
       - crates/huber-rt/**
       - .github/workflows/realtime.yml
+      - rust-toolchain.toml
   push:
     branches: [main]
     paths: *paths

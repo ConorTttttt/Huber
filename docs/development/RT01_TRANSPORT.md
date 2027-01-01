@@ -143,6 +143,6 @@ Unit tests of a model in one process. **Not tested:** a network, a relay, a phon
 - Every open, publish and read scans all rides to erase old frames. Fine for tests. A relay needs a timer or an ordered queue.
 - A phone whose wall clock is over 30 seconds fast sees every position as too old. That is safe but shows nothing, so a real app must detect it.
 - If both parties let their grants lapse for over 5 minutes, the transport forgets the sequence. The issuer must then raise the epoch.
-- The crate has its own workspace, lockfile and workflow while [#27](https://github.com/ConorTttttt/Huber/pull/27) is open. Joining the root later means one member line and deleting those files.
+- The crate has its own workspace, lockfile and workflow on purpose. Joining the root would silently stop its tests. See [ADR-018](../architecture/decisions/ADR-018-separate-cargo-workspaces.md).
 - **Rollback:** delete the crate, its workflow and these two pages. Nothing depends on them.
 - **Next:** independent review of the [encryption design](RT01_CRYPTO_HANDOFF.md).

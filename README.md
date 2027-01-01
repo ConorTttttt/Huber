@@ -13,8 +13,8 @@ Each mode is chosen by the URL. A mode never falls back to another: an unknown a
 | Simulation (default) | `/` | Browser mock | User interface only | Bun, Node |
 | Rust booking (INT-01) | `/?int01=<1-3>` | Rust Market, SQLite | Booking rules, exclusivity, recovery | + Rust |
 | Driver discovery (GEO-01) | `/?geo01=<1-5>` | Same Market | + H3 search and ranking of synthetic drivers | + Rust |
-| Signed agreements (INT-02) | `/?int02=<1-5>` | Same Market | + five Holochain conductors, two real signatures | + Linux x86-64, Python |
-| Isolated participants (SEC-01) | `/?sec01=<1-5>` | Same Market | + one container, vault and TLS identity per participant | + rootless Docker |
+| Signed agreements (INT-02) | `/?int02=<1-5>` | [Witness](docs/development/AUTH01_WITNESS.md), a separate process that checks signatures | + five Holochain conductors, two real signatures | + Linux x86-64, Python |
+| Isolated participants (SEC-01) | `/?sec01=<1-5>` | Same witness, in its own container | + one container, vault and TLS identity per participant | + rootless Docker |
 
 Actors 1, 4 and 5 drive. Actors 2 and 3 ride. INT-01 has actors 1 to 3 only.
 
@@ -76,7 +76,7 @@ Repeated conductor journeys and their report are in the [workload guide](docs/de
 ## Stop and clean up
 
 1. Stop the browser tabs and Vite, then the Market or launcher with Ctrl-C.
-2. For SEC-01: `docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market`.
+2. For SEC-01: `docker stop sec01-1 sec01-2 sec01-3 sec01-4 sec01-5 sec01-market sec01-witness`.
 3. Delete only the state you created: the `INT01_DB` file, or your `INT02_HOME` or `SEC01_HOME` directory. Those directories hold private keys. Deleting them permanently destroys those identities and vaults.
 4. Clear site data for `127.0.0.1:3000`.
 

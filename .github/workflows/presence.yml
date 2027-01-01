@@ -1,5 +1,5 @@
-# huber-presence has its own workspace, so ci.yml does not cover it. Delete this file once
-# the crate is a member of the root workspace.
+# huber-presence has its own workspace, so ci.yml does not cover it. This is deliberate:
+# see docs/architecture/decisions/ADR-018-separate-cargo-workspaces.md.
 name: Presence
 on:
   pull_request:
@@ -8,6 +8,8 @@ on:
       - crates/huber-core/**
       - crates/int01/src/lib.rs
       - .github/workflows/presence.yml
+      - Cargo.toml
+      - rust-toolchain.toml
   push:
     branches: [main]
     paths: *paths

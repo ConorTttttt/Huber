@@ -2,7 +2,13 @@
 
 Dated records of runs that support a claim, as the [research integration guide](../../research/RESEARCH_INTEGRATION.md#evidence-record-template) requires. Its [vocabulary](../../research/RESEARCH_INTEGRATION.md#evidence-vocabulary) defines "reported", "implemented" and "verified".
 
-There are no records here yet. Earlier results are in the implementation records in [docs/development](../), and they stay there.
+| Record | What it holds |
+|---|---|
+| [geo02-valencia-2026-12-31](geo02-valencia-2026-12-31/) | Three routers on 241 Valencia trips |
+| [geo02-package-a-2026-12-31](geo02-package-a-2026-12-31/) | Balanced routes and travel-time matrix |
+| [rel01-wp2](rel01-wp2/README.md) | 120-run Holochain workload reports |
+
+Other results are in the implementation records in [docs/development](../), and they stay there.
 
 ## When to add one
 

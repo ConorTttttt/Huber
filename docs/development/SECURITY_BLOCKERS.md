@@ -1,17 +1,17 @@
 # Security blocker register
 
-2026-12-31. Checked against the running code, not only the documents. Synthetic data on test machines. This is not a security audit.
+2026-12-31, checked again on 2027-01-01 for [stage 4](INTEGRATION_ROUND_2_STAGE_4.md) with no change of status. Checked against the running code, not only the documents. Synthetic data on test machines. This is not a security audit.
 
 **No independent participant, real person or real location may use Huber while B2, B3 or B4 is open.** They are acceptable only for today's single-host synthetic modes.
 
 | ID | Blocker | Status | Closed by |
 |---|---|---|---|
 | **B1** | Whoever runs the Market can act for a passenger or driver, because most ride commands carry no participant signature | **Fixed on `main` for the integrated synthetic command paths** (INT-02 and SEC-01), 2026-12-31, by [#41](https://github.com/ConorTttttt/Huber/pull/41) | SEC-02 package 2c with AUTH-01 package 4 |
-| **B2** | Restoring an older Market database is not detected and can fork booking history | **Open.** The witness signs its history but **does not** detect this. Participants keep no floor yet | AUTH-01 package 5: history floors held by participants |
+| **B2** | Restoring an older Market database is not detected and can fork booking history | **Open.** The witness signs its history but **does not** detect this. Participants keep no floor yet | AUTH-01 package 5: history floors held by participants. [Plan and limits](NEXT_PACKAGES.md#auth-01-package-5) |
 | **B3** | One host administrator can read every participant's keys. Containers on one host are not independent custody. The same administrator controls the witness | **Open** | SEC-02 package 2b on two hosts with separate administrators |
 | **B4** | A lost signing identity cannot be recovered, and a stuck ride has no authorised release | **Open.** Neither the recovery and adjudication policy nor its code exists | SEC-02 packages 4 and 5, after policy decisions |
-| **B5** | Every passenger receives exact driver coordinates before booking | Known. Synthetic places only | GEO-03 |
-| **B6** | R05B's live-tracking design has unresolved security gaps | Found in this review | [RT-01](specs/RT-01.md#required-before-each-step), before encryption code |
+| **B5** | Every passenger receives exact driver coordinates before booking | **Open.** Synthetic places only | GEO-03 |
+| **B6** | R05B's live-tracking design has unresolved security gaps | **Open.** Nothing is encrypted or connected | [RT-01](specs/RT-01.md#required-before-each-step), before encryption code |
 
 ## B1: unsigned ride commands
 
@@ -57,5 +57,8 @@
 - **The DNA hash depends on where it was built.** The same integrity source gives `uhC0k5iA…` on development machines and `uhC0k9sF…` on GitHub. Changing only Cargo's directory changed the compiled zome, because it contains file paths. Two parties who each build from source would join different networks. Distribute one built file for now. SEC-02's rule that participants run a reproducible build (ADR-015 in #28) needs path-independent builds first, and fixing that changes the DNA hash once.
 - A Market database does not record its city. See the [Valencia record](VALENCIA_GEOGRAPHY.md#the-paris-demo-in-25).
 - `Point`, `Presence` and `Candidate` in `crates/int01` print exact coordinates through `Debug`. Harmless for synthetic places. Remove before GEO-03 uses real positions.
+- The geospatial types in `crates/huber-geo` print positions and address labels through `Debug`. Nothing in the application uses them yet. Remove before WP4b.
+- A provider running another map or graph build under the same version is not detected. [Adapter limits](GEO02_WP04A_ADAPTERS.md#known-limits).
+- The map background loads from a third party, which can see the area a user views. Self-host tiles before any real address.
 - Presence sequence checks live in memory and are lost on restart.
 - #27 hashes whole tables on each commit and the whole history when opened. Correct, but it will slow down as history grows. [Measured in package 4](AUTH01_WITNESS.md#evidence).

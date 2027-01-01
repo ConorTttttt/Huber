@@ -8,7 +8,7 @@
 
 | Owner | Files | Must not |
 |---|---|---|
-| **AUTH-01** | `crates/huber-core`, `crates/int01`, `crates/huber-authority`, root `Cargo.toml` and `Cargo.lock`, `int02/bridge.mjs`, `int02/sec01/market.mjs`, `int02/sec01/fleet.sh`. With #41 also `int02/authority.mjs`, `int02/command.mjs`, `int02/witness.mjs`, `int02/sec01/witness.mjs`, `int02/sec01/link.mjs` and the coordinator's `author` function | Change v2 signed bytes |
+| **AUTH-01** | `crates/huber-core`, `crates/int01`, `crates/huber-authority`, root `Cargo.toml` and `Cargo.lock`, `int02/bridge.mjs`, `int02/sec01/market.mjs`, `int02/sec01/fleet.sh`. Also `int02/authority.mjs`, `int02/command.mjs`, `int02/witness.mjs`, `int02/sec01/witness.mjs`, `int02/sec01/link.mjs` and the coordinator's `author` function | Change v2 signed bytes |
 | **GEO-02 benchmark** | `infra/geo-experimental`, `tools/geo-benchmark`, `fixtures/geo-02`, `GEO02_R05_REVIEW.md`, ADR-005 evidence | Add a provider to the application |
 | **GEO-02 adapter** | `crates/huber-geo-providers`, behind the `huber-geo` traits | Edit the Market or select the provider |
 | **SEC-02** | Signed statement library `crates/huber-statements`, enrolment, SEC-02 documents, ADR-014, ADR-015 | Edit `crates/int01` without AUTH-01's agreement |
@@ -25,7 +25,8 @@ One owner may hold several rows. Two sessions must never hold the same row.
 
 | File | How to change it |
 |---|---|
-| Root `Cargo.toml`, `Cargo.lock` | AUTH-01 owns them. #27 has merged, so the separate crates can join the root workspace in one change: member lines and lock entries. Until then each keeps its own `[workspace]` table and lock |
+| Root `Cargo.toml`, `Cargo.lock` | AUTH-01 owns them. Three crates [stay outside on purpose](../architecture/decisions/ADR-018-separate-cargo-workspaces.md) |
+| Store schemas in `crates/int01` | AUTH-01 owns them. One open change at a time. [Format numbers](NEXT_PACKAGES.md#store-formats) |
 | `int02/participant.mjs`, `int02/sec01/agent.mjs`, `tests/int02.mjs`, `tests/sec01.mjs` | AUTH-01 and REL-01. Small edits in their own commit |
 | `.github/workflows/ci.yml` | Add a separate job or step. Do not reorder others |
 | `decisions/README.md` (ADR index) | **Never in a feature branch.** Reserve the number in the pull request description. The integration owner adds the row |
@@ -44,4 +45,4 @@ The second pull request to merge resolves a conflict, by merging `main`. Do not 
 
 ## ADR numbers
 
-001 to 017 are on `main`. The next free number is **018**. Claim it by naming it in a draft pull request.
+001 to 018 are taken and [#45](https://github.com/ConorTttttt/Huber/pull/45) reserves 019. The next free number is **020**. Claim it by naming it in a draft pull request.
