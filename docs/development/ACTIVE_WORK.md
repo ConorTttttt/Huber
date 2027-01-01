@@ -1,19 +1,19 @@
 # Active work register
 
-**Snapshot: 2026-12-31, evening**, `main` after #41 and #30. GitHub is current and this page is not: refresh before relying on it.
+**Snapshot: 2026-12-31, evening**, `main` after #42, #31 and #38. GitHub is current and this page is not: refresh before relying on it.
 
-**On `main` now:** AUTH-01 packages 1 to 4 with SEC-02 package 2c, REL-01 packages 1 and 2, SEC-02 design and statement library, GEO-02 contract and harness, and synthetic first packages for GEO-03 and RT-01. **No milestone is complete.** INT-02 and SEC-01 now use the witness, signed history and command signatures. The GEO-03 and RT-01 crates are **not connected to a running mode**.
+**On `main` now:** AUTH-01 packages 1 to 4 with SEC-02 package 2c, REL-01 packages 1 and 2, SEC-02 design and statement library, GEO-02 packages 1 to 4a: contract, harness, real Valencia measurements, and Valhalla and Photon adapters. Also synthetic first packages for GEO-03 and RT-01. **No milestone is complete.** INT-02 and SEC-01 now use the witness, signed history and command signatures. The provider adapters and the GEO-03 and RT-01 crates are **not connected to a running mode**.
 
 Merged on 2026-12-31 in the evening: [#21](https://github.com/ConorTttttt/Huber/pull/21), [#25](https://github.com/ConorTttttt/Huber/pull/25), [#27](https://github.com/ConorTttttt/Huber/pull/27), [#28](https://github.com/ConorTttttt/Huber/pull/28), [#29](https://github.com/ConorTttttt/Huber/pull/29), [#32](https://github.com/ConorTttttt/Huber/pull/32), [#33](https://github.com/ConorTttttt/Huber/pull/33), [#34](https://github.com/ConorTttttt/Huber/pull/34), [#35](https://github.com/ConorTttttt/Huber/pull/35), [#37](https://github.com/ConorTttttt/Huber/pull/37), [#39](https://github.com/ConorTttttt/Huber/pull/39), [#40](https://github.com/ConorTttttt/Huber/pull/40).
 
 **[Integration round 2, stage 2](INTEGRATION_ROUND_2_STAGE_2.md) is finished:** [#41](https://github.com/ConorTttttt/Huber/pull/41) and [#30](https://github.com/ConorTttttt/Huber/pull/30) are merged, with the review, tests and remaining vulnerabilities on that page. `crates/int01` and `int02/` are open for new packages again. **INT-02 and SEC-01 need fresh state.** See [migration and rollback](AUTH01_WITNESS.md#migration).
 
+**[Stage 3](INTEGRATION_ROUND_2_STAGE_3.md) is finished:** [#42](https://github.com/ConorTttttt/Huber/pull/42), [#31](https://github.com/ConorTttttt/Huber/pull/31) and [#38](https://github.com/ConorTttttt/Huber/pull/38) are merged. Next is stage 4, a check of the whole baseline.
+
 ## Open work
 
 | PR | Work package | Branch | State |
 |---|---|---|---|
-| [#31](https://github.com/ConorTttttt/Huber/pull/31) | GEO-02 package 3: provider benchmark in Valencia. Touches `tools/geo-benchmark`, `infra/geo-experimental`, `fixtures/geo-02` | `claude/project-thread-7tzj8i` | Ready, waiting for the maintainer's approval to merge. Records ADR-005 as accepted for experiments only |
-| [#38](https://github.com/ConorTttttt/Huber/pull/38) | GEO-02 package 4a: Valhalla and Photon adapters. Touches `crates/huber-geo-providers` and `crates/huber-geo` | See the pull request | **Blocked** by #31 |
 | [#36](https://github.com/ConorTttttt/Huber/pull/36) | RT-01 transport comparison lab, in `experiments/rt01-transport` | See the pull request | **Not for merge.** MoQ is deferred, and RT-01 starts with a WebSocket relay |
 
 - [#13](https://github.com/ConorTttttt/Huber/pull/13) is closed as **superseded**. Its useful corrections are on `main`, and its ownership table is replaced. It conflicts with `main`.
@@ -39,7 +39,7 @@ The [work ownership table](WORK_OWNERSHIP.md) lists files, owners and how to cha
 
 | Evidence | State |
 |---|---|
-| Provider comparison on real roads | Three routers measured on 241 Valencia trips in #31. Valhalla and Photon chosen for experiments only |
+| Provider comparison on real roads | Three routers measured on 241 Valencia trips in #31, and repeated in stage 3 with the same answers. Valhalla and Photon chosen for experiments only |
 | Independent road distances and timed drives | One official source tried in #31 and not good enough to judge accuracy. No drives. No distance or arrival-time accuracy can be claimed |
 | Address search in Valencia | Photon passed 25 of 26 lookups in #31. No official address list was compared |
 | Physical phone of any kind | None |
@@ -50,7 +50,7 @@ The [work ownership table](WORK_OWNERSHIP.md) lists files, owners and how to cha
 
 | Decision | Blocks |
 |---|---|
-| Merge #31, then #38 | GEO-02 package 4b |
+| Final fare rule: cheapest route within 15% of the fastest (recommended), or shortest with a cap | GEO-02 package 4b |
 | **License.** The repository has none | Any release or outside contribution |
 | 12 open policy decisions in #28 | SEC-02 packages 4 and 5 |
 | R05B's six open policy questions, and its other proposed changes to ADR-003 and ADR-006 | GEO-03 and RT-01 beyond synthetic work |
@@ -61,8 +61,7 @@ The [work ownership table](WORK_OWNERSHIP.md) lists files, owners and how to cha
 | Package | Waits for |
 |---|---|
 | AUTH-01 package 5: detect a restored database | Nothing. Ready to start |
-| GEO-02 package 3b: real Valencia routing run | Done in #31, not merged |
-| GEO-02 package 4b: Market endpoints | #38 merged. The Valencia default also needs the database to record its city |
+| GEO-02 package 4b: [quotes and endpoints](GEO02_WP04B_PLAN.md) | Approval to start, and the fare rule. The Valencia default also needs both booking stores to record their city |
 | RT-01 package 2: encryption | A reviewed design |
 | REL-01 package 3: faults | Nothing. Ready to start |
 

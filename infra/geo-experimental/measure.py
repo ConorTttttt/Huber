@@ -99,6 +99,14 @@ def benchmark(service, meta, out, name, *extra, fixtures=FIXTURES):
     return json.loads(report.read_text())
 
 
+def without_times(log):
+    """Drop fractional clock times. The seconds of 23:20:39.512 look like the latitude 39.5.
+
+    A number with its own decimal point after the comma, as in 23:20:39,39.5, is not a fraction.
+    """
+    return re.sub(r"\d{2}:\d{2}:\d{2}[.,]\d+(?![\d]|\.\d)", "", log)
+
+
 def coordinates_in_logs(identifier):
     """Whether the engine wrote a benchmark latitude or a word from a search to its log."""
     logs = run("docker", "logs", identifier)
@@ -106,7 +114,8 @@ def coordinates_in_logs(identifier):
     anchors = {str(json.loads(line)["params"]["from"][1]) for line in cases}
     lookups = json.loads((FIXTURES / "geocoding-lookups.json").read_text())
     anchors |= {case["text"].split()[0] for case in lookups["search"] if "near" in case}
-    return any(anchor in logs.stdout + logs.stderr for anchor in anchors)
+    text = without_times(logs.stdout + logs.stderr)
+    return any(anchor in text for anchor in anchors)
 
 
 def outage(service, meta, out, fixtures, name):
@@ -205,7 +214,9 @@ def main():
     summary, failed = {"area": AREA, "host_cpus": os.cpu_count(), "results": []}, False
     for service in args.services:
         try:
-            summary["results"].append(measure(service, state, args.out, args.runs, args.legality))
+            result = measure(service, state, args.out, args.runs, args.legality)
+            summary["results"].append(result)
+            failed |= result["coordinates_in_logs"]
         except (RuntimeError, OSError, KeyError, ValueError) as error:
             failed = True
             summary["results"].append({"service": service, "status": "NOT MEASURED", "reason": str(error)})

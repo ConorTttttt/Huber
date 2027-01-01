@@ -12,6 +12,8 @@ import zlib
 from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
@@ -505,6 +507,40 @@ class LandmarkNames(unittest.TestCase):
         self.assertEqual(names.find(self.LIST, "CITY OF ARTS"), ["arts"])
         for other in ("port", "Port Street", "Calle Mayor", ""):
             self.assertEqual(names.find(self.LIST, other), [])
+
+
+class LogCheckTests(unittest.TestCase):
+    """measure.py's search for trip positions in an engine's log."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location(
+            "measure", HERE.parents[1] / "infra" / "geo-experimental" / "measure.py")
+        self.measure = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.measure)
+
+    def found(self, log):
+        self.measure.run = lambda *_: SimpleNamespace(stdout=log, stderr="")
+        return self.measure.coordinates_in_logs("container")
+
+    def test_a_clock_time_is_not_a_latitude_but_a_latitude_is_found(self):
+        # A benchmark pin is at latitude 39.5.
+        self.assertFalse(self.found("2026/12/31 23:20:39.512345 [ANALYTICS] POST /route\n"))
+        self.assertTrue(self.found('2026/12/31 23:20:01.000001 {"lat":39.5,"lon":-0.35222}\n'))
+
+    def test_a_position_touching_a_clock_time_is_kept(self):
+        for log in ("23:20:39.512,39.5,-0.35222", "23:20:39,39.5,-0.35222", "23:20:39.512 39.5"):
+            with self.subTest(log):
+                self.assertTrue(self.found(log))
+
+    def test_a_finding_fails_the_run(self):
+        self.measure.run = lambda *_: SimpleNamespace(stdout=json.dumps({"services": {"photon": {
+            "volumes": [{"target": "/jars", "source": "/state/jars"}]}}}), stderr="")
+        for leaked in (False, True):
+            self.measure.measure = lambda *_, leaked=leaked: {"coordinates_in_logs": leaked}
+            with self.subTest(leaked), tempfile.TemporaryDirectory() as out, \
+                    patch.object(sys, "argv", ["measure.py", "valhalla", "--out", out]), \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(self.measure.main(), int(leaked))
 
 
 if __name__ == "__main__":
