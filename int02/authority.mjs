@@ -69,9 +69,40 @@ function unwrap(reply) {
 }
 
 /// The Market's three paths as witness operations. `rpc` delivers one request and its reply.
+/// With `ask`, a participant's nonce and floor, the reply is the witness's own evidence for
+/// floor.mjs to check. Without it, a plain result that proves nothing.
 export function front(rpc) {
-  return async function market(path, signed) {
+  /// Heads after one sequence, up to and including another.
+  async function links(after, through) {
+    const heads = [];
+    while (after !== null && after < through) {
+      const page = unwrap(await rpc({ op: "links", after, through }));
+      if (!page.length) break;
+      heads.push(...page);
+      after += page.length;
+    }
+    return heads;
+  }
+  async function evidence(id, ask) {
+    const reply = await rpc({ op: "outcome", id, nonce: ask.nonce });
+    if (reply.refused === "Unknown") return { refusal: "Unknown" };
+    const { evidence, through } = unwrap(reply);
+    const { sequence } = JSON.parse(evidence.receipt.head.head);
+    evidence.links.push(
+      ...(await links(sequence + evidence.links.length, through)),
+    );
+    return { evidence, links: await links(ask.after, sequence - 1) };
+  }
+  return async function market(path, signed, ask) {
     const [kind, id, pickup] = path.split("/");
+    if (kind === "status" && ask) {
+      const { nonce, after } = ask;
+      const actor = Number(id);
+      const proof = unwrap(await rpc({ op: "status", actor, pickup, nonce }));
+      const { sequence } = JSON.parse(proof.head);
+      return { proof, links: await links(after, sequence - 1) };
+    }
+    if (kind === "outcome" && ask) return evidence(id, ask);
     if (kind === "status")
       return unwrap(await rpc({ op: "status", actor: Number(id), pickup }));
     if (kind === "outcome") {
@@ -105,9 +136,13 @@ export function front(rpc) {
         Conflict: "Conflict",
         Malformed: "Invalid",
       }[reply.refused];
+      if (error && error !== "Suspended" && ask) return { refusal: error };
       if (error && error !== "Suspended")
         return { version: 1, event: "Outcome", id: submission.id, error };
-      return JSON.parse(unwrap(reply).outcome.result);
+      const receipt = unwrap(reply);
+      // A receipt is as old as its command. Only evidence shows the history it is part of.
+      if (ask) return evidence(submission.id, ask);
+      return JSON.parse(receipt.outcome.result);
     }
     throw Error("Witness busy");
   };

@@ -29,7 +29,8 @@ run() {
  elif [[ $name == witness ]]; then
  flags+=(-v "$(realpath ../target/debug/int01):/app/target/debug/int01:ro")
  else
- flags+=(-v "$pythonhome:$pythonhome:ro" -v "$VIRTUAL_ENV:/venv:ro" -e SEC01_SLOT="$name" -e INT02_HOME=/state)
+ flags+=(-v "$pythonhome:$pythonhome:ro" -v "$VIRTUAL_ENV:/venv:ro" -e SEC01_SLOT="$name" -e INT02_HOME=/state
+ -v "$(realpath ../target/debug/huber-floor):/app/target/debug/huber-floor:ro")
  fi
  docker run "${flags[@]}" "$@"
 }

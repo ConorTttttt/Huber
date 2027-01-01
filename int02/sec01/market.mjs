@@ -20,7 +20,8 @@ const roster = [1, 2, 3, 4, 5].map((slot) => {
   };
 });
 if (new Set(roster.map((e) => e.fingerprint)).size !== 5) deny();
-function handle(peer, { slot, market: number, agent, path, command: signed }) {
+function handle(peer, input) {
+  const { slot, market: number, agent, path, command: signed, ask } = input;
   const device = roster.find((e) => e.fingerprint === peer.fingerprint256);
   if (
     !device ||
@@ -35,6 +36,15 @@ function handle(peer, { slot, market: number, agent, path, command: signed }) {
     approved.market !== number ||
     approved.cert !== device.cert ||
     approved.agent !== agent
+  )
+    deny();
+  // The witness's evidence passes through unread. The participant checks it.
+  const { nonce, after } = ask ?? {};
+  if (
+    path !== "check" &&
+    (typeof nonce !== "string" ||
+      !/^[0-9a-f]{64}$/.test(nonce) ||
+      !(after === null || (Number.isSafeInteger(after) && after >= 0)))
   )
     deny();
   // The witness refuses a suspended participant.
@@ -59,7 +69,7 @@ function handle(peer, { slot, market: number, agent, path, command: signed }) {
     )
   )
     deny();
-  return market(path, signed);
+  return market(path, signed, { nonce, after });
 }
 let queue = Promise.resolve();
 createServer(
