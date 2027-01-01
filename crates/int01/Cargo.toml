@@ -3,6 +3,7 @@ name = "int01"
 version.workspace = true
 edition = "2024"
 publish = false
+default-run = "int01"
 
 [dependencies]
 huber-core = { path = "../huber-core" }

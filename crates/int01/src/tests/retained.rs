@@ -17,6 +17,8 @@ use std::{
     time::Duration,
 };
 
+mod floors;
+
 const EPOCH: u64 = 7;
 fn nonce(n: u8) -> String {
     hex::encode([n; 32])

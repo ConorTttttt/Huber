@@ -279,3 +279,37 @@ fn receipt_and_evidence_bind_the_requested_outcome() {
         Err(Invalid::Signature)
     );
 }
+
+// Signed with node:crypto over the line written out in AUTH01_FLOORS.md.
+#[test]
+fn independent_status_vector() {
+    let marketplace = "33".repeat(32);
+    let view = r#"{"version":1}"#;
+    let s = status::SignedStatus::seal(
+        head().encode(),
+        &marketplace,
+        2,
+        view.into(),
+        &nonce(),
+        &key(7),
+    );
+    assert_eq!(
+        s.signature,
+        "18439530bd9cd9a9274317e32e76ccf010ace211a68aecda3819376b925b53da99a10e4c28dc80d3e1e4940330327bc17dc92365f07de77c01b3892d09dbcb0c"
+    );
+    let a = s.verify(&trust(), &marketplace, 2, &nonce()).unwrap();
+    let pin = floor::Pin {
+        marketplace,
+        market: 1,
+        epoch: 7,
+        key_version: 1,
+        key: hex::encode(trust().key.to_bytes()),
+    };
+    assert_eq!(a.verify(&pin), Ok(head()));
+    // A kept head must be the one its signed line names.
+    let moved = floor::Attested {
+        head: next(&head()).encode(),
+        ..a
+    };
+    assert_eq!(moved.verify(&pin), Err(Invalid::Malformed));
+}

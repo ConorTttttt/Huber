@@ -28,9 +28,17 @@ const contents = (root) =>
     .sort()
     .map((path) => [path, readFileSync(path, "utf8")]);
 
-test("INT-02 refuses an older directory before starting a conductor", () => {
+for (const [name, files, reason] of [
+  ["an older directory", { "market.sqlite": "bookings" }, /Use fresh state/],
+  [
+    "a directory that lost a history floor",
+    { founding: "{}", "2/floor.json": "{}" },
+    /Missing history floor/,
+  ],
+])
+test(`INT-02 refuses ${name} before starting a conductor`, () => {
   const root = old({
-    "market.sqlite": "bookings",
+    ...files,
     authority: "01".repeat(32),
     network: "02".repeat(32),
     "1/ks": "key",
@@ -48,7 +56,7 @@ test("INT-02 refuses an older directory before starting a conductor", () => {
     timeout: 20000,
   });
   assert.equal(r.status, 3);
-  assert.match(r.stderr, /Use fresh state/);
+  assert.match(r.stderr, reason);
   assert.deepEqual(contents(root), before);
 });
 

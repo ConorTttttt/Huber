@@ -108,7 +108,9 @@ const reject = () => {
   throw Object.assign(Error("Rejected"), { status: 403 });
 };
 function summary(result, id) {
-  return { version: 1, event: result.event, id, error: result.error };
+  // Nobody signs a refusal. The witness may hold this command, or be given it later.
+  const { event, error, unproven } = result;
+  return { version: 1, event, id, error, unproven };
 }
 export async function request(
   agent,

@@ -13,13 +13,18 @@ const device = credential("slot" + slot);
 const { Agent, network, cleanup, metrics, canaries, cleanLogs } =
   await import("../runtime.mjs");
 const { request } = await import("../participant.mjs");
+const { Floor, proven } = await import("../floor.mjs");
 const agent = new Agent("cell");
 agent.trust = trust;
+// Kept outside the cell, so a vault backup or rotation never carries or lowers it.
+const floor = new Floor("/state/floor.json", trust);
+if (!existsSync("/state/public") && !floor.exists) floor.create();
+floor.show();
 const sessions = new Sessions(slot);
 const reset = () => publish("pair", sessions.reset());
 const marker = "SEC01-place-" + slot + "-synthetic";
 canaries.push(marker);
-async function market(path, command) {
+async function market(path, command, ask) {
   return new Promise((resolve, reject) => {
     const req = https(
       {
@@ -54,7 +59,7 @@ async function market(path, command) {
     req.setTimeout(6000, () => req.destroy(Error("Timeout")));
     req.on("error", reject);
     req.end(
-      JSON.stringify({ slot, market: 1, agent: agent.raw, path, command }),
+      JSON.stringify({ slot, market: 1, agent: agent.raw, path, command, ask }),
     );
   });
 }
@@ -91,10 +96,10 @@ async function serve(req, res) {
         slot,
         path,
         raw,
-        async (p, c) => {
+        proven(floor, slot, async (p, c, ask) => {
           guard();
-          return market(p, c);
-        },
+          return market(p, c, ask);
+        }),
         guard,
       );
       guard();
@@ -103,6 +108,7 @@ async function serve(req, res) {
     queue = job.catch(() => {});
     res.end(JSON.stringify(await job));
   } catch (e) {
+    if (e.conflict) console.error("History conflict", e.message);
     res.writeHead(e.status === 403 ? 403 : 503).end();
   }
 }
