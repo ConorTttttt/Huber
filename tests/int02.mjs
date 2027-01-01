@@ -1,7 +1,7 @@
 // Run from int02/ with a fresh, private INT02_HOME, Vite and real release binaries.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { copyFileSync, readFileSync, existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import {
   agents,
@@ -181,6 +181,7 @@ try {
   );
   console.log("PASS live rejection, partial storage, duplicate marker");
   await stopMarket();
+  copyFileSync(root + "/witness.sqlite", root + "/older.sqlite");
   await see(d, "Agent or Market unavailable · Recovery pending");
   const recovery = performance.now();
   await startMarket();
@@ -303,6 +304,28 @@ try {
         assert.ok(!readFileSync(a.dir + "/private.db").includes(marker));
     }
   }
+  // The witness's host restores a copy from before the agreement was established. Its
+  // signatures are all genuine. Both people keep a floor, so neither is shown that history.
+  await stopMarket();
+  copyFileSync(root + "/witness.sqlite", root + "/newest.sqlite");
+  copyFileSync(root + "/older.sqlite", root + "/witness.sqlite");
+  await startMarket();
+  assert.notEqual((await trip()).phase, "Completed");
+  for (const [id, current] of [
+    [2, p],
+    [4, d],
+  ]) {
+    await see(current, "Agent or Market unavailable · Recovery pending");
+    await until(
+      async () => existsSync(agents.get(id).dir + "/floor.json.conflict"),
+      "Rollback not detected",
+    );
+  }
+  await stopMarket();
+  copyFileSync(root + "/newest.sqlite", root + "/witness.sqlite");
+  await startMarket();
+  for (const current of [d, p]) await see(current, "Completed · Unpaid");
+  console.log("PASS restored witness refused by both participants' floors");
   assert.ok(cleanLogs());
   console.log(
     "PASS unpaid, restart, privacy snapshots",
