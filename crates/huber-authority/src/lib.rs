@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{error::Error, fmt};
 
+pub mod floor;
+pub mod status;
+
 pub const DOMAIN: &str = "huber.head";
 pub const VERSION: u8 = 1;
 const OUTCOME: &str = "huber.outcome";

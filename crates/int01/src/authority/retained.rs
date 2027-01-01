@@ -10,7 +10,7 @@ use crate::{Result, Service, attach, journal, stage};
 use ed25519_dalek::SigningKey;
 use huber_authority::{
     Evidence, FreshHead, Head, Outcome, Receipt, Refusal, RetainedAuthority, SignedHead,
-    Submission, Trust, authorship, digest as sha256, genesis, is_nonce,
+    Submission, Trust, authorship, digest as sha256, genesis, is_nonce, status::SignedStatus,
 };
 use huber_statements::{
     Binding, CommandAuthorship, Genesis, Hex, Invalid, Marketplace, RideCommand, Role, Roster,
@@ -164,6 +164,7 @@ pub(crate) struct Retained {
     registry: Arc<Registry>,
     key: Key,
     trust: Trust,
+    marketplace: String,
     /// The authority's own clock in seconds. Callers never supply the time.
     clock: Box<dyn Fn() -> u64 + Send>,
 }
@@ -280,6 +281,7 @@ impl Retained {
             registry,
             key,
             trust,
+            marketplace: law.market.id().to_string(),
             clock,
         })
     }
@@ -308,13 +310,36 @@ impl Retained {
     /// One participant's view. The front end vouches for who is asking, so this can disclose and
     /// extend an existing shift, but never moves a ride for anyone.
     pub(crate) fn status(&mut self, actor: u64, pickup: Option<&str>) -> Reply<Value> {
+        self.view(actor, pickup).map(|(_, view)| view)
+    }
+
+    /// The same view, signed for one participant's nonce over the head it describes.
+    pub(crate) fn attest(
+        &mut self,
+        actor: u64,
+        pickup: Option<&str>,
+        nonce: &str,
+    ) -> Reply<SignedStatus> {
+        if !is_nonce(nonce) {
+            return Err(Refusal::Malformed);
+        }
+        let (head, view) = self.view(actor, pickup)?;
+        Ok(SignedStatus::seal(
+            head.head,
+            &self.marketplace,
+            actor,
+            view.to_string(),
+            nonce,
+            &self.key.signer,
+        ))
+    }
+
+    fn view(&mut self, actor: u64, pickup: Option<&str>) -> Reply<(SignedHead, Value)> {
         if !(1..=5).contains(&actor) {
             return Err(Refusal::Malformed);
         }
-        let state = self
-            .write(Step::Advance(Some(actor)))
-            .map_err(refusal)?
-            .state;
+        let Written { head, state, .. } =
+            self.write(Step::Advance(Some(actor))).map_err(refusal)?;
         if state.suspended.contains(&actor) {
             return Err(Refusal::Rejected("Suspended".into()));
         }
@@ -323,7 +348,7 @@ impl Retained {
             view["candidates"] = json!(state.nearby(pickup));
             view["pickup"] = json!(pickup);
         }
-        Ok(view)
+        Ok((head, view))
     }
 
     /// Up to [`PAGE`] canonical heads after one sequence, for evidence that was cut short.

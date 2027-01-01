@@ -53,6 +53,8 @@ enum Request {
     Status {
         actor: u64,
         pickup: Option<String>,
+        /// Present to have the view signed for the participant who chose it.
+        nonce: Option<String>,
     },
     /// From this process's own host only.
     Standing {
@@ -77,7 +79,12 @@ fn answer(db: &mut Retained, line: &str) -> std::result::Result<Value, Refusal> 
                 json!({"evidence":evidence,"through":through})
             }
             Request::Links { after, through } => json!(db.links(after, through)?),
-            Request::Status { actor, pickup } => db.status(actor, pickup.as_deref())?,
+            Request::Status {
+                actor,
+                pickup,
+                nonce: Some(nonce),
+            } => json!(db.attest(actor, pickup.as_deref(), &nonce)?),
+            Request::Status { actor, pickup, .. } => db.status(actor, pickup.as_deref())?,
             Request::Standing { suspended } => json!(db.standing(&suspended)?),
         },
     )
