@@ -51,5 +51,7 @@ export const SCENARIOS = {
   privacy: { long: true, ...fast, seconds: 12, capture: true, logs: true, transports: ["ws", "peerkit-relay", "peerkit-direct"] },
   // One hour. Grants last five minutes and are renewed. Run with --only.
   "hour-3s": { long: true, seconds: 3600, renew: true },
+  // Longer than the 15 minutes that PeerKit keeps an address record.
+  "passenger-frozen-17min": { long: true, seconds: 1090, renew: true, acts: [[10, "freeze", P], [1030, "thaw", P]] },
   "hour-frozen-reader": { long: true, seconds: 3600, renew: true, acts: [[60, "freeze", P], [3540, "thaw", P]] },
 };

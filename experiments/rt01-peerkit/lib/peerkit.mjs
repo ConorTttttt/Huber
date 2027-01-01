@@ -92,11 +92,27 @@ export function peerkitPublish(node, slot, { issuer, revocations, ride, paced, o
   });
 }
 
+// PeerKit forgets an address record after 15 minutes, and a relay repeats its records only to a new
+// connection. After a long freeze the old relay connection still counts as connected, so without
+// this step the passenger would never find the driver again.
+const missingSince = new WeakMap();
+async function dropRelayIfLost(node) {
+  const since = missingSince.get(node) ?? Date.now();
+  missingSince.set(node, since);
+  if (Date.now() - since < 3_000) return;
+  missingSince.delete(node);
+  for (const p of node.transport.getConnectedPeers()) await node.transport.disconnect(p).catch(() => {});
+}
+
 /** One connection of the passenger. Resolves when it ends. */
 export async function peerkitSubscribe(node, driverAgent, credentials, { onUp, onFrame, direct }) {
   const info = node.agentStore.get(driverAgent);
   const addresses = (info?.addresses ?? []).filter((a) => direct || !a.includes("/webrtc/p2p/"));
-  if (!addresses.length) throw Object.assign(new Error(), { code: "NoAddress" });
+  if (!addresses.length) {
+    await dropRelayIfLost(node);
+    throw Object.assign(new Error(), { code: "NoAddress" });
+  }
+  missingSince.delete(node);
   const peer = peerIdOf(addresses[0]);
   // A dead connection still counts as connected, so always start from a new one.
   if (node.transport.isConnected(peer)) await node.transport.disconnect(peer).catch(() => {});

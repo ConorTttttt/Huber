@@ -12,7 +12,7 @@ PeerKit did carry Huber's encrypted positions correctly, through its relay and d
 2. **No route into native Kotlin or Swift apps.** The only mobile package is for React Native, and its README says foreground only. Driver tracking is mostly background work.
 3. **The relay is not ready to operate.** Its safety limits are switched off ([issue 23](https://github.com/holochain/peerkit/issues/23) is open), one relay served 15 of 20 drivers, and its identity changes at every restart. Recovery from a restart took about 12 s, against 1 s for WebSocket, and needed help that PeerKit does not provide.
 4. **It removes none of Huber's own work.** Grants, ride binding, revocation, pacing, freshness and encryption were all written outside PeerKit.
-5. **Cost.** About 20 times the bytes and 2.5 times the memory at one position every 3 s, plus an open licence question.
+5. **Cost.** About 12 times the bytes over an hour and 2.5 times the peak memory at one position every 3 s, plus an open licence question.
 
 PeerKit was better in three ways: the relay never sees ride or participant keys, a revocation during a disconnection let no frame through, and a direct connection survived a relay restart.
 

@@ -1,6 +1,6 @@
 # Results
 
-1 January 2027, one 4-core Linux VM, Node 22.24.0, PeerKit `42b2152`. Three runs per case, shown as lowest to highest. Raw rows: [matrix.json](results/matrix.json), [privacy.json](results/privacy.json), [probes.jsonl](results/probes.jsonl).
+1 January 2027, one 4-core Linux VM, Node 22.24.0, PeerKit `42b2152`. Three runs per case, shown as lowest to highest. Raw rows: [matrix.json](results/matrix.json), [hour.json](results/hour.json), [privacy.json](results/privacy.json), [probes.jsonl](results/probes.jsonl).
 
 **What kind of evidence this is.** Real processes, real sockets and real packet filters between separate network namespaces, with synthetic positions. It is not a mobile network, not a phone, and not the Internet. This kernel has no `netem`, so no latency or jitter was added. The WebSocket baseline has no TLS. Memory and CPU are for Node.js and say nothing about a Rust relay or a phone.
 
@@ -18,10 +18,11 @@ Transports: **WS** is a paced WebSocket relay. **PK relay** is PeerKit through i
 | Fresh again after the driver's app is killed and restarted | 0.1 s | **6.1 to 6.3 s** | 6.2 to 6.4 s |
 | Passenger with UDP blocked | Unaffected | **Nothing received** | **Nothing received** |
 | 20 rides on one relay | 20 of 20 | **15 of 20** | Not run |
-| Bytes per minute at the relay host, one every 3 s: driver side / passenger side | 10 / 14 KB | 220 / 271 KB | 259 / 311 KB |
+| Bytes per minute in a 30 s run, with connection set-up: driver side / passenger side | 10 / 14 KB | 220 / 271 KB | 259 / 311 KB |
 | Peak memory per process: relay / driver / passenger | 58 to 66 / 56 to 58 / 54 to 56 MB | 147 to 151 / 144 to 147 / 144 to 147 MB | 142 to 155 / 147 to 154 / 143 to 152 MB |
-| Relay CPU per minute of tracking | 40 to 80 ms | 680 to 700 ms | 560 to 620 ms |
+| Relay CPU per minute in the same run | 40 to 80 ms | 680 to 700 ms | 560 to 620 ms |
 
+- Over an hour PeerKit used about 12 times the bytes of WebSocket, see [below](#one-hour). Short runs look worse because they include set-up.
 - Age on screen at a 3-second rate is set by the rate. No transport improves it.
 - The connection time includes a fixed 500 ms retry in this adapter, which waits for PeerKit to spread the driver's address.
 - In this lab the relay host also routes the direct path, so "direct" bytes are bytes on the phone's link, not relay load.
@@ -60,7 +61,7 @@ Also run: 10% packet loss with an update every 200 ms. p95 age was 0.4 to 0.5 s 
 
 Grant renewal every 15 s left a gap of 0.6 to 0.9 s on every transport, because this experiment reconnects to renew.
 
-**Lost and duplicated frames.** No transport duplicated a frame. None was lost on an open connection without pacing. With pacing, older frames are skipped on purpose.
+**Lost and duplicated frames.** No transport duplicated a frame within a connection. A new connection repeats the newest frame, and the receiver refuses the repeat. None was lost on an open connection without pacing. With pacing, older frames are skipped on purpose.
 
 **Invariants in every run.** No frame of 30 s or older was shown. Nothing was shown after the passenger knew of a revocation. No frame crossed rides. The experiment holds no booking code, so no update can change a booking. Adapters only ever received sealed frames, and no log line held a position.
 
@@ -88,11 +89,34 @@ In the flood, unpaced PeerKit's relay used 185 to 192 MB and carried up to 164 M
 | Latest value only, with pacing | `Slot` and `serve` in `lib/link.mjs` |
 | Noticing a dead connection | `serve` and `consume` in `lib/link.mjs`, 10 s of silence |
 | Reconnecting to a relay, and finding its new address | `keepRelay` in [`lib/peerkit.mjs`](lib/peerkit.mjs) |
+| Finding the driver again after PeerKit forgot its address | `dropRelayIfLost` in `lib/peerkit.mjs` |
 | Freshness limit, order, duplicates, encryption | `huber-rt`, repeated in [`lib/rt01.mjs`](lib/rt01.mjs) |
 
 ## One hour
 
-**Running when this was first committed. Numbers follow in the next commit.**
+One run per case, one position every 3 s, grants of 5 minutes renewed 11 times.
+
+| | WS | PK relay | PK direct |
+|---|---|---|---|
+| Positions shown | 1,200 | 1,200 | 1,200 |
+| Age on screen: p50 / p95 / max | 1.7 / 2.9 / 3.0 s | 1.3 / 2.6 / 3.3 s | 1.5 / 2.7 / 3.5 s |
+| Longest gap | 3.5 s | 3.5 s | 3.6 s |
+| Bytes per minute, each side | 11 KB | 137 KB | 145 KB |
+| Relay memory: after 1 minute / at the end / peak | 57 / 59 / 59 MB | 107 / 123 / 146 MB | 105 / 122 / 145 MB |
+| Relay CPU per minute | 15 ms | 278 ms | 209 ms |
+
+PeerKit's three processes each grew by 10 to 21 MB between the first minute and the end, and stayed below their start-up peak. One hour cannot tell slow growth from late garbage collection. WebSocket grew by 2 to 3 MB.
+
+**Passenger's app frozen for 58 of the 60 minutes.** Memory stayed bounded: relay peak 58 MB on WS and 149 MB on PeerKit.
+
+| | WS | PK relay and PK direct |
+|---|---|---|
+| Old positions delivered after waking | One, 58 minutes old, **refused by the receiver** | None |
+| Fresh again | After 1.9 s | **Not within the last 60 s of the run** |
+
+PeerKit forgets the driver's address record after 15 minutes, its relay repeats records only to a new connection, and the dead relay connection still counted as connected. The adapter therefore waited for an address that never came.
+
+**A workaround was added afterwards** (`dropRelayIfLost` in [`lib/peerkit.mjs`](lib/peerkit.mjs)) and is being tested with a 17-minute freeze.
 
 ## Compared with PR #36
 
