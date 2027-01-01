@@ -1,0 +1,6 @@
+{"probe":"reservations","nodes":20,"reachable":15}
+{"probe":"relayDataLimit","relayed":true,"receivedMiB":20}
+{"probe":"refusalIsSticky","first":"refused","sameNodeWithValidBytes":"refused","newNodeWithValidBytes":"accepted","handlerCalls":2}
+{"probe":"discovery","strangersLearned":3,"withAddresses":3,"lifetimeMinutes":15}
+{"probe":"relayIdentity","certificateKept":true,"peerIdKept":false}
+{"probe":"relayAddresses","kinds":["udp webrtc-direct"]}
