@@ -1,0 +1,12 @@
+# Research check. Its own workspace, so the root manifest and lock stay unchanged.
+[package]
+name = "geo02-fare-check"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+huber-core = { path = "../../../crates/huber-core" }
+serde_json = "1"

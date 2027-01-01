@@ -1,0 +1,19 @@
+{
+ "about": "Shared cases for the proposed rule: cheapest within 15% of the fastest, ties by seconds, metres, then line. A route is [metres, seconds, line]. Invented numbers. Fares use fixtures/lancaster.json.",
+ "limit_percent": 15,
+ "cases": [
+  {"name": "one route", "routes": [[5200, 840, "a"]], "chosen": "a", "total": 1295},
+  {"name": "equal time, different distance", "routes": [[6000, 600, "a"], [5000, 600, "b"]], "chosen": "b", "total": 1178},
+  {"name": "equal fare, different time", "routes": [[5000, 660, "slow"], [5163, 600, "quick"]], "chosen": "quick", "total": 1201},
+  {"name": "minimum fare hides the difference", "routes": [[300, 60, "quick"], [200, 69, "short"]], "chosen": "quick", "total": 459},
+  {"name": "exactly on the limit", "routes": [[9000, 1000, "fast"], [5000, 1150, "edge"]], "chosen": "edge", "total": 1384},
+  {"name": "one second over the limit", "routes": [[9000, 1000, "fast"], [5000, 1151, "late"]], "chosen": "fast", "total": 1879},
+  {"name": "much slower and much cheaper", "routes": [[12000, 900, "fast"], [6000, 1800, "crawl"]], "chosen": "fast", "total": 2254},
+  {"name": "longer but cheaper", "routes": [[5000, 600, "long"], [4950, 680, "short"]], "chosen": "long", "total": 1178},
+  {"name": "same numbers, two lines", "routes": [[5000, 600, "y"], [5000, 600, "x"]], "chosen": "x", "total": 1178},
+  {"name": "exact repeat", "routes": [[5000, 600, "x"], [5000, 600, "x"]], "chosen": "x", "total": 1178},
+  {"name": "largest inputs do not overflow", "routes": [[4294967295, 4294967295, "max"]], "chosen": "max", "total": 2197735031},
+  {"name": "limit product passes 32 bits", "routes": [[2000, 40000000, "a"], [1000, 46000000, "b"]], "chosen": "a", "total": 14960541},
+  {"name": "no route", "routes": [], "chosen": null, "total": null}
+ ]
+}
