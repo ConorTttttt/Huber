@@ -1,5 +1,5 @@
 # huber-geo-providers has its own workspace, so ci.yml does not cover it. This is deliberate:
-# see docs/development/RUST_WORKSPACES.md. Uses local mock servers only, no provider.
+# see docs/architecture/decisions/ADR-018-separate-cargo-workspaces.md. Uses local mock servers only, no provider.
 name: GEO-02 adapters
 on:
   pull_request:

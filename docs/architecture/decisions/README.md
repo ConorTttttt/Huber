@@ -21,8 +21,9 @@ Most are proposed decisions for maintainer review. The status column shows which
 | [015](ADR-015-enrolment-rules.md) | Rules for enrolling independent participants | Accepted |
 | [016](ADR-016-mobile-ffi.md) | UniFFI over a read-only mobile library | Proposed |
 | [017](ADR-017-separate-witness.md) | Check participant signatures in a separate witness | Proposed |
+| [018](ADR-018-separate-cargo-workspaces.md) | Keep three crates out of the root Cargo workspace | Proposed, in effect |
 
-The next free number is **018**. Add the row here in a separate documentation change after an ADR merges, so that feature branches do not conflict. Numbers inside research reports are the reports' own and do not refer to this table.
+The next free number is **019**. Add the row here in a separate documentation change after an ADR merges, so that feature branches do not conflict. Numbers inside research reports are the reports' own and do not refer to this table.
 
 ## Decision lifecycle
 

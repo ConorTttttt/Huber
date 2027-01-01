@@ -15,6 +15,8 @@ Development alpha, subject to maintainer approval. Synthetic data only.
 - A SEC-01 job in the manual Holochain workflow, and implementation specifications for six milestones.
 - A repeatable Holochain workload with an independent audit of receipts and signed commands, and a `workload` suite in the manual workflow.
 
+- The real-road workflow fails when Valhalla breaks an audited road rule or the proof is incomplete, and the exact Valencia map and address files are kept as a spare copy.
+
 ### Changed
 
 - The product name is Huber throughout. The visual design is unchanged.

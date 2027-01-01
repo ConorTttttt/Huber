@@ -1,6 +1,6 @@
 # GEO-02 WP4b: integration plan
 
-2026-12-31. **Plan only. No application code has changed.** It turns the [accepted ADR-005 decisions](../architecture/decisions/ADR-005-geospatial-stack.md) into work, for synthetic demonstrations in Valencia. First checked against `main` at `8b74ad7`. **Corrected on 2026-12-31 for the [separate witness](AUTH01_WITNESS.md)**, which is now on `main`.
+2026-12-31. **Plan only. No application code has changed.** [Order, store formats and points found in the code](NEXT_PACKAGES.md) were added on 2027-01-01. It turns the [accepted ADR-005 decisions](../architecture/decisions/ADR-005-geospatial-stack.md) into work, for synthetic demonstrations in Valencia. First checked against `main` at `8b74ad7`. **Corrected on 2026-12-31 for the [separate witness](AUTH01_WITNESS.md)**, which is now on `main`.
 
 **Goal.** A passenger picks two points, gets a fixed price from a real road route, and books only that price. Any failure shows an error and no price.
 

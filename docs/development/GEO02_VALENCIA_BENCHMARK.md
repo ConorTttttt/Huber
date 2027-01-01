@@ -27,9 +27,9 @@
 
 "Answered" includes trips with bad pins: all three moved a point in the sea 1,090 m to a road and returned a route. Routers do not refuse such pins. Huber's snap limit must.
 
-**The latency rows cover 210 trips, not 241.** The harness fails any trip with a pin over 250 m from a road, and leaves its time out. That is the 30 trips to or from the airport's published position, for all three routers. The summary shows them as 90 failures in 723 requests. The sea trip is the other one left out.
+**The latency rows cover 210 trips, not 241.** That is 630 timed requests for each router and load: 210 trips, three times each. The harness fails any trip with a pin over 250 m from a road, and leaves its time out. That is the 30 trips to or from the airport's published position, for all three routers. The summary shows them as 90 failures in 723 requests. The sea trip is the other one left out.
 
-**A green workflow run does not mean that no rule was broken.** The workflow reports broken rules but does not fail on them. Read its audit output, as this page did. It does fail if a trip coordinate is in an engine's log.
+**Runs before 2027-01-01 could pass with a broken rule.** They reported broken rules without failing, so this page relied on reading their audit output. The workflow now [fails if Valhalla breaks an audited rule](../../tools/geo-benchmark/README.md#road-rule-gate), or if a trip coordinate is in an engine's log.
 
 About 100 trips cross a mapped river, all by bridge or tunnel. The three banned U-turns are at OSM relations 8797491 and 15794185.
 

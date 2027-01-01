@@ -102,7 +102,7 @@ Real phones come later and also need MOBILE-01 and a privacy review for Valencia
 
 ## Folding it into the root workspace
 
-The crate has its own workspace, lock and [workflow](../../.github/workflows/presence.yml) so that open pull requests do not conflict over the root files. To fold it in:
+The crate has its own workspace, lock and [workflow](../../.github/workflows/presence.yml) and keeps them until a running mode needs the crate ([ADR-018](../architecture/decisions/ADR-018-separate-cargo-workspaces.md)). To fold it in then:
 
 1. Delete `[workspace]` from its `Cargo.toml`, its `Cargo.lock`, its `.gitignore` and the workflow.
 2. Add `crates/huber-presence` to the root members and refresh the root lock. Its lock holds only versions already in the root lock.

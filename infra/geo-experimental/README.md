@@ -3,8 +3,8 @@
 This Linux Docker Compose project gives GEO-02 a local Valhalla router and
 Photon geocoder. Huber's [GEO-01 discovery](../../docs/development/GEO01_IMPLEMENTATION.md)
 still runs independently. Call the providers directly for this experiment.
-[ADR-005](../../docs/architecture/decisions/ADR-005-geospatial-stack.md) is
-pending. [Provenance](provenance.md) records the exact source and runtime pins.
+[ADR-005](../../docs/architecture/decisions/ADR-005-geospatial-stack.md) accepts
+Valhalla and Photon for experiments and synthetic demonstrations only. [Provenance](provenance.md) records the exact source and runtime pins.
 
 | Service | Loopback port | Compose profile |
 | --- | ---: | --- |
@@ -52,6 +52,9 @@ Container UID 0 maps to the daemon user on rootless Docker. Public inputs
 must be readable by the daemon and are mounted read-only. Use rootless Docker
 where available.
 
+If a publisher has deleted a pinned file, setup looks for a [kept copy](provenance.md#keeping-the-files) with the
+same SHA-256. Without one it stops with exit status 3 and never takes a newer file.
+
 Routing setup verifies the pinned Geofabrik snapshot before installing it as
 `input/<area>.osm.pbf`. Each router sees the same read-only file. To compare
 another snapshot, select a new state directory, record and verify the new
@@ -61,7 +64,7 @@ routers. Keep the snapshot hash with any results.
 Valhalla's official base image takes the actual PBF path as an argument to
 `valhalla_build_admins` and `valhalla_build_tiles`. The first start builds
 an admin database and tiles in a temporary directory, then publishes the
-completed tree as `tiles-3.9.3-<pbf-sha>-v1` in the Valhalla volume. The service
+completed tree as `tiles-3.9.3-<pbf-sha>-v2` in the Valhalla volume. The service
 starts with two workers after building. This configuration serves static
 road routing, with no live traffic, terrain, transit or timezone dataset.
 Follow the build with
@@ -72,9 +75,8 @@ engine version. Bump the suffix in `routing.sh` when changing other build inputs
 The graph is limited to the extract. Routes beyond the boundary and paths
 affected by omitted regional data require separate coverage tests.
 
-Photon setup verifies the official 1.3.0 JAR, downloads a dated British Isles
-dump, verifies its SHA-256 and filters to place centroids within
-west −2.92°, south 53.98°, east −2.67° and north 54.12°. Only the clipped JSONL is staged for import. Photon creates an
+Photon setup verifies the official 1.3.0 JAR, downloads the area's dated address
+dump, verifies its SHA-256 and filters to place centroids within the area's `bounds`. Only the clipped JSONL is staged for import. Photon creates an
 embedded OpenSearch index at `/data/photon_data` in its Docker volume.
 Compose runs
 `java -jar /jars/photon-1.3.0.jar serve -data-dir /data -listen-ip 0.0.0.0 -listen-port 2322`
@@ -190,7 +192,8 @@ geometry. Results from one host are not production capacity figures.
 
 [A GitHub workflow](../../.github/workflows/geo-routing.yml) runs the routing part on the real Valencia map,
 with the route audit, the CartoCiudad comparison and the Rust port check. Use it where Geofabrik is
-unreachable. It runs by hand once merged, and on pull requests that touch its inputs.
+unreachable. It runs by hand, and on pushes to a branch that touch its inputs.
+It [fails](../../tools/geo-benchmark/README.md#road-rule-gate) if Valhalla breaks an audited road rule.
 
 ## Settings that differ from upstream
 

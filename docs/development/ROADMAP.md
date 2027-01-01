@@ -8,7 +8,7 @@ Status: **Proposed**, 2026-12-19, extended 2026-12-23. Stages are exit-gated, no
 
 It contains [Phase 1](CURRENT_IMPLEMENTATION_AUDIT.md), [BASE-01](BASE01_INTEGRATION.md), [GEO-01](GEO01_IMPLEMENTATION.md), [INT-02](INT02_IMPLEMENTATION.md) and [SEC-01](SEC01_IMPLEMENTATION.md), consolidated by [MAIN-01](MAIN01_INTEGRATION.md) and verified after merging by [MAIN-02](MAIN02_VERIFICATION.md). [HC-01 to HC-04](../../experiments/README.md) remain separate experiments.
 
-**AUTH-01 WP1 to WP4 are merged.** [WP4](AUTH01_WITNESS.md), with SEC-02 2c, moves booking decisions to a separate witness that refuses any ride command its participant did not sign. **REL-01 WP1 and [WP2](REL01_WORKLOAD.md) are merged.** Next is AUTH-01 WP5: a rolled-back witness store can silently break booking exclusivity, and every later milestone relies on that guarantee. REL-01 can run alongside it.
+**AUTH-01 WP1 to WP4 are merged.** [WP4](AUTH01_WITNESS.md), with SEC-02 2c, moves booking decisions to a separate witness that refuses any ride command its participant did not sign. **REL-01 WP1 and [WP2](REL01_WORKLOAD.md) are merged.** Next is AUTH-01 WP5: a rolled-back witness store can silently break booking exclusivity, and every later milestone relies on that guarantee. The [next packages plan](NEXT_PACKAGES.md) orders WP5 and GEO-02 WP4b, and assigns store format numbers. REL-01 can run alongside it.
 
 ## Next milestones
 
@@ -62,7 +62,7 @@ PAY-01 is not a prerequisite for PILOT-01. A first pilot can stay unpaid.
 [Full specification](specs/GEO-02.md)
 
 - **Scope:** real road routes, address search, pickup choice and ETA behind the existing ports. Quotes based on the route. A v3 agreement that commits to the route privately.
-- **Depends on:** MAIN-01. **Inputs:** ADR-005, R01, R05. Packages 1 to 4a are merged. The adapters are not connected to the application. The primary test area for new work is [Valencia](VALENCIA_GEOGRAPHY.md). Valhalla and Photon are chosen for experiments only. Next: the [WP4b plan](GEO02_WP04B_PLAN.md).
+- **Depends on:** MAIN-01. **Inputs:** ADR-005, R01, R05. Packages 1 to 4a are merged. The adapters are not connected to the application. The primary test area for new work is [Valencia](VALENCIA_GEOGRAPHY.md). Valhalla and Photon are chosen for experiments only. Next: the [WP4b plan](GEO02_WP04B_PLAN.md), after AUTH-01 WP5.
 - **Accept when:** route and ETA error is measured on a stated test set for one area. Provider failure shows no estimate instead of an invented one. Attribution, licences and query privacy are documented. v2 agreements still verify.
 - **Risks:** map data quality, hosting cost, sending addresses to a third party.
 
