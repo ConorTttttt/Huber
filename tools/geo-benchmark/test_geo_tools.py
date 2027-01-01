@@ -525,17 +525,25 @@ class LogCheckTests(unittest.TestCase):
 
     def found(self, log):
         self.measure.run = lambda *_: SimpleNamespace(stdout=log, stderr="")
-        return self.measure.coordinates_in_logs("container")
+        with redirect_stderr(io.StringIO()) as shown:
+            found = self.measure.coordinates_in_logs("container")
+        self.assertNotRegex(shown.getvalue(), "[1-9]")
+        return found
 
-    def test_a_clock_time_is_not_a_latitude_but_a_latitude_is_found(self):
-        # A benchmark pin is at latitude 39.5.
-        self.assertFalse(self.found("2026/12/31 23:20:39.512345 [ANALYTICS] POST /route\n"))
-        self.assertTrue(self.found('2026/12/31 23:20:01.000001 {"lat":39.5,"lon":-0.35222}\n'))
-
-    def test_a_position_touching_a_clock_time_is_kept(self):
-        for log in ("23:20:39.512,39.5,-0.35222", "23:20:39,39.5,-0.35222", "23:20:39.512 39.5"):
+    def test_times_are_not_positions(self):
+        # Benchmark pins are at latitudes 39.5 and 39.47.
+        for log in ("2026/12/31 23:20:39.512345 [ANALYTICS] POST /route", "took 39.5 s",
+                    "INFO [2027-01-01 00:31:39,478] PrepareContractionHierarchies: t(total):  39.51,  t(period):  39.47"):
             with self.subTest(log):
-                self.assertTrue(self.found(log))
+                self.assertFalse(self.found(log))
+
+    def test_every_pin_is_found(self):
+        pins = json.loads((self.measure.FIXTURES / "pins.json").read_text())
+        for name, (lon, lat) in pins.items():
+            for log in (f'23:20:01.000001 {{"lat":{lat},"lon":{lon}}}', f"GET /route/v1/driving/{lon},{lat};0,0",
+                        f"GET /route?point={lat}%2C{lon}", f"23:20:39.512,{lat},{lon}", f"23:20:39,{lat},{lon}"):
+                with self.subTest(name, log=log):
+                    self.assertTrue(self.found(log))
 
     def test_a_finding_fails_the_run(self):
         self.measure.run = lambda *_: SimpleNamespace(stdout=json.dumps({"services": {"photon": {

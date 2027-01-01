@@ -80,7 +80,7 @@ jobs:
         run: |
           docker compose -f compose.experimental.yaml logs --no-color valhalla |
             sed -E 's/[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+//g' > "$RUNNER_TEMP/valhalla.log"  # Seconds look like latitudes.
-          jq -r '.from, .to | "\(.lat)", "\(.lon)"' "$RUNNER_TEMP/routes.jsonl" | sort -u > "$RUNNER_TEMP/points"
+          jq -r '.from, .to | "\(.lat)", "\(.lon)"' "$RUNNER_TEMP/routes.jsonl" | grep -E '\.[0-9]{4,}$' | sort -u > "$RUNNER_TEMP/points"  # 39.5 alone could be a duration.
           wc -l < "$RUNNER_TEMP/valhalla.log"
           if grep -q -F -f "$RUNNER_TEMP/points" "$RUNNER_TEMP/valhalla.log"; then echo "coordinates found"; exit 1; fi
 

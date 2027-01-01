@@ -107,15 +107,30 @@ def without_times(log):
     return re.sub(r"\d{2}:\d{2}:\d{2}[.,]\d+(?![\d]|\.\d)", "", log)
 
 
+def finds(text, points, words):
+    """The log lines that hold a trip position or a searched word.
+
+    A short number such as 39.5 is also an elapsed time in GraphHopper's log, "t(total):  39.51". So a
+    coordinate counts alone only with four decimals or more. Otherwise both must be on one line.
+    """
+    def holds(line, point):
+        exact = [str(c) for c in point if len(str(c).partition(".")[2]) >= 4]
+        return any(c in line for c in exact) if exact else all(str(c) in line for c in point)
+    return [line for line in without_times(text).splitlines()
+            if any(holds(line, p) for p in points) or any(w in line for w in words)]
+
+
 def coordinates_in_logs(identifier):
-    """Whether the engine wrote a benchmark latitude or a word from a search to its log."""
+    """Whether the engine wrote a benchmark position or a word from a search to its log."""
     logs = run("docker", "logs", identifier)
-    cases = (FIXTURES / "route-cases.jsonl").read_text().splitlines()
-    anchors = {str(json.loads(line)["params"]["from"][1]) for line in cases}
+    cases = [json.loads(line)["params"] for line in (FIXTURES / "route-cases.jsonl").read_text().splitlines()]
+    points = {tuple(case[end]) for case in cases for end in ("from", "to")}
     lookups = json.loads((FIXTURES / "geocoding-lookups.json").read_text())
-    anchors |= {case["text"].split()[0] for case in lookups["search"] if "near" in case}
-    text = without_times(logs.stdout + logs.stderr)
-    return any(anchor in text for anchor in anchors)
+    found = finds(logs.stdout + "\n" + logs.stderr, points,
+                  {case["text"].split()[0] for case in lookups["search"] if "near" in case})
+    for line in found[:3]:
+        print("log finding, digits hidden:", re.sub(r"\d", "0", line)[:200], file=sys.stderr)
+    return bool(found)
 
 
 def outage(service, meta, out, fixtures, name):
