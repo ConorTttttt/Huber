@@ -30,6 +30,8 @@ sudo env "PATH=$PATH" node run.mjs --only udp-blocked --transports ws,peerkit-re
 sudo env "PATH=$PATH" node run.mjs --only privacy --out results/privacy.json
 # One hour, six jobs at once
 sudo env "PATH=$PATH" node run.mjs --only hour-3s,hour-frozen-reader --transports ws,peerkit-relay,peerkit-direct --jobs 6 --out results/hour.json
+# A 17-minute freeze. Start it in the foreground, or the shell may end the frozen process
+sudo env "PATH=$PATH" node run.mjs --only passenger-frozen-17min --transports ws,peerkit-relay,peerkit-direct --jobs 3 --out results/freeze-17min.json
 ```
 
 Scenario timings are in [`scenarios.mjs`](scenarios.mjs). A crashed run can leave namespaces behind. `ip netns list` shows them as `pk…`.

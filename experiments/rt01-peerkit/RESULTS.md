@@ -1,6 +1,6 @@
 # Results
 
-1 January 2027, one 4-core Linux VM, Node 22.24.0, PeerKit `42b2152`. Three runs per case, shown as lowest to highest. Raw rows: [matrix.json](results/matrix.json), [hour.json](results/hour.json), [privacy.json](results/privacy.json), [probes.jsonl](results/probes.jsonl).
+1 January 2027, one 4-core Linux VM, Node 22.24.0, PeerKit `42b2152`. Three runs per case, shown as lowest to highest. Raw rows: [matrix.json](results/matrix.json), [hour.json](results/hour.json), [freeze-17min.json](results/freeze-17min.json), [privacy.json](results/privacy.json), [probes.jsonl](results/probes.jsonl).
 
 **What kind of evidence this is.** Real processes, real sockets and real packet filters between separate network namespaces, with synthetic positions. It is not a mobile network, not a phone, and not the Internet. This kernel has no `netem`, so no latency or jitter was added. The WebSocket baseline has no TLS. Memory and CPU are for Node.js and say nothing about a Rust relay or a phone.
 
@@ -116,7 +116,7 @@ PeerKit's three processes each grew by 10 to 21 MB between the first minute and 
 
 PeerKit forgets the driver's address record after 15 minutes, its relay repeats records only to a new connection, and the dead relay connection still counted as connected. The adapter therefore waited for an address that never came.
 
-**A workaround was added afterwards** (`dropRelayIfLost` in [`lib/peerkit.mjs`](lib/peerkit.mjs)) and is being tested with a 17-minute freeze.
+**A workaround was added afterwards** (`dropRelayIfLost` in [`lib/peerkit.mjs`](lib/peerkit.mjs)) and tested with a 17-minute freeze, one run each. PeerKit then recovered: fresh after 5.1 s relayed and 8.1 s direct, against 2.6 s on WS. Of that, 3 s is the workaround's own wait, and up to 3 s is waiting for the next position. This is one more thing Huber would have to maintain. The matrix and the one-hour runs were made before it was added.
 
 ## Compared with PR #36
 
